@@ -928,3 +928,9 @@ thead th button, thead th a { color: inherit !important; }
 .carte thead th:first-child::before { border-top-left-radius: var(--r-carte); }
 .carte thead th:last-child::before { border-top-right-radius: var(--r-carte); right: 0; }
 .carte thead th:first-child, .carte thead th:last-child { border-top-left-radius: 0; border-top-right-radius: 0; }
+/* RGI_02287 (depot d'Antoine du 2026-11-29 a 12h52 : « regarde ya un probleme au niveau du bouton de rafraichissement », sa
+   capture : la fleche sur la premiere lettre du nom) : la marge de la cellule du nom, posee ci-dessus pour le bord de la carte,
+   ecrasait la place de la fleche de rafraichissement (.gd tbody th[scope=row], RGI_02278 du matin) ; la fleche se place au bord,
+   le nom apres elle */
+.carte .gd tbody th[scope="row"]:first-child { padding-left: calc(var(--s3) + 1.6rem) !important; }
+.carte .gd tbody th[scope="row"]:first-child > .rf-col { left: calc(var(--s3) - .45rem); }
