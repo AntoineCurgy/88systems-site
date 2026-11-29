@@ -75,7 +75,7 @@ function colonnesAuContenu(table, reste, tronquer) {
 // RGI_02289 : la largeur des colonnes repartie page par page (DEC_01735 ; lettre d'Antoine a PCP049-1129-n, le 2026-11-29 :
 // Tickets en « une largeur fixe par nature de colonne », Emails et Rapports en « proportionnelle au contenu »). La table est
 // d'abord posee au contenu (colonnesAuContenu), pour lire la largeur naturelle de chaque cellule, puis ses colonnes sont fixees :
-// "b", chaque colonne une part proportionnelle a son contenu (90e centile des lignes, son titre pour plancher) ;
+// "b", chaque colonne une part proportionnelle a son contenu (90e centile des lignes, son titre pour plancher), jamais moins ;
 // "c", une largeur fixe par nature (FIXE), sinon le contenu de 95 lignes sur 100, plafonne a 240 px.
 // Le texte principal (TEXTE) prend la place qui reste ; une cellule trop longue se coupe par « … », son texte au survol.
 // Parti de +TEMP-CLAUDE/2026-11-29-colonnes-equilibrees/v1/options.py, les options que la lettre a retenues.
@@ -126,7 +126,9 @@ function equilibrerColonnes(table) {
   if (table.dataset.repartition === "b") {
     const veut = th.map((_, i) => Math.max(tete[i], centile(mesures[i], 0.90)));
     const somme = veut.reduce((a, b) => a + b, 0);
-    largeurs = veut.map((v, i) => (i === reste ? "" : (100 * v / somme).toFixed(3) + "%"));
+    // jamais sous son contenu : quand la liste est plus large que l'ecran, le texte principal cede seul (RGI_02290, mesure)
+    const total = table.getBoundingClientRect().width;
+    largeurs = veut.map((v, i) => (i === reste ? "" : Math.max(v, Math.round(total * v / somme)) + "px"));
   } else {
     largeurs = titres.map((t, i) => (i === reste ? "" :
       (REPARTITION.FIXE[t] || Math.max(tete[i], Math.min(centile(mesures[i], 0.95), REPARTITION.PLAFOND))) + "px"));
@@ -136,7 +138,7 @@ function equilibrerColonnes(table) {
   table.style.tableLayout = "fixed";
   cols.forEach((c, i) => { c.style.width = largeurs[i]; });
   table.querySelectorAll("tbody td, tbody th").forEach((c) => { if (c.scrollWidth > c.clientWidth + 1 && !c.title) c.title = c.textContent.trim(); });
-  table.dataset.eqLignes = String(toutes.length) + ":" + (toutes[0].textContent || "").slice(0, 40);
+  table.dataset.eqLignes = String(toutes.length) + ":" + (toutes[0].textContent || "").slice(0, 40) + ":" + innerWidth;
 }
 
 // une table se mesure une fois visible et remplie, puis de nouveau quand sa liste change
@@ -147,7 +149,7 @@ function surveillerColonnes() {
       if (!t.isConnected || !t.offsetParent) continue;
       const lignes = [...t.querySelectorAll("tbody tr")].filter((r) => !r.classList.contains("gd-b"));
       if (!lignes.length) continue;
-      const signe = String(lignes.length) + ":" + (lignes[0].textContent || "").slice(0, 40);
+      const signe = String(lignes.length) + ":" + (lignes[0].textContent || "").slice(0, 40) + ":" + innerWidth;
       if (t.dataset.eqLignes !== signe) equilibrerColonnes(t);
     }
   };
@@ -155,8 +157,9 @@ function surveillerColonnes() {
   if (colonnesSurveillees) return;
   colonnesSurveillees = true;
   let prevu = false;
-  new MutationObserver(() => { if (!prevu) { prevu = true; requestAnimationFrame(() => { prevu = false; passer(); }); } })
-    .observe(document.body, { childList: true, subtree: true });
+  const plusTard = () => { if (!prevu) { prevu = true; requestAnimationFrame(() => { prevu = false; passer(); }); } };
+  new MutationObserver(plusTard).observe(document.body, { childList: true, subtree: true });
+  addEventListener("resize", plusTard);   // la largeur de la fenetre change : les parts se recalculent
 }
 
 function el(tag, classe, texte) {
