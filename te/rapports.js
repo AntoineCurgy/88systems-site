@@ -1,4 +1,6 @@
-// La page des rapports : la liste par domaine, le resume dans le panneau de droite.
+// La page des rapports : la liste par domaine. RGI_02288 (depot d'Antoine du 2026-11-29 a 12h52 : « on peut enlever la colonne
+// résumé de l'onglet rapports. c'est inutile, on peut désactiver et archiver complètement cette fonction du portail ») : plus de
+// résumé, ni colonne, ni panneau, ni route ; il vit dans l'historique Git (avant le commit de RGI_02288).
 "use strict";
 
 const ORDRE_DOMAINES = ["Contrôles de cohérence", "Flux entre systèmes", "Lettrages", "Grands livres", "Référentiels"];
@@ -67,8 +69,8 @@ function vueRapports([donnees, autos]) {
   const carte = el("div", "carte gd-c");
   const table = el("table", "gd");
   const cg = el("colgroup");
-  for (const w of ["", "8.5rem", "8rem", "8rem", "8.5rem", "8.5rem", "9.5rem"]) {   // sept colonnes depuis le retrait de « Système d'origine » (2026-11-11)
-    // Resume et Documentation tiennent leur bouton (2026-11-04)
+  for (const w of ["", "8.5rem", "8rem", "8rem", "8.5rem", "9.5rem"]) {   // six colonnes depuis le retrait du résumé (RGI_02288)
+    // Documentation tient son bouton (2026-11-04)
     const c = el("col");
     if (w) c.style.width = w;
     cg.append(c);
@@ -76,7 +78,7 @@ function vueRapports([donnees, autos]) {
   const thead = el("thead");
   const tr = el("tr");
   // RGI_02278 : chaque colonne porte un titre visible (Antoine, 2026-11-29 : « toute colonne a un entete visible tout simplement »)
-  for (const [texte, classe] of [["Rapport"], ["Systèmes", "c"], ["État"], ["Date"], ["Résumé"], ["Documentation"], ["Télécharger"]]) {
+  for (const [texte, classe] of [["Rapport"], ["Systèmes", "c"], ["État"], ["Date"], ["Documentation"], ["Télécharger"]]) {
     const th = el("th", classe);
     th.scope = "col";
     th.textContent = texte;
@@ -84,7 +86,7 @@ function vueRapports([donnees, autos]) {
   }
   thead.append(tr);
   table.append(cg, thead);
-  colonnesAuContenu(table, 5, false);   // sans texte long, la colonne du résumé prend la place : les boutons restent à droite (DEC_00853)
+  colonnesAuContenu(table, 1, true);   // le nom du rapport prend la place qui reste (DEC_00853 ; le résumé est retiré, RGI_02288)
   const lignes = [];
   for (const g of domaines) {
     const liste = raps.filter((r) => (r.domaine || "Autres") === g);
@@ -139,7 +141,6 @@ function ligneRapport(r, avis, auto) {
   const etat = el("td");
   const date = el("td", "la-d mono gd-date");   // le style de la date des automatisations, sur une ligne
   const notice = el("td", "act");   // la colonne Documentation (ex-Notice)
-  const resume = el("td", "gd-resume");   // a gauche, comme l'etat et la date : trois departs a pas egal (2026-10-23)
   const action = el("td", "act");
   if (!r.acces) {
     tr.className = "restreint";
@@ -174,13 +175,6 @@ function ligneRapport(r, avis, auto) {
     const h = heureDe(r.produit_le);
     date.textContent = (r.fige ? FIGE : jourCourt(r.jour) + (h ? " à " + h : "")) + (r.test ? " · " + TEST : "") + (r.rodage ? " · " + RODAGE : "");
     montrerRafraichissement(r, r.sujet, date, avis, relireBientot);
-    if (r.resume) {
-      const b = bouton("btn btn-s b-resume", "Voir le résumé");   // un bouton blanc borde (DEC_00520, option 7C)
-      b.dataset.ouvrePanneau = "1";
-      b.setAttribute("aria-label", "Voir le résumé de " + r.sujet);
-      b.addEventListener("click", () => ouvrirResume(r, b));
-      resume.append(b);
-    }
     // « Notice » devient « Documentation » : le bouton et la fenetre de l'onglet Automatisations, la notice
     // y est la quatrieme piece (Antoine, 2026-11-04) ; la couleur de Notice (2026-10-30) tombe avec lui.
     if (auto) notice.append(boutonDocumentation(auto));
@@ -207,7 +201,7 @@ function ligneRapport(r, avis, auto) {
       action.append(b);
     }
   }
-  tr.append(nom, f, etat, date, resume, notice, action);   // sans « Système d'origine », redondant avec Systèmes (Antoine, 2026-11-11)
+  tr.append(nom, f, etat, date, notice, action);   // sans « Système d'origine », redondant avec Systèmes (Antoine, 2026-11-11)
   return tr;
 }
 
@@ -221,39 +215,6 @@ function relireBientot() {
     relectureRaf = null;
     suivre([SOURCES.rapports, SOURCES.autos], (d, premier) => poser(vueRapports(d), premier));
   }, 15000);
-}
-
-// Le resume n'est jamais mis en cache : c'est le courriel du dernier passage, lu a la demande.
-async function ouvrirResume(r, depuis) {
-  const titre = el("h2", "r-titre", r.sujet);
-  titre.id = "panneau-titre";
-  const act = el("div", "r-act");
-  if (r.telechargeable) {
-    const a = el("a", "btn", "Télécharger le classeur");
-    a.href = urlRapport(r);
-    act.append(a);
-  }
-  const etat = el("p", "chargement", "Chargement du résumé…");
-  etat.setAttribute("aria-live", "polite");
-  ouvrirPanneau("resume", [el("p", "r-sur", "Résumé du dernier passage"), titre, act, etat], depuis);
-  const { statut, donnees } = await appeler("GET", "/api/rapports/" + encodeURIComponent(r.id) + "/resume", null, "texte");
-  if (panneauMode !== "resume" || !document.contains(etat)) return;   // panneau ferme ou remplace entre-temps
-  if (statut === 401) return sessionPerdue();
-  if (statut !== 200 || typeof donnees !== "string") {
-    etat.className = "erreur";
-    etat.textContent = statut === 403 ? "Vous n'avez pas accès à ce résumé."
-      : statut === 404 ? "Ce rapport n'a pas de résumé pour son dernier passage." : PANNE_SERVICE;
-    return;
-  }
-  // Le courriel est montre dans un cadre isole (sandbox sans script), sans sa marge
-  // par defaut, pour s'aligner a gauche avec le titre (maquette v14).
-  const style = "<style>body{margin:0}</style>";
-  const html = /<head(\s[^>]*)?>/i.test(donnees) ? donnees.replace(/<head(\s[^>]*)?>/i, (m) => m + style) : style + donnees;
-  const cadre = el("iframe", "r-cadre");
-  cadre.setAttribute("sandbox", "");
-  cadre.title = "Résumé : " + r.sujet;
-  cadre.srcdoc = html;
-  etat.replaceWith(cadre);
 }
 
 demarrer(() => suivre([SOURCES.rapports, SOURCES.autos], (d, premier) => poser(vueRapports(d), premier)));

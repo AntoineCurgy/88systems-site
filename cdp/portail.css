@@ -348,7 +348,6 @@ tbody th { font-weight: 500; }
 .gd-b th { background-color: transparent; color: var(--marque); font-size: var(--t-titre-carte); font-weight: 500; padding: var(--s3) var(--s1) var(--s1); border-bottom: 2px solid var(--trait); }
 .gd tbody + tbody .gd-b th { border-top: .6rem solid var(--surface); }
 .act { text-align: right; white-space: nowrap; }
-.gd-resume { white-space: nowrap; }
 .gd .gd-date { text-align: left; }   /* .la-d l'aligne a droite dans les automatisations ; ici, a gauche comme l'etat */
 .restreint td { color: var(--discret); }
 .restreint .cad { color: var(--rouge); }
@@ -422,10 +421,8 @@ div.lb:has(.lb-o:focus-visible) { outline: 2px solid var(--marque); outline-offs
 .fen-p { flex: none; display: flex; justify-content: flex-end; align-items: center; gap: var(--s1); padding: var(--s2) var(--s4); border-top: 1.5px solid var(--bord); }
 .fen-p .r-act { margin: 0; }
 body.fen-ouverte { overflow: hidden; }
-.r-sur { font-size: var(--t-meta); font-weight: 500; color: var(--discret); margin-bottom: var(--s1); }
 .r-titre { font-size: var(--t-titre-page); margin: var(--s0) 0 var(--s2); }
 .r-act { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s3); font-size: var(--t-petit); }
-.r-cadre { display: block; width: 100%; height: 58vh; border: 0; background-color: var(--surface); }
 
 .fi-st { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--t-corps); font-weight: 500; color: var(--discret); margin: 0 0 var(--s0); }   /* sans fond (8C) */
 .fi-st.ok { color: var(--vert); }
