@@ -87,6 +87,7 @@ function vueRapports([donnees, autos]) {
   thead.append(tr);
   table.append(cg, thead);
   colonnesAuContenu(table, 1, true);   // le nom du rapport prend la place qui reste (DEC_00853 ; le résumé est retiré, RGI_02288)
+  repartirColonnes(table, "b");   // RGI_02289 : proportionnelle au contenu (DEC_01735)
   const lignes = [];
   for (const g of domaines) {
     const liste = raps.filter((r) => (r.domaine || "Autres") === g);
@@ -94,7 +95,7 @@ function vueRapports([donnees, autos]) {
     const bande = el("tr", "gd-b");
     // le titre du groupe a la forme de ceux de l'onglet Automatisations, « Depuis Even 17 » (Antoine, 2026-11-04)
     const th = el("th", null, g);
-    th.colSpan = 7;
+    th.colSpan = tr.children.length;   // la bande couvre toutes les colonnes, ni plus ni moins (RGI_02288 en avait laisse sept pour six)
     th.scope = "rowgroup";
     const cpt = el("span", "g-cpt", liste.length);
     cpt.append(el("span", "sr", liste.length > 1 ? " rapports" : " rapport"));

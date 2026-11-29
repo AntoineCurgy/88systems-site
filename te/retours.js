@@ -120,6 +120,7 @@ function vueRetours([rets, autos]) {
   });
   table.append(cg, thead, tb);
   colonnesAuContenu(table, 6, true);   // l'objet du retour prend la place qui reste (DEC_00853)
+  repartirColonnes(table, "c");   // RGI_02289 : une largeur fixe par nature de colonne (DEC_01735)
   carte.append(table);
   const vide = el("p", "vide", "Aucun ticket ne correspond.");
   vide.hidden = true;

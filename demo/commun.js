@@ -72,6 +72,93 @@ function colonnesAuContenu(table, reste, tronquer) {
   if (tronquer) table.classList.add("cc-tronque");
 }
 
+// RGI_02289 : la largeur des colonnes repartie page par page (DEC_01735 ; lettre d'Antoine a PCP049-1129-n, le 2026-11-29 :
+// Tickets en « une largeur fixe par nature de colonne », Emails et Rapports en « proportionnelle au contenu »). La table est
+// d'abord posee au contenu (colonnesAuContenu), pour lire la largeur naturelle de chaque cellule, puis ses colonnes sont fixees :
+// "b", chaque colonne une part proportionnelle a son contenu (90e centile des lignes, son titre pour plancher) ;
+// "c", une largeur fixe par nature (FIXE), sinon le contenu de 95 lignes sur 100, plafonne a 240 px.
+// Le texte principal (TEXTE) prend la place qui reste ; une cellule trop longue se coupe par « … », son texte au survol.
+// Parti de +TEMP-CLAUDE/2026-11-29-colonnes-equilibrees/v1/options.py, les options que la lettre a retenues.
+const REPARTITION = {
+  FIXE: { "Ticket": 88, "Date": 96, "Heure": 80, "État": 120, "Résultat": 104, "Type": 144, "Automatisation": 192, "De": 176,
+    "À qui": 160, "Objet": 224, "Systèmes": 128, "Documentation": 152, "Télécharger": 152 },
+  TEXTE: { "Rapport": 1, "Email": 1, "Objet": 1 },
+  PLAFOND: 240,
+};
+
+function repartirColonnes(table, mode) {
+  table.dataset.repartition = mode;
+  table.dataset.ccClasses = [...table.classList].filter((c) => c === "cc" || c.startsWith("cc-")).join(" ");
+  surveillerColonnes();
+}
+
+function largeurNaturelle(c) {
+  const r = document.createRange();
+  r.selectNodeContents(c);
+  let w = r.getBoundingClientRect().width;
+  const gauche = c.getBoundingClientRect().left + parseFloat(getComputedStyle(c).paddingLeft);
+  c.querySelectorAll("button, a, svg, .tag, .pt, .niv").forEach((k) => { w = Math.max(w, k.getBoundingClientRect().right - gauche); });
+  const s = getComputedStyle(c);
+  return Math.ceil(w + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight));
+}
+
+function centile(v, q) {
+  const s = [...v].sort((a, b) => a - b);
+  return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))] : 0;
+}
+
+function equilibrerColonnes(table) {
+  const th = [...table.querySelectorAll("thead th")];
+  const cols = [...table.querySelectorAll("colgroup col")];
+  const toutes = [...table.querySelectorAll("tbody tr")].filter((r) => r.children.length === th.length && !r.classList.contains("gd-b"));
+  if (!toutes.length || cols.length !== th.length) return;
+  // a chaque nouvelle liste (filtre, rafraichissement), la table repasse au contenu pour etre remesuree
+  table.classList.remove("eq");
+  table.style.tableLayout = "";
+  for (const c of (table.dataset.ccClasses || "").split(" ").filter(Boolean)) table.classList.add(c);
+  cols.forEach((c) => { c.style.width = ""; });
+  const lignes = toutes.slice(0, 400);
+  const titres = th.map((h) => h.textContent.trim());
+  const reste = titres.findIndex((t) => REPARTITION.TEXTE[t]);
+  const tete = th.map(largeurNaturelle);
+  const mesures = th.map((_, i) => lignes.map((r) => largeurNaturelle(r.children[i])));
+  let largeurs;
+  if (table.dataset.repartition === "b") {
+    const veut = th.map((_, i) => Math.max(tete[i], centile(mesures[i], 0.90)));
+    const somme = veut.reduce((a, b) => a + b, 0);
+    largeurs = veut.map((v, i) => (i === reste ? "" : (100 * v / somme).toFixed(3) + "%"));
+  } else {
+    largeurs = titres.map((t, i) => (i === reste ? "" :
+      (REPARTITION.FIXE[t] || Math.max(tete[i], Math.min(centile(mesures[i], 0.95), REPARTITION.PLAFOND))) + "px"));
+  }
+  for (const c of (table.dataset.ccClasses || "").split(" ").filter(Boolean)) table.classList.remove(c);
+  table.classList.add("eq");
+  table.style.tableLayout = "fixed";
+  cols.forEach((c, i) => { c.style.width = largeurs[i]; });
+  table.querySelectorAll("tbody td, tbody th").forEach((c) => { if (c.scrollWidth > c.clientWidth + 1 && !c.title) c.title = c.textContent.trim(); });
+  table.dataset.eqLignes = String(toutes.length) + ":" + (toutes[0].textContent || "").slice(0, 40);
+}
+
+// une table se mesure une fois visible et remplie, puis de nouveau quand sa liste change
+let colonnesSurveillees = false;
+function surveillerColonnes() {
+  const passer = () => {
+    for (const t of document.querySelectorAll("table[data-repartition]")) {
+      if (!t.isConnected || !t.offsetParent) continue;
+      const lignes = [...t.querySelectorAll("tbody tr")].filter((r) => !r.classList.contains("gd-b"));
+      if (!lignes.length) continue;
+      const signe = String(lignes.length) + ":" + (lignes[0].textContent || "").slice(0, 40);
+      if (t.dataset.eqLignes !== signe) equilibrerColonnes(t);
+    }
+  };
+  requestAnimationFrame(passer);
+  if (colonnesSurveillees) return;
+  colonnesSurveillees = true;
+  let prevu = false;
+  new MutationObserver(() => { if (!prevu) { prevu = true; requestAnimationFrame(() => { prevu = false; passer(); }); } })
+    .observe(document.body, { childList: true, subtree: true });
+}
+
 function el(tag, classe, texte) {
   const e = document.createElement(tag);
   if (classe) e.className = classe;

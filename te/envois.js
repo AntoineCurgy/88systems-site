@@ -114,6 +114,7 @@ function vueEnvois(d) {
   thead.append(tr);
   table.append(cg, thead);
   colonnesAuContenu(table, 2, true);   // l'objet du message prend la place qui reste (DEC_00853)
+  repartirColonnes(table, "b");   // RGI_02289 : proportionnelle au contenu (DEC_01735)
   const groupes = [];
   for (const jour of [...new Set(liste.map(jourEnvoi))]) {
     const duJour = liste.filter((e) => jourEnvoi(e) === jour);

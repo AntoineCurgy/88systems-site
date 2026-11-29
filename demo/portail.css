@@ -369,7 +369,7 @@ tbody th { font-weight: 500; }
 .lb .ico { color: var(--discret); }
 .la { display: grid; grid-template-columns: 1rem 2rem minmax(0, 1fr) auto 10rem 11rem; gap: var(--s2); align-items: center; width: 100%; font-size: var(--t-corps); }
 /* la colonne d'action a gauche du nom (DEC_00835, 1A) ; chaque colonne a son contenu, 24 px entre deux, le dernier passage prend le reste (DEC_00853, 2A) */
-.la:not(.ag-la) { grid-template-columns: 1rem 3rem 1.8rem minmax(12rem, 20rem) auto 10rem minmax(0, 1fr); column-gap: var(--s4); }
+.la:not(.ag-la) { grid-template-columns: 1rem 3rem 1.8rem minmax(12rem, 1fr) 10.5rem 13rem 9rem; column-gap: var(--s4); }   /* RGI_02289 : Documentation a une largeur fixe, l'en-tete suit donc ses lignes ; le nom prend le reste ; les huit carres tiennent */
 .la:not(.ag-la) .la-d { justify-self: end; }
 /* la colonne d'action, de la meme largeur dans Rapports et Automatisations : la fleche, le cadenas, ou rien (DEC_00835, 1A) */
 .rf-col { display: inline-flex; align-items: center; justify-content: center; width: 1.8rem; flex: none; }
@@ -911,8 +911,8 @@ tr.dr-masque > th, tr.dr-masque > td { color: var(--pale); background-color: var
    depot du meme jour : « il faut que tous les entetes soient comme celui en bleu. C'est notre standard maintenant ». Parti de la
    fiche +TEMP-CLAUDE/2026-11-29-entetes-bleus/v1/ (option 1A). */
 thead th { background-color: var(--marque) !important; color: var(--surface) !important; font-weight: 600 !important;
-  font-size: var(--t-petit) !important; padding-top: var(--s2) !important; padding-bottom: var(--s2) !important;
-  box-shadow: none !important; border-right: 1px solid var(--sur-marque); }
+  font-size: var(--t-petit) !important; padding-top: var(--s1) !important; padding-bottom: var(--s1) !important;
+  box-shadow: none !important; border-right: 1px solid var(--sur-marque); }   /* RGI_02289 : 36 px de haut, 8 px au-dessus et au-dessous du titre (DEC_01735, 2A) */
 thead th:last-child { border-right: 0; }
 thead th:first-child { border-top-left-radius: var(--r-bouton); }
 thead th:last-child { border-top-right-radius: var(--r-bouton); }
@@ -931,3 +931,11 @@ thead th button, thead th a { color: inherit !important; }
    le nom apres elle */
 .carte .gd tbody th[scope="row"]:first-child { padding-left: calc(var(--s3) + 1.6rem) !important; }
 .carte .gd tbody th[scope="row"]:first-child > .rf-col { left: calc(var(--s3) - .45rem); }
+
+/* RGI_02289 (DEC_01735, lettre d'Antoine a PCP049-1129-n, le 2026-11-29) : l'en-tete de l'onglet Automatisations dans le bandeau
+   bleu de RGI_02278, a la hauteur des autres (36 px), chaque titre au-dessus de sa colonne ; une table repartie (repartirColonnes,
+   commun.js) coupe une cellule trop longue par « … ». Parti de +TEMP-CLAUDE/2026-11-29-colonnes-equilibrees/v1/options.py. */
+.la-tete-w { background-color: var(--marque); padding: 0 var(--s3); box-shadow: none; }
+div.la-tete-l { border-bottom: 0; padding-top: var(--s1); padding-bottom: var(--s1); min-height: 0; }
+.la-tete > span { color: var(--surface); font-weight: 600; font-size: var(--t-petit); }
+.gd.eq td, .gd.eq tbody th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
