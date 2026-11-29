@@ -937,6 +937,7 @@ thead th button, thead th a { color: inherit !important; }
    commun.js) coupe une cellule trop longue par « … ». Parti de +TEMP-CLAUDE/2026-11-29-colonnes-equilibrees/v1/options.py. */
 .la-tete-w { background-color: var(--marque); padding: 0 var(--s3); box-shadow: none; }
 div.la-tete-l { border-bottom: 0; padding-top: var(--s1); padding-bottom: var(--s1); min-height: 0; }
+.ag1-corps div.la-tete-l { padding-top: var(--s1); padding-bottom: var(--s1); }   /* RGI_02291 : les Agents aussi, que .ag1-corps .lb portait a 12 px (43,5 px mesures par OUT_00913) */
 .la-tete > span { color: var(--surface); font-weight: 600; font-size: var(--t-petit); }
 .gd.eq td, .gd.eq tbody th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -954,3 +955,9 @@ div.la-tete-l { border-bottom: 0; padding-top: var(--s1); padding-bottom: var(--
 .carte thead th:first-child::after, .la-tete-w::after { border-top-left-radius: var(--r-carte); }
 .carte thead th:last-child::after, .la-tete-w::after { border-top-right-radius: var(--r-carte); box-shadow: none; }
 .la-tete-w { top: calc(var(--hb) + var(--tete, 0px) + var(--s0) + 1.5px); z-index: 5; }
+/* RGI_02291 : le filet entre les titres d'une grille, comme entre les cellules d'un tableau (depot d'Antoine du 2026-11-29 a
+   14h55 : « il manque les traits verticaux ici non ? ») ; a droite de chaque titre, au milieu de l'ecart entre colonnes, de
+   haut en bas de l'en-tete. Un titre vide (pastille, fleche) n'en porte pas. */
+.la-tete > span:not(:empty):not(:last-child) { position: relative; }
+.la-tete > span:not(:empty):not(:last-child)::after { content: ""; position: absolute; top: calc(-1 * var(--s1)); bottom: calc(-1 * var(--s1));
+  right: calc(-1 * var(--s4) / 2); width: 1px; background-color: var(--sur-marque); }
