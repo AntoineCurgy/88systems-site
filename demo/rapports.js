@@ -75,10 +75,11 @@ function vueRapports([donnees, autos]) {
   }
   const thead = el("thead");
   const tr = el("tr");
-  for (const [texte, classe, cache] of [["Rapport"], ["Systèmes", "c"], ["État"], ["Date"], ["Résumé", null, true], ["Documentation", null, true], ["Télécharger", null, true]]) {
+  // RGI_02278 : chaque colonne porte un titre visible (Antoine, 2026-11-29 : « toute colonne a un entete visible tout simplement »)
+  for (const [texte, classe] of [["Rapport"], ["Systèmes", "c"], ["État"], ["Date"], ["Résumé"], ["Documentation"], ["Télécharger"]]) {
     const th = el("th", classe);
     th.scope = "col";
-    if (cache) th.append(el("span", "sr", texte)); else th.textContent = texte;
+    th.textContent = texte;
     tr.append(th);
   }
   thead.append(tr);

@@ -906,3 +906,25 @@ tr.dr-masque > th, tr.dr-masque > td { color: var(--pale); background-color: var
 .cf .ia-pil-t { fill: var(--surface); font: 600 9.5px var(--mono); text-anchor: middle; pointer-events: none; }
 .cf svg.focus .ia-agents, .cf svg.focus .ia-fond { opacity: .35; }
 .cf .ia-lg-i { display: inline-block; width: .8rem; height: .8rem; border-radius: var(--r-rond); background-color: var(--ia-f); box-shadow: 0 0 6px var(--ia); }
+
+/* RGI_02278 : les en-tetes de colonnes de toutes les listes du portail en bandeau bleu, celui des ecrans de travail (RGI_02229 de
+   BRQ_00390) : bleu fonce de la marque, texte blanc en gras, un filet entre colonnes, coins du haut arrondis ; dans une carte, d'un
+   bord a l'autre et collee a son haut (la bande qui comble l'ecart au-dessus de l'en-tete fige prend le bleu). Reponse d'Antoine a
+   PCP049-1129-b, le 2026-11-29 : « Ok pour tes reco, et on ajoute que toute colonne a un entete visible tout simplement » ; son
+   depot du meme jour : « il faut que tous les entetes soient comme celui en bleu. C'est notre standard maintenant ». Parti de la
+   fiche +TEMP-CLAUDE/2026-11-29-entetes-bleus/v1/ (option 1A). */
+thead th { background-color: var(--marque) !important; color: var(--surface) !important; font-weight: 600 !important;
+  font-size: var(--t-petit) !important; padding-top: var(--s2) !important; padding-bottom: var(--s2) !important;
+  box-shadow: none !important; border-right: 1px solid var(--sur-marque); }
+thead th:last-child { border-right: 0; }
+thead th:first-child { border-top-left-radius: var(--r-bouton); }
+thead th:last-child { border-top-right-radius: var(--r-bouton); }
+thead th button, thead th a { color: inherit !important; }
+.carte:has(table) { padding-top: 0; }
+.carte table { width: calc(100% + 2 * var(--s3)); margin-left: calc(-1 * var(--s3)); margin-right: calc(-1 * var(--s3)); }
+.carte thead th:first-child, .carte tbody td:first-child, .carte tbody th:first-child { padding-left: var(--s3) !important; }
+.carte thead th:last-child, .carte tbody td:last-child { padding-right: var(--s3) !important; }
+.carte thead th::before { background-color: var(--marque) !important; left: 0; right: -1px; }
+.carte thead th:first-child::before { border-top-left-radius: var(--r-carte); }
+.carte thead th:last-child::before { border-top-right-radius: var(--r-carte); right: 0; }
+.carte thead th:first-child, .carte thead th:last-child { border-top-left-radius: 0; border-top-right-radius: 0; }
