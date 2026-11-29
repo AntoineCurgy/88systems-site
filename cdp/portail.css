@@ -939,3 +939,18 @@ thead th button, thead th a { color: inherit !important; }
 div.la-tete-l { border-bottom: 0; padding-top: var(--s1); padding-bottom: var(--s1); min-height: 0; }
 .la-tete > span { color: var(--surface); font-weight: 600; font-size: var(--t-petit); }
 .gd.eq td, .gd.eq tbody th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* RGI_02291 (DEC_01736 ; depot d'Antoine du 2026-11-29 a 14h28 : « je veux un seul format, avec les arrondis, une seule hauteur,
+   une seule couleur » ; sa capture : en defilant, le contenu depassait au-dessus de l'en-tete fige d'Automatisations) : un seul
+   en-tete partout, 36 px de bleu aux coins du haut arrondis. Le bleu est peint par ::after a la taille exacte de l'en-tete ; le gris
+   de la barre des filtres, par ::before, comble l'ecart au-dessus de l'en-tete fige et ses coins : rien ne passe dessous. */
+:where(.carte thead th) { position: relative; z-index: 1; }
+.carte thead th, .la-tete-w { background-color: transparent !important; border-right: 0 !important; border-radius: 0 !important; }
+.carte thead th::before, .la-tete-w::before { content: ""; position: absolute; z-index: -2; left: -1px; right: -1px; top: 0; bottom: 0;
+  height: auto; background-color: var(--surface2) !important; border-radius: 0 !important; }
+.gd thead th::before, .la-tete-w::before { top: calc(-1 * (var(--s0) + 1.5px)); }
+.carte thead th::after, .la-tete-w::after { content: ""; position: absolute; z-index: -1; inset: 0; background-color: var(--marque);
+  box-shadow: inset -1px 0 0 var(--sur-marque); }
+.carte thead th:first-child::after, .la-tete-w::after { border-top-left-radius: var(--r-carte); }
+.carte thead th:last-child::after, .la-tete-w::after { border-top-right-radius: var(--r-carte); box-shadow: none; }
+.la-tete-w { top: calc(var(--hb) + var(--tete, 0px) + var(--s0) + 1.5px); z-index: 5; }
