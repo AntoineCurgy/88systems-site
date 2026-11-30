@@ -747,7 +747,9 @@ if ($("panneau")) {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") fermerPanneau(); });
   document.addEventListener("click", (e) => {
     const p = $("panneau");
-    if (p.hidden || $("panneau-fen").contains(e.target)) return;
+    // RET_01629 : un element que son propre clic vient de retirer de la page n'est plus « dans » le panneau ;
+    // ce clic ne vient pas du dehors, il ne ferme rien
+    if (p.hidden || !e.target.isConnected || $("panneau-fen").contains(e.target)) return;
     if (e.target.closest && e.target.closest("[data-ouvre-panneau]")) return;
     fermerPanneau(false);
   });
@@ -861,7 +863,7 @@ function ouvrirDocumentation(a, depuis) {
   // un clic dans la fenetre ne ferme pas le panneau ; un clic sur le voile ferme la fenetre seule
   voile.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (!fen.contains(e.target)) fermerDocumentation();
+    if (e.target === voile) fermerDocumentation();
   });
   document.body.append(voile);
   fenetreDoc = { voile, depuis };
@@ -1160,7 +1162,7 @@ function ouvrirArreteEmail(cible, nom, chemin, date, avis, relire, depuis) {
   voile.append(fen);
   voile.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (!fen.contains(e.target)) fermerDemande();
+    if (e.target === voile) fermerDemande();
   });
   document.body.append(voile);
   fenetreDemande = { voile, depuis };
@@ -1235,7 +1237,7 @@ function ouvrirArrete(cible, nom, chemin, date, avis, relire, depuis) {
   voile.append(fen);
   voile.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (!fen.contains(e.target)) fermerDemande();
+    if (e.target === voile) fermerDemande();
   });
   document.body.append(voile);
   fenetreDemande = { voile, depuis };
@@ -1336,7 +1338,7 @@ function ouvrirDemande(cible, depuis) {
   voile.append(fen);
   voile.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (!fen.contains(e.target)) fermerDemande();
+    if (e.target === voile) fermerDemande();
   });
   document.body.append(voile);
   fenetreDemande = { voile, depuis };

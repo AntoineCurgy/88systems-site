@@ -378,9 +378,11 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
       : "Envoi impossible pour l'instant. Réessayez dans quelques minutes.";
   });
   voile.append(fen);
+  // RET_01629 : seul un clic sur le voile lui-meme ferme la fenetre ; « Retirer » une piece redessine la liste, et son
+  // bouton, sorti de la page, n'etait plus « dans » la fenetre : elle se fermait et la saisie etait perdue
   voile.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (!fen.contains(e.target)) fermerDemande();
+    if (e.target === voile) fermerDemande();
   });
   document.body.append(voile);
   fenetreDemande = { voile, depuis };
