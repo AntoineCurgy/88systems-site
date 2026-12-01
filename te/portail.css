@@ -35,6 +35,7 @@
   --vert-f: #e3f1e8;             /* fonds teintes des etats */
   --rouge-f: #f6e3e3;
   --ambre-f: #fbf1df;
+  --nuit-f: #e6e9f1;             /* le fond teinte du bleu nuit, pour les schemas a onglets (DEC_01804 de PCP046, OUT_00921) */
   --rouge-bord: #e7c3c3;         /* la carte d'un systeme en panne : son contour */
   --rouge-p: #fdf7f7;            /* et son fond, plus pale que celui d'un etat */
   --sur-marque: rgba(255, 255, 255, .32);   /* filet blanc sur le bandeau */
@@ -783,6 +784,9 @@ a.ac-j:hover { border-color: var(--marque); }
    quand l'API sert les droits a l'administrateur. */
 body.dr-on:not(.dr-admin) .dr-adm, body.dr-on:not(.dr-admin) .comme-o { display: none !important; }
 body.dr-on:not(.dr-admin) tr.dr-masque, body.dr-on:not(.dr-admin) .dr-w:has(.dr-masque-l) { display: none; }
+/* une ligne que le filtre ou la recherche masque emporte son oeil : sans elle, l'oeil restait seul a sa place
+   (PCP049-1201-b, trois captures des Automatisations du 2026-12-01) */
+.dr-w:has(> .tiroir-l[hidden]) { display: none; }
 body.dr-occupe { cursor: progress; }
 .dr-ico { display: inline-flex; vertical-align: middle; margin-right: var(--s1); }
 .dr-sw { display: inline-flex; align-items: center; gap: var(--s1); margin-right: var(--s2); font-size: var(--t-meta); color: var(--surface); cursor: pointer; }

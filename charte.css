@@ -32,6 +32,7 @@
   --vert-f: #e3f1e8;             /* fonds teintes des etats */
   --rouge-f: #f6e3e3;
   --ambre-f: #fbf1df;
+  --nuit-f: #e6e9f1;             /* le fond teinte du bleu nuit, pour les schemas a onglets (DEC_01804 de PCP046, OUT_00921) */
   --rouge-bord: #e7c3c3;         /* la carte d'un systeme en panne : son contour */
   --rouge-p: #fdf7f7;            /* et son fond, plus pale que celui d'un etat */
   --sur-marque: rgba(255, 255, 255, .32);   /* filet blanc sur le bandeau */
