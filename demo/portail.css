@@ -504,8 +504,8 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }   /* jamais la po
    d'Antoine a PCP049-1117-ae, DEC_01148) : le champ et le bouton de la page d'avant le 2026-11-13 apres-midi (46 px de
    haut, texte du bouton en 15 px), les libelles et l'etape en cours en gras */
 .carte-c label, .carte-c .etapes li.on { font-weight: 600; }
-.carte-c .champ { height: auto; padding: var(--s2) var(--s3); border-width: 1.5px; font-size: 15px; }
-.carte-c .btn.plein { height: auto; padding: var(--s2) var(--s3); font-size: 15px; }
+.carte-c .champ { height: auto; padding: var(--s2) var(--s3); border-width: 1.5px; font-size: var(--t-titre-carte); }
+.carte-c .btn.plein { height: auto; padding: var(--s2) var(--s3); font-size: var(--t-titre-carte); }
 .lien { font: inherit; font-size: var(--t-corps); background-color: transparent; border: 0; color: var(--marque); text-decoration: underline; cursor: pointer; align-self: flex-start; padding: 0; }
 .envoye { margin: 0 0 var(--s1); font-size: var(--t-corps); overflow-wrap: anywhere; }
 .cases { display: flex; gap: var(--s1); }
@@ -727,7 +727,7 @@ a.ac-j:hover { border-color: var(--marque); }
 /* La carte des flux de l'accueil (DEC_00981, RGI_01823 ; Antoine, 2026-11-14, PCP049-1114-a : « je veux exactement cette
    version ») : chaque systeme une fois, chaque liaison une fois, aux couleurs des points ; un trait plein est un flux,
    un pointille un controle de coherence. Les jetons de la charte seulement. */
-.cf .cf-sous { margin: -.2rem 0 .6rem; font-size: 13px; color: var(--discret); }
+.cf .cf-sous { margin: -.2rem 0 .6rem; font-size: var(--t-petit); color: var(--discret); }
 .cf .cf-corps { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1rem; align-items: stretch; }
 .cf svg { width: 100%; max-width: 1000px; height: auto; display: block; margin: 0 auto; }
 .cf .cf-e { fill: none; stroke-linecap: round; transition: opacity .15s; }
@@ -740,23 +740,23 @@ a.ac-j:hover { border-color: var(--marque); }
 .cf .cf-n:focus, .cf .cf-z:focus, .cf .ia-agents g:focus { outline: none; }
 .cf .ia-agents g { cursor: pointer; }
 .cf svg { cursor: default; }
-.cf .cf-n text { font-size: 13px; font-weight: 500; fill: var(--encre); }
-.cf .cf-n text.g { font-size: 15px; }
+.cf .cf-n text { font-size: var(--t-petit); font-weight: 500; fill: var(--encre); }
+.cf .cf-n text.g { font-size: var(--t-titre-carte); }
 .cf svg.focus .cf-e:not(.on), .cf svg.focus .cf-n:not(.on) { opacity: .15; }
 .cf .cf-d { border-left: 1px solid var(--filet); padding-left: 1rem; min-height: 8rem; display: flex; flex-direction: column; }
-.cf .cf-aide { font-size: 13px; color: var(--discret); margin: 0; }
+.cf .cf-aide { font-size: var(--t-petit); color: var(--discret); margin: 0; }
 .cf .cf-dt { font-weight: 500; margin: 0 0 .4rem; }
 .cf .cf-dl { list-style: none; margin: 0; padding: 0; flex: 1 1 0; min-height: 0; overflow: auto; }
 @media (max-width: 900px) { .cf .cf-corps { grid-template-columns: 1fr; } .cf .cf-dl { flex: none; max-height: 18rem; } }
 .cf .cf-dl a { display: grid; grid-template-columns: auto auto 1fr; gap: .1rem .45rem; align-items: center; padding: .3rem 0;
-  color: var(--encre); text-decoration: none; border-top: 1px solid var(--filet); font-size: 13px; }
+  color: var(--encre); text-decoration: none; border-top: 1px solid var(--filet); font-size: var(--t-petit); }
 .cf .cf-dl a:hover { background: var(--survol); }
 .cf .cf-dl a.cf-ia { color: var(--ia); }
 .cf .cf-dl a.cf-ia .pt { width: 8px; height: 8px; border-radius: 50%; background: var(--ia); box-shadow: 0 0 6px var(--ia-lueur-forte); }
 .cf .cf-tout { display: inline-block; margin-top: var(--s2); color: var(--marque); font-size: var(--t-petit); font-weight: 500; text-decoration: none; }
 .cf .cf-tout:hover { text-decoration: underline; }
 .cf .cf-num { color: var(--discret); font-variant-numeric: tabular-nums; }
-.cf .cf-fl { grid-column: 3; font-size: 12px; color: var(--marque); }
+.cf .cf-fl { grid-column: 3; font-size: var(--t-meta); color: var(--marque); }
 .cf .cf-lg { display: inline-flex; align-items: center; gap: .3rem; }
 .cf .cf-tr { display: inline-block; width: 18px; border-top: 2px solid var(--discret); }
 .cf .cf-tr.ctl { border-top-style: dotted; }
