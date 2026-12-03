@@ -229,12 +229,23 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   const sur = el("select");
   // seulement ce que l'utilisateur a le droit de voir (Antoine, 2026-11-05 : « borné à ce qui est visible par utilisateur »)
   const permises = autos.filter((a) => a.acces !== false);   // une API pas encore deployee ne dit rien : la liste reste entiere
-  for (const a of [...permises].sort((p, q) => String(p.nom).localeCompare(String(q.nom), "fr"))) {
-    const o = el("option", null, a.flux ? `${a.nom} · ${a.flux}` : a.nom);   // des noms se repetent d'un systeme a l'autre
-    o.value = a.id;
+  // RGI_02483 (DEC_01931, RET_01731 de PCP074, Christopher Boavista, 2026-12-03 : « je n'avais pas accès [...] dans la liste déroulante ») : la
+  // liste ne montre que les rapports, sous le nom que l'utilisateur lit (« Cadrage Even vs Sage - Quittancement »), une
+  // ligne par rapport, jamais une automatisation (Antoine a PCP049-1203-b : « La liste ne doit afficher que les rapports,
+  // pas les "automatisations". »). Le rapport choisi part avec la demande.
+  const lignes = [];
+  for (const a of permises) {
+    for (const r of (a.rapports || []).filter((x) => x.acces !== false && x.sujet)) {
+      lignes.push({ id: a.id, rapport: String(r.sujet), texte: String(r.sujet) });
+    }
+  }
+  for (const l of lignes.sort((p, q) => p.texte.localeCompare(q.texte, "fr"))) {
+    const o = el("option", null, l.texte);
+    o.value = l.id;
+    o.dataset.rapport = l.rapport;
     sur.append(o);
   }
-  const connue = Boolean(choisi) && permises.some((a) => String(a.id) === choisi);
+  const connue = Boolean(choisi) && lignes.some((l) => String(l.id) === choisi);
   if (connue) sur.value = choisi;
   labSur.append(sur);
   const choix = el("div", "dm-n");
@@ -247,7 +258,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
     r.name = "nature";
     r.value = cle;
     // sans droit sur l'automatisation du lien, ou sans aucune, il reste le nouveau besoin
-    r.checked = cle === ((choisi && !connue) || !permises.length ? "demande" : "anomalie");
+    r.checked = cle === ((choisi && !connue) || !lignes.length ? "demande" : "anomalie");
     l.append(r, mot);
     choix.append(l);
   }
@@ -362,7 +373,8 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
     }
     const r = await appeler("POST", "/api/demandes", ticket
       ? { id: ticket.automatisation, rapport: "", nature: "reponse", ticket: ticket.id, texte, pieces }
-      : { id: SANS_RAPPORT.includes(nature) ? "GENERAL" : sur.value, rapport: "", nature, texte, pieces },
+      : { id: SANS_RAPPORT.includes(nature) ? "GENERAL" : sur.value,
+          rapport: SANS_RAPPORT.includes(nature) ? "" : ((sur.selectedOptions[0] || {}).dataset || {}).rapport || "", nature, texte, pieces },
                             "json", pieces.length ? DELAI_PIECES : undefined);
     if (r.statut === 200) {
       fen.replaceChildren(x, titre, el("p", "dm-ok", ticket
