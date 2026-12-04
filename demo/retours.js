@@ -390,11 +390,12 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
       : "Envoi impossible pour l'instant. Réessayez dans quelques minutes.";
   });
   voile.append(fen);
-  // RET_01629 : seul un clic sur le voile lui-meme ferme la fenetre ; « Retirer » une piece redessine la liste, et son
-  // bouton, sorti de la page, n'etait plus « dans » la fenetre : elle se fermait et la saisie etait perdue
+  // RET_01629 : « Retirer » une piece redessine la liste, et son bouton, sorti de la page, n'etait plus « dans » la
+  // fenetre : elle se fermait et la saisie etait perdue ; depuis RGI_02542, aucun clic dehors ne la ferme
+  // RGI_02542 (Antoine, le 2026-12-04 : « il faut vraiment cliquer sur la croix fermer ») : un clic hors de la fenetre
+  // d'une demande ne la ferme pas ; seule sa croix la ferme, la saisie n'est jamais perdue
   voile.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (e.target === voile) fermerDemande();
   });
   document.body.append(voile);
   fenetreDemande = { voile, depuis };
