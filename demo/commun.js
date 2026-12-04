@@ -1249,6 +1249,9 @@ function ouvrirArrete(cible, nom, chemin, date, avis, relire, depuis) {
 const NATURES_DEMANDE = [["demande", "Une demande"], ["retour", "Un retour"], ["correction", "Une correction"]];
 const TEXTE_DEMANDE_MAX = 4000;
 let fenetreDemande = null;
+// RGI_02542 (DEC_01985 de PCP051 : « ce qui a été tapé survit à la fermeture ») : ce qu'une fenetre d'ecriture porte reste dans
+// la page, par fenetre, jusqu'a son envoi ; la croix, Echap et un clic a cote n'en perdent rien
+const BROUILLONS = new Map();
 
 function fermerDemande() {
   if (!fenetreDemande) return;
@@ -1309,6 +1312,14 @@ function ouvrirDemande(cible, depuis) {
   envoyer.type = "submit";
   pied.append(message, envoyer);
   zone.id = "dm-zone";
+  const cleB = "demande|" + cible.id + "|" + (cible.rapport || "");
+  const garde = BROUILLONS.get(cleB);
+  if (garde) {
+    zone.value = garde.texte;
+    for (const i of choix.querySelectorAll("input")) i.checked = i.value === garde.nature;
+  }
+  fen.addEventListener("input", () => BROUILLONS.set(cleB, { texte: zone.value,
+    nature: (fen.querySelector("input[name=nature]:checked") || {}).value || "demande" }));
   const labZone = el("label", "dm-lab", "Votre message");   // un libelle au-dessus de chaque champ (DEC_00520, option 9B)
   labZone.htmlFor = "dm-zone";
   fen.append(x, titre, sur, el("p", "dm-lab", "Nature"), choix, labZone, zone, pied);
@@ -1327,6 +1338,7 @@ function ouvrirDemande(cible, depuis) {
     const nature = (fen.querySelector("input[name=nature]:checked") || {}).value || "demande";
     const r = await appeler("POST", "/api/demandes", { id: cible.id, rapport: cible.rapport || "", nature, texte });
     if (r.statut === 200) {
+      BROUILLONS.delete(cleB);
       fen.replaceChildren(x, titre, sur, el("p", "dm-ok", "Votre demande est transmise. L'équipe qui suit cette automatisation la traite."));
       x.focus();
       return;
@@ -1339,7 +1351,7 @@ function ouvrirDemande(cible, depuis) {
   });
   voile.append(fen);
   // RGI_02542 (Antoine, le 2026-12-04 : « il faut vraiment cliquer sur la croix fermer ») : un clic hors de la fenetre
-  // d'une demande ne la ferme pas ; seule sa croix la ferme, la saisie n'est jamais perdue
+  // d'une demande ne la ferme pas ; sa croix et Echap la ferment, la saisie n'est jamais perdue
   voile.addEventListener("click", (e) => {
     e.stopPropagation();
   });

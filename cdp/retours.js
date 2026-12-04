@@ -267,7 +267,9 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   zone.maxLength = TEXTE_DEMANDE_MAX;
   zone.setAttribute("aria-label", "Votre demande");
   // les pieces : un bouton qui ouvre le choix des fichiers, la liste de ce qui partira, chaque piece retirable
-  const jointes = [];
+  const cleB = ticket ? "reponse|" + ticket.id : "ticket";   // RGI_02542 : le texte, les pieces et le choix survivent a la fermeture
+  const garde = BROUILLONS.get(cleB);
+  const jointes = garde ? garde.jointes : [];
   const fichier = el("input");
   fichier.type = "file";
   fichier.multiple = true;
@@ -347,8 +349,24 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   } else {
     fen.append(x, titre, el("p", "dm-lab", "Type"), choix, labSur, labZone, zone, blocPieces, pied);
     choix.addEventListener("change", accorder);
+    if (garde && garde.nature) {
+      for (const i of choix.querySelectorAll("input")) i.checked = i.value === garde.nature;
+      if (!connue && garde.rapport !== undefined) {
+        const o = [...sur.options].find((y) => y.value === garde.sur && y.dataset.rapport === garde.rapport);
+        if (o) o.selected = true;
+      }
+    }
     accorder();
   }
+  if (garde) zone.value = garde.texte;
+  montrerPieces();
+  const garder = () => {
+    const o = sur.selectedOptions[0];
+    BROUILLONS.set(cleB, { texte: zone.value, jointes, nature: ticket ? "" : natureChoisie(), sur: sur.value, rapport: o ? o.dataset.rapport : undefined });
+  };
+  fen.addEventListener("input", garder);
+  fen.addEventListener("change", garder);
+  fen.addEventListener("paste", garder);
   fen.addEventListener("submit", async (e) => {
     e.preventDefault();
     const texte = zone.value.trim();
@@ -377,6 +395,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
           rapport: SANS_RAPPORT.includes(nature) ? "" : ((sur.selectedOptions[0] || {}).dataset || {}).rapport || "", nature, texte, pieces },
                             "json", pieces.length ? DELAI_PIECES : undefined);
     if (r.statut === 200) {
+      BROUILLONS.delete(cleB);
       fen.replaceChildren(x, titre, el("p", "dm-ok", ticket
         ? "Votre réponse est transmise à l'équipe. Elle apparaîtra dans l'historique du ticket à la prochaine mise à jour."
         : "Votre ticket est transmis. Il apparaîtra dans ce tableau, avec son état, à la prochaine mise à jour."));
@@ -393,7 +412,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   // RET_01629 : « Retirer » une piece redessine la liste, et son bouton, sorti de la page, n'etait plus « dans » la
   // fenetre : elle se fermait et la saisie etait perdue ; depuis RGI_02542, aucun clic dehors ne la ferme
   // RGI_02542 (Antoine, le 2026-12-04 : « il faut vraiment cliquer sur la croix fermer ») : un clic hors de la fenetre
-  // d'une demande ne la ferme pas ; seule sa croix la ferme, la saisie n'est jamais perdue
+  // d'une demande ne la ferme pas ; sa croix et Echap la ferment, la saisie n'est jamais perdue
   voile.addEventListener("click", (e) => {
     e.stopPropagation();
   });
