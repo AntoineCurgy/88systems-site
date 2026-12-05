@@ -304,7 +304,8 @@ function cfDessin(g, detail, agents) {
     };
     choisir(a, n.montrer);
   }
-  if (agents && agents.length) iaDessin(svg, parNom, agents, choisir);
+  // depot d'Antoine du 2026-12-05 a 21h44 (« dans la carte enlever les halo violets et les pastilles violettes IA. Ca pollue
+  // en fait et ca ajotue pas grand chose ») : plus aucun agent dessine sur la carte ; un systeme cliqué les nomme encore
   return svg;
 }
 
@@ -326,13 +327,7 @@ function carteDesFlux(autosD, agents) {
     x.append(el("i", "cf-tr" + c), texte);
     leg.append(x);
   }
-  const places = (agents || []).map(iaPlace);
-  if (places.some(Boolean)) {
-    const x = el("span", "cf-lg");
-    x.append(el("i", "ia-lg-i"), "agent IA");
-    leg.append(x);
-  }
-  ch.append(h2, leg);
+  ch.append(h2, leg);   // plus de « agent IA » a la legende : la carte n'en dessine plus (depot d'Antoine du 2026-12-05 a 21h44)
   if (!g.noeuds.length) {
     sec.append(ch, el("p", "cf-sous", "Aucun système n'est encore relié par une automatisation."));
     return sec;
