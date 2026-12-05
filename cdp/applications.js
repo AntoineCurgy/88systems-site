@@ -81,7 +81,7 @@ function vueApplications([autos]) {
   // une liste a l'en-tete bleu, comme Rapports ; la colonne du bouton sans titre
   const lt = el("li", "ap-lt");
   lt.setAttribute("aria-hidden", "true");
-  lt.append(el("span", null, "Application"), el("span", null, "Ce qu'elle fait"), el("span"));
+  lt.append(el("span", null, "Application"), el("span", null, "Description"), el("span"));
   ul.append(lt, ...applis.map(carteAppli));
   return [h1, ul];
 }
