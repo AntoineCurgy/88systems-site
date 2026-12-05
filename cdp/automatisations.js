@@ -213,7 +213,7 @@ function ligneAuto(a, placeDate) {
       return;
     }
     if (a.notice === "publiee") {
-      window.open(API + "/api/automatisations/" + encodeURIComponent(id) + "/notice", "_blank", "noopener");
+      window.open(API + "/api/automatisations/" + encodeURIComponent(id) + "/documentation/documentation", "_blank", "noopener");   // RGI_02606
       return;
     }
     if (params().get("id") !== id) history.pushState(null, "", adresseAvec((q) => q.set("id", id)));

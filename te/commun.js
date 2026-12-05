@@ -759,12 +759,11 @@ if ($("panneau")) {
 // Partagee par les onglets Automatisations et Rapports : le meme bouton, la meme fenetre (Antoine, 2026-11-04 :
 // « Remplacer Notice par Documentation dans l'onglet rapport / Et ce bouton Documentation fait exactement la meme
 // chose que dans l'onglet automatisations »).
-// Une fenetre, quatre pieces, un bandeau vert si la documentation suit la version en service,
-// orange sinon ; le bouton reste grise tant qu'aucune piece n'est publiee (Antoine, 2026-10-22).
-// Le script ne se telecharge plus (Antoine, 2026-10-30) ; pour le remettre :
-// ["script", "Script", "texte"], et "script" dans api.PIECES_SERVIES.
-const PIECES_DOC = [["documentation", "Documentation", "PDF"], ["classeur", "Dossier de l'automatisation", "Excel"],
-  ["historique", "Historique des versions", "Excel"]];
+// RGI_02606 (choix A d'Antoine a PCP001-1204-n, le 2026-12-05 : « Une page et un classeur ») : deux lignes, la page
+// « Details » (le schema de flux puis la documentation, a la charte, un bouton Imprimer en PDF) et le classeur, l'historique
+// en onglet ; un bandeau vert si la documentation suit la version en service, orange sinon ; le bouton reste grise tant
+// qu'aucune piece n'est publiee (Antoine, 2026-10-22).
+const PIECES_DOC = [["classeur", "Dossier complet", "Excel"]];
 const COULEUR_DOC = { vert: "var(--vert)", orange: "var(--ambre)" };
 let fenetreDoc = null;
 
@@ -782,7 +781,7 @@ function ligneVersion(nom, v) {
 function boutonDocumentation(a) {
   const d = a.documentation || {};
   const pieces = d.pieces || {};
-  const dispo = PIECES_DOC.some(([k]) => pieces[k]) || a.notice === "publiee";
+  const dispo = pieces.documentation || PIECES_DOC.some(([k]) => pieces[k]) || a.notice === "publiee";
   const b = bouton("btn doc-b" + (dispo ? "" : " eteint"));
   const pt = el("span", "pt");
   pt.style.backgroundColor = dispo ? (COULEUR_DOC[d.etat] || "var(--pale)") : "var(--pale)";
@@ -823,6 +822,22 @@ function ouvrirDocumentation(a, depuis) {
   const bandeau = el("p", "doc-bandeau" + (d.etat ? " " + d.etat : ""));
   bandeau.append(ligneVersion("Automatisation", d.en_service), el("br"), ligneVersion("Documentation", d.documentee));
   const liste = el("ul", "doc-l");
+  // la page « Details » : la documentation a toute personne connectee, le schema en tete pour qui a le droit (RGI_02606)
+  const details = el("li");
+  const nd = el("span", null, "Détails");
+  nd.append(el("span", "f", " · page"));
+  details.append(nd);
+  if (pieces.documentation || a.notice === "publiee") {
+    const lien = el("a", "btn", "Ouvrir");
+    lien.href = API + "/api/automatisations/" + encodeURIComponent(a.id) + "/documentation/documentation";
+    lien.target = "_blank";
+    lien.rel = "noopener";
+    lien.setAttribute("aria-label", "Ouvrir les détails (nouvel onglet)");
+    details.append(lien);
+  } else {
+    details.append(el("span", "absent", "pas encore disponible"));
+  }
+  liste.append(details);
   for (const [cle, nom, format] of PIECES_DOC) {
     const li = el("li");
     const n = el("span", null, nom);
@@ -832,29 +847,9 @@ function ouvrirDocumentation(a, depuis) {
       const lien = el("a", "btn", "Télécharger");
       lien.href = API + "/api/automatisations/" + encodeURIComponent(a.id) + "/documentation/" + cle;
       lien.setAttribute("aria-label", "Télécharger " + nom);
-      if (cle === "documentation") { lien.target = "_blank"; lien.rel = "noopener"; }
       li.append(lien);
     } else {
       li.append(el("span", "absent", "pas encore disponible"));
-    }
-    liste.append(li);
-  }
-  // La notice, quatrieme document (Antoine, 2026-10-30) : une page, dans un nouvel onglet, comme
-  // dans l'onglet Rapports ; elle ne s'ouvre qu'a qui a le droit sur l'automatisation.
-  if (a.notice) {
-    const li = el("li");
-    const n = el("span", null, "Détails");   // « "Notice" devient "Détails" » (Antoine, 2026-11-10)
-    n.append(el("span", "f", " · page"));
-    li.append(n);
-    if (a.notice === "publiee") {
-      const lien = el("a", "btn", "Ouvrir");
-      lien.href = API + "/api/automatisations/" + encodeURIComponent(a.id) + "/notice";
-      lien.target = "_blank";
-      lien.rel = "noopener";
-      lien.setAttribute("aria-label", "Ouvrir les détails (nouvel onglet)");
-      li.append(lien);
-    } else {
-      li.append(el("span", "absent", a.notice === "restreinte" ? "réservée aux destinataires du rapport" : "pas encore disponible"));
     }
     liste.append(li);
   }
