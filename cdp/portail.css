@@ -399,6 +399,8 @@ div.lb.ouverte .la-nom strong { font-weight: 500; }
 .lb-o:focus-visible { outline: none; }
 div.lb:has(.lb-o:focus-visible) { outline: 2px solid var(--marque); outline-offset: -2px; }
 .la-o { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--s00); }   /* Documentation et la demande, sur la ligne */
+.la:not(.ag-la) .la-o { justify-content: center; }   /* DEC_02051 : des boutons seuls au centre de leur colonne, leur titre aussi */
+.la-tete .la-oh { text-align: center; }
 .rf-vide { visibility: hidden; }   /* la place du calendrier sur une ligne sans date : les carres restent alignes (RGI_01936) */
 .la .doc-b, .gd .doc-b { position: relative; z-index: 1; margin: 0; padding: var(--s0) var(--s2); font-size: var(--t-meta); }   /* le meme bouton dans Rapports (2026-11-04) */
 .la-id { color: var(--discret); font-size: var(--t-meta); }

@@ -113,7 +113,7 @@ function vueAutomatisations([donnees, agD]) {
   enTete.setAttribute("aria-hidden", "true");   // la liste n'est pas un tableau : chaque ligne se lit seule
   const lt = el("span", "la la-tete");
   lt.append(el("span"), el("span", null, "N°"), el("span"), el("span", null, "Automatisation"),
-            el("span", null, "Documentation"), el("span", "la-h", "Sept derniers passages"), el("span", "la-d", "Dernier passage"));
+            el("span", "la-oh", "Documentation"), el("span", "la-h", "Sept derniers passages"), el("span", "la-d", "Dernier passage"));
   enTete.append(lt, el("span", "la-tete-ch"));
   // figee sous la tete de la page, comme l'en-tete des tableaux (Antoine, 2026-11-11 : « il faut figer entete colonne de
   // l'onglet automatisation ») : hors des groupes, pour rester en haut sur toute la liste
