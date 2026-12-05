@@ -17,11 +17,11 @@
   un cookie HttpOnly pose par l'API. logo-terres-et-eaux.css est pose a la publication.
 -->
 <script>(function(){try{var m=JSON.parse(localStorage.getItem("portail:terres-et-eaux:moi")||"null");if(m&&m.adresse){var c=document.documentElement.classList;c.toggle("sans-retours",!m.onglet_retours);c.toggle("sans-envois",!m.onglet_envois);c.toggle("sans-journaux",!m.onglet_journaux)}}catch(e){}})();</script>
-<link rel="stylesheet" href="portail.css?v=ed66c15974">
+<link rel="stylesheet" href="portail.css?v=4634890c4e">
 <link rel="stylesheet" href="logo-terres-et-eaux.css?v=8e34a987f1">
-<script defer src="commun.js?v=99d26066df"></script>
-<script defer src="retours.js?v=f003bbfa30"></script>
-<script defer src="droits.js?v=0f97654148"></script>
+<script defer src="commun.js?v=37315a1a00"></script>
+<script defer src="retours.js?v=496f7695df"></script>
+<script defer src="droits.js?v=87b2d6a21f"></script>
 </head>
 <body>
 <a class="evitement" href="#contenu">Aller au contenu</a>
@@ -71,7 +71,7 @@
 <!-- La fenetre de detail, au centre de l'ecran (Antoine, 2026-11-04, DEC_00520 : option 4A de la planche) -->
 <div class="fen-voile" id="panneau" hidden>
   <section class="fen" id="panneau-fen" role="dialog" aria-modal="true" aria-labelledby="panneau-titre">
-    <header class="fen-t"><div class="fen-tt" id="panneau-tete"></div><button type="button" class="fen-x" id="panneau-fermer" aria-label="Fermer">×</button></header>
+    <header class="fen-t"><div class="fen-tt" id="panneau-tete"></div><button type="button" class="fen-x" id="panneau-fermer" aria-label="Fermer"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></header>
     <div class="fen-c" id="panneau-corps"></div>
     <footer class="fen-p" id="panneau-pied"><button type="button" class="btn btn-s" id="panneau-fermer-bas">Fermer</button></footer>
   </section>

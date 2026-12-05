@@ -188,7 +188,7 @@ const DROITS = (() => {
     voile.setAttribute("aria-modal", "true");
     voile.setAttribute("aria-labelledby", "dr-titre");
     const f = el("div", "doc-fen dr-fen");
-    const x = bouton("doc-x", "×");
+    const x = boutonCroix("doc-x", 18);
     x.setAttribute("aria-label", "Fermer");
     x.addEventListener("click", fermer);
     const titre = el("h2", null, "Utilisateurs et groupes");
@@ -323,7 +323,7 @@ const DROITS = (() => {
       s.addEventListener("change", () => { if (s.value) membre(s.value, g.nom, true); });
       const c = el("div", "dr-chips");
       for (const i of g.membres) {
-        const p = personne(i) || { nom: i }, ch = el("span", "dr-chip", p.nom), x = bouton("dr-chip-x", "×");
+        const p = personne(i) || { nom: i }, ch = el("span", "dr-chip", p.nom), x = boutonCroix("dr-chip-x", 12);
         x.title = "Retirer " + p.nom + " de " + g.nom;
         x.setAttribute("aria-label", x.title);
         x.addEventListener("click", () => membre(i, g.nom, false));
@@ -471,7 +471,7 @@ const DROITS = (() => {
       for (const p of Array.from(s).map(personne).filter(Boolean).sort(parNom)) {
         corps.append(ligneListe(false, p.nom, parQuoi(aut, p.ini).join(", "), () => { fermerQui(); ouvrir("u", p.ini); }));
       }
-      const voile = el("div", "doc-voile"), f = el("div", "doc-fen dr-fen-qui"), x = bouton("doc-x", "×");
+      const voile = el("div", "doc-voile"), f = el("div", "doc-fen dr-fen-qui"), x = boutonCroix("doc-x", 18);
       voile.setAttribute("role", "dialog");
       voile.setAttribute("aria-modal", "true");
       x.setAttribute("aria-label", "Fermer");

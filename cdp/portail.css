@@ -831,7 +831,8 @@ tr.dr-masque > th, tr.dr-masque > td { color: var(--pale); background-color: var
 .d-gc { font: inherit; font-size: var(--t-meta); padding: var(--s00) var(--s2); color: var(--discret); background-color: var(--surface); border: 1px solid var(--bord-champ); border-radius: var(--r-pilule); cursor: pointer; }
 .d-gc.on { color: var(--surface); background-color: var(--marque); border-color: var(--marque); }
 .dr-chip { display: inline-flex; align-items: center; gap: var(--s00); padding: var(--s00) var(--s1) var(--s00) var(--s2); font-size: var(--t-meta); background-color: var(--rail-on); border-radius: var(--r-pilule); }
-.dr-chip-x { padding: 0 var(--s0); font: inherit; color: var(--discret); background-color: transparent; border: 0; cursor: pointer; }
+.dr-chip-x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; color: var(--discret); background-color: transparent; border: 0; border-radius: var(--r-rond); cursor: pointer; }   /* la croix qui retire dans une boite : rond de 20 px, icone de 12 px (choix 3A, DEC_02046) */
+.dr-chip-x:hover { color: var(--encre); background-color: var(--survol); }
 .dr-add, .dr-nv input, .dr-nv select, .dr-ng input { font: inherit; font-size: var(--t-petit); height: var(--h-controle); box-sizing: border-box; padding: 0 var(--s2); color: var(--encre); background-color: var(--surface); border: 1px solid var(--bord-champ); border-radius: var(--r-bouton); }
 .dr-add { align-self: flex-start; }
 .dr-nv { display: grid; gap: var(--s1); max-width: 26rem; }
@@ -965,3 +966,7 @@ div.la-tete-l { border-bottom: 0; padding-top: var(--s1); padding-bottom: var(--
 .la-tete > span:not(:empty):not(:last-child) { position: relative; }
 .la-tete > span:not(:empty):not(:last-child)::after { content: ""; position: absolute; top: calc(-1 * var(--s1)); bottom: calc(-1 * var(--s1));
   right: calc(-1 * var(--s4) / 2); width: 1px; background-color: var(--sur-marque); }
+
+/* la croix d'une recherche : la pastille grise de 14 px, croix blanche de 6 px, comme dans les ecrans de travail (choix 2A, DEC_02046) */
+input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin: 0 0 0 6px; border-radius: 50%; cursor: pointer; background: var(--pale) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 8 8'%3E%3Cpath d='M1 1l6 6M7 1L1 7' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/6px 6px no-repeat; }
+input[type="search"]::-webkit-search-cancel-button:hover { background-color: var(--encre2); }

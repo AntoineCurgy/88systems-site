@@ -232,6 +232,14 @@ function bouton(classe, texte) {
   return b;
 }
 
+// la croix d'une fenetre (18 px) ou d'une puce (12 px) : l'icone « fermer » de la charte, dans son rond
+// (choix A d'Antoine a PCP049-1205-s, DEC_02046)
+function boutonCroix(classe, taille) {
+  const b = bouton(classe);
+  b.append(ico("fermer", taille));
+  return b;
+}
+
 function pluriel(n, un, plusieurs) { return n + " " + (n > 1 ? plusieurs : un); }
 
 // "Even <> Sage" -> "Even ↔ Sage" ; "Even > Sage" -> "Even → Sage"
@@ -506,7 +514,7 @@ function ouvrirComme() {
   voile.setAttribute("aria-modal", "true");
   voile.setAttribute("aria-labelledby", "comme-titre");
   const fen = el("div", "doc-fen comme-fen");
-  const x = bouton("doc-x", "×");
+  const x = boutonCroix("doc-x", 18);
   x.setAttribute("aria-label", "Fermer");
   const titre = el("h2", null, "Voir le portail comme…");
   titre.id = "comme-titre";
@@ -814,7 +822,7 @@ function ouvrirDocumentation(a, depuis) {
   voile.setAttribute("aria-modal", "true");
   voile.setAttribute("aria-labelledby", "doc-titre");
   const fen = el("div", "doc-fen");
-  const x = bouton("doc-x", "×");
+  const x = boutonCroix("doc-x", 18);
   x.setAttribute("aria-label", "Fermer");
   x.addEventListener("click", fermerDocumentation);
   const titre = el("h2", null, "Documentation");
@@ -1093,7 +1101,7 @@ function ouvrirArreteEmail(cible, nom, chemin, date, avis, relire, depuis) {
   voile.setAttribute("aria-labelledby", "ar-titre");
   const fen = el("form", "doc-fen dm");
   fen.noValidate = true;
-  const x = bouton("doc-x", "×");
+  const x = boutonCroix("doc-x", 18);
   x.setAttribute("aria-label", "Fermer");
   x.addEventListener("click", fermerDemande);
   const titre = el("h2", null, "Recevoir à une autre date");
@@ -1173,7 +1181,7 @@ function ouvrirArrete(cible, nom, chemin, date, avis, relire, depuis) {
   voile.setAttribute("aria-labelledby", "ar-titre");
   const fen = el("form", "doc-fen dm");
   fen.noValidate = true;
-  const x = bouton("doc-x", "×");
+  const x = boutonCroix("doc-x", 18);
   x.setAttribute("aria-label", "Fermer");
   x.addEventListener("click", fermerDemande);
   const titre = el("h2", null, "Recalculer à une date");
@@ -1276,7 +1284,7 @@ function ouvrirDemande(cible, depuis) {
   voile.setAttribute("aria-labelledby", "dm-titre");
   const fen = el("form", "doc-fen dm");
   fen.noValidate = true;
-  const x = bouton("doc-x", "×");
+  const x = boutonCroix("doc-x", 18);
   x.setAttribute("aria-label", "Fermer");
   x.addEventListener("click", fermerDemande);
   const titre = el("h2", null, "Faire une demande");

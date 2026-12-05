@@ -219,7 +219,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   voile.setAttribute("aria-labelledby", "dm-titre");
   const fen = el("form", "doc-fen dm");
   fen.noValidate = true;
-  const x = bouton("doc-x", "×");
+  const x = boutonCroix("doc-x", 18);
   x.setAttribute("aria-label", "Fermer");
   x.addEventListener("click", fermerDemande);
   const titre = el("h2", null, ticket ? `Répondre au ticket ${numeroTicket(ticket.id)}` : "Nouveau ticket");
