@@ -343,7 +343,9 @@ tbody th { font-weight: 500; }
   .gd thead th::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(var(--s0) + 1.5px); background-color: var(--surface); }   /* RGI_02038 : le haut de la carte, peint au-dessus de l'en-tete fige */
 }
 .gd th { overflow-wrap: anywhere; }
-.gd .c, .td-f { text-align: center; }
+.gd .c { text-align: center; }
+.gd .td-f { text-align: left; }   /* DEC_02051 : un texte (Systèmes) a gauche, son titre aussi */
+.gd td.act { text-align: center; }   /* DEC_02051 : un bouton seul au centre, son titre aussi */
 .td-f { font-size: var(--t-petit); color: var(--marque); }
 /* le titre d'un groupe, a la forme exacte de ceux de l'onglet Automatisations, « Depuis Even 17 » (Antoine, 2026-11-04) */
 .gd-b th { background-color: transparent; color: var(--marque); font-size: var(--t-titre-carte); font-weight: 500; padding: var(--s3) var(--s1) var(--s1); border-bottom: 2px solid var(--trait); }

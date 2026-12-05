@@ -78,7 +78,9 @@ function vueRapports([donnees, autos]) {
   const thead = el("thead");
   const tr = el("tr");
   // RGI_02278 : chaque colonne porte un titre visible (Antoine, 2026-11-29 : « toute colonne a un entete visible tout simplement »)
-  for (const [texte, classe] of [["Rapport"], ["Systèmes", "c"], ["État"], ["Date"], ["Documentation"], ["Télécharger"]]) {
+  // DEC_02051 (choix A d'Antoine a PCP049-1205-v) : le contenu s'aligne selon la nature de la colonne, et le titre comme lui :
+  // le texte a gauche (Rapport, Systèmes, État, Date), un bouton au centre (Documentation, Télécharger)
+  for (const [texte, classe] of [["Rapport"], ["Systèmes"], ["État"], ["Date"], ["Documentation", "c"], ["Télécharger", "c"]]) {
     const th = el("th", classe);
     th.scope = "col";
     th.textContent = texte;
