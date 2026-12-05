@@ -88,7 +88,7 @@ function vueEnvois(d) {
   lab.append(el("span", "sr", "Rechercher un email"));
   const champ = el("input");
   champ.type = "search";
-  champ.placeholder = "Rechercher un email…";
+  champ.placeholder = "Rechercher";
   champ.value = filtresEnvois.q;
   champ.addEventListener("input", () => { filtresEnvois.q = champ.value.trim().toLowerCase(); filtrer(); });
   lab.append(champ);

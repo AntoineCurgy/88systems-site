@@ -108,7 +108,7 @@ function vue(d) {
   lab.append(el("span", "sr", "Rechercher dans les journaux"));
   const champ = el("input");
   champ.type = "search";
-  champ.placeholder = "Rechercher une automatisation, un message…";
+  champ.placeholder = "Rechercher";
   champ.value = filtresJournaux.q;
   champ.addEventListener("input", () => { filtresJournaux.q = champ.value.trim().toLowerCase(); filtrer(); });
   lab.append(champ);

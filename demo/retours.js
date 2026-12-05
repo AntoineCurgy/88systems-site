@@ -62,7 +62,7 @@ function vueRetours([rets, autos]) {
   lab.append(el("span", "sr", "Rechercher un ticket"));
   const champ = el("input");
   champ.type = "search";
-  champ.placeholder = "Rechercher un ticket…";
+  champ.placeholder = "Rechercher";
   champ.value = filtres.q;
   champ.addEventListener("input", () => { filtres.q = champ.value.trim().toLowerCase(); filtrer(); });
   lab.append(champ);

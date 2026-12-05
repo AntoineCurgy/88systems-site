@@ -47,7 +47,7 @@ function vueRapports([donnees, autos]) {
   lab.append(el("span", "sr", "Rechercher un rapport"));
   const champ = el("input");
   champ.type = "search";
-  champ.placeholder = "Rechercher un rapport…";
+  champ.placeholder = "Rechercher";
   champ.value = f.q;
   champ.addEventListener("input", () => { f.q = champ.value.trim().toLowerCase(); filtrer(); });
   lab.append(champ);

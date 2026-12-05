@@ -410,6 +410,8 @@ div.lb:has(.lb-o:focus-visible) { outline: 2px solid var(--marque); outline-offs
 /* les carres ont une colonne de largeur fixe : le bouton Documentation et les carres tombent au meme endroit sur chaque ligne (Antoine, 2026-10-23) */
 .la-h .discret { font-size: var(--t-meta); white-space: nowrap; }
 .la-d { font-size: var(--t-meta); color: var(--discret); text-align: left; white-space: nowrap; }
+/* depot d'Antoine du 2026-12-05 a 21h42 (« le texte dépasse ») : « … · abouti · en rodage » passe a la ligne dans sa case */
+.la:not(.ag-la) .la-d { white-space: normal; min-width: 0; }
 .la-d.alerte, .fi-s .alerte { color: var(--rouge); font-weight: 500; }   /* une surveillance qui signale un rate (2026-10-09) */
 
 /* ------------------------------------------------------------ la fenetre de detail */
@@ -524,7 +526,9 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }   /* jamais la po
 /* ------------------------------------------------------------ ecrans etroits */
 @media (max-width: 80rem) {
   .la { grid-template-columns: 1rem 2rem minmax(0, 1fr) auto 9.5rem; }
-  .la:not(.ag-la) { grid-template-columns: 1rem 3rem 1.8rem minmax(10rem, 16rem) auto 10rem minmax(0, 1fr); }
+  /* des largeurs fixes, comme au-dessus de 80rem : une colonne « auto » se mesurait ligne par ligne, et les titres
+     « Sept derniers passages » et « Dernier passage » n'etaient plus au-dessus de leur colonne (garde-fou a 1180 et 1280 px) */
+  .la:not(.ag-la) { grid-template-columns: 1rem 3rem 1.8rem minmax(10rem, 1fr) 10.5rem 10rem 9rem; column-gap: var(--s3); }
 }
 @media (max-width: 60rem) {
   .appli { grid-template-columns: 1fr; background-image: none; }

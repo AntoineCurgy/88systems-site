@@ -46,7 +46,7 @@ function vueAutomatisations([donnees, agD]) {
   lab.append(el("span", "sr", "Rechercher une automatisation"));
   const champ = el("input");
   champ.type = "search";
-  champ.placeholder = "Rechercher une automatisation…";
+  champ.placeholder = "Rechercher";
   // une carte de systeme de l'accueil arrive par `?sys=Even` : le systeme passe dans la recherche, qui lit aussi le flux
   // (le filtre par systeme est retire le 2026-11-11), puis quitte l'adresse
   // RGI_02022 : un filtre d'etat choisi depuis la vue des agents arrive par `?statut=`, puis quitte l'adresse
