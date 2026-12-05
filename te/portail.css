@@ -426,6 +426,8 @@ div.lb:has(.lb-o:focus-visible) { outline: 2px solid var(--marque); outline-offs
 .fen-p { flex: none; display: flex; justify-content: flex-end; align-items: center; gap: var(--s1); padding: var(--s2) var(--s4); border-top: 1.5px solid var(--bord); }
 .fen-p .r-act { margin: 0; }
 body.fen-ouverte { overflow: hidden; }
+/* constat 21 de l'audit Fable : une fenetre .doc-voile fige aussi la page derriere (standard des pages, §4) */
+body:has(.doc-voile) { overflow: hidden; }
 .r-titre { font-size: var(--t-titre-page); margin: var(--s0) 0 var(--s2); }
 .r-act { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s3); font-size: var(--t-petit); }
 

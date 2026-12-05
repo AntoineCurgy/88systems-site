@@ -775,10 +775,7 @@ const PIECES_DOC = [["classeur", "Dossier complet", "Excel"]];
 const COULEUR_DOC = { vert: "var(--vert)", orange: "var(--ambre)" };
 let fenetreDoc = null;
 
-function dateLongue(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
-}
+// dateLongue : definie plus bas, une seule fois (constat 28 de l'audit Fable : la premiere, ecrasee par la seconde, est partie)
 
 function ligneVersion(nom, v) {
   if (!v) return `${nom} : pas encore publiée`;
@@ -911,47 +908,6 @@ function statutSysteme(autos) {
   if (autos.some((a) => statutDe(a) === "panne")) return "panne";
   if (autos.some((a) => statutDe(a) === "ok")) return "ok";
   return "construction";
-}
-
-// « actives » : celles qui ne sont pas en construction, comme dans la maquette v14
-function actives(liste) {
-  const k = liste.filter((a) => statutDe(a) !== "construction").length;
-  return k + " " + (k > 1 ? "actives" : "active") + " sur " + liste.length;
-}
-
-function phraseEtat(n) {
-  return `${n.ok} fonctionnelle${n.ok > 1 ? "s" : ""}, ${n.panne} interrompue${n.panne > 1 ? "s" : ""}, ${n.construction} en construction`;
-}
-
-// Les cartes « Tous » puis une par systeme. `fabrique(valeur)` rend un lien ou un bouton.
-function cartesSystemes(donnees, fabrique) {
-  const autos = donnees.automatisations;
-  const n = compter(autos);
-  const total = autos.length || 1;
-  const cartes = [];
-  const tous = fabrique("");
-  tous.className = "sr-p tous";
-  const pt = pastille("tous");
-  pt.style.setProperty("--ok", String(Math.round(n.ok / total * 100)));
-  pt.style.setProperty("--hs", String(Math.round((n.ok + n.panne) / total * 100)));
-  tous.append(pt, el("strong", null, "Tous"), el("span", null, actives(autos)));
-  cartes.push(tous);
-  const systemes = Array.isArray(donnees.systemes) ? donnees.systemes : [];
-  for (const s of systemes) {
-    const liste = autos.filter((a) => Array.isArray(a.systemes) && a.systemes.includes(s));
-    const st = statutSysteme(liste);
-    const c = fabrique(s);
-    c.className = "sr-p " + st;
-    c.append(pastille(st), el("strong", null, s), el("span", null, actives(liste)));
-    cartes.push(c);
-  }
-  const carte = el("section", "carte");
-  const h = el("div", "c-h");
-  h.append(el("h2", null, pluriel(systemes.length, "système connecté", "systèmes connectés")));
-  const grille = el("div", "srl");
-  grille.append(...cartes);
-  carte.append(h, grille);
-  return carte;
 }
 
 function parId(a, b) { return String(a.id).localeCompare(String(b.id), "fr", { numeric: true }); }

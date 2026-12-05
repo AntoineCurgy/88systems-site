@@ -227,7 +227,7 @@ function relireAutosBientot() {
   if (relectureAutos) return;
   relectureAutos = setTimeout(() => {
     relectureAutos = null;
-    suivre([SOURCES.autos], (dd, premier) => {
+    suivre([SOURCES.autos, SOURCES.agents], (dd, premier) => {   // constat 15 de l'audit Fable : les deux sources, comme au demarrage
       const ouverte = panneauMode === "fiche";
       poser(vueAutomatisations(dd), premier);
       if (premier || ouverte) suivreAdresse();

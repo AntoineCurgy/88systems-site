@@ -87,7 +87,8 @@ $("f-adresse").addEventListener("submit", async (e) => {
   if (donnees.ok !== true) return direConnexion(String(donnees.message || PANNE_SERVICE), true);
   $("adresse-envoyee").textContent = adresseSaisie;
   for (const c of cases()) c.value = "";
-  direConnexion("");
+  // constat 12 de l'audit Fable : trop de codes demandes en un quart d'heure, aucun ne part ; le dernier recu vaut
+  direConnexion(donnees.deja ? "Trop de codes demandés : aucun nouveau code n’est parti. Saisissez le dernier code reçu, il reste valable." : "");
   etape(2);
 });
 

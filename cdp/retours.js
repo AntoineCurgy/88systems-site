@@ -161,6 +161,13 @@ const quandCourt = (s) => {
   return m ? `${m[3]}/${m[2]}${m[4] ? ` ${m[4]}:${m[5]}` : ""}` : String(s || "");
 };
 
+// constat 14 de l'audit Fable : l'heure d'un email arrive en UTC (« +00:00 ») ; elle passe a l'heure de Paris
+// (parties() de commun.js, comme l'onglet Emails) avant d'etre rangee et lue ; une heure sans fuseau reste telle quelle
+const aParis = (iso) => {
+  const p = /[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/.test(String(iso || "")) && parties(iso);
+  return p ? `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}` : iso;
+};
+
 // RGI_01914 (DEC_01207) : le fil d'une demande, dans l'ordre : sa reception, ses etapes, les emails qui lui sont partis,
 // les reponses du demandeur et chaque version publiee qui la cite ; emails et reponses, pour le demandeur seul
 function filDe(r) {
@@ -170,7 +177,7 @@ function filDe(r) {
       : "Reçu par l'équipe qui suit l'automatisation"]);
   }
   for (const e of r.etapes || []) fil.push([e.le, `Étape : ${MOT_ETAPE[e.etape] || e.etape}`]);
-  for (const m of r.emails || []) fil.push([m.le, `Email envoyé : ${m.objet}`]);
+  for (const m of r.emails || []) fil.push([aParis(m.le), `Email envoyé : ${m.objet}`]);
   for (const x of r.reponses || []) fil.push([x.le, `Réponse ${MOT_CANAL[x.canal] || ""} : ${x.texte}`.replace("  ", " ")]);
   const cle = (q) => String(q || "").replace("T", " ");   // « 2026-11-18T14:30 » et « 2026-11-18 15:02 » se trient ensemble
   return fil.sort((a, b) => cle(a[0]).localeCompare(cle(b[0])));
