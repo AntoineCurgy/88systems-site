@@ -17,10 +17,10 @@
   un cookie HttpOnly pose par l'API. logo-demo.css est pose a la publication.
 -->
 <script>(function(){try{var m=JSON.parse(localStorage.getItem("portail:demo:moi")||"null");if(m&&m.adresse){var c=document.documentElement.classList;c.toggle("sans-retours",!m.onglet_retours);c.toggle("sans-envois",!m.onglet_envois);c.toggle("sans-journaux",!m.onglet_journaux)}}catch(e){}})();</script>
-<link rel="stylesheet" href="portail.css?v=93245fa55b">
+<link rel="stylesheet" href="portail.css?v=c9b1e9817f">
 <link rel="stylesheet" href="logo-demo.css?v=155fbdc213">
 <script defer src="commun.js?v=ff9b739828"></script>
-<script defer src="aide.js?v=83dd8405a4"></script>
+<script defer src="aide.js?v=b25ec71bce"></script>
 <script defer src="droits.js?v=87b2d6a21f"></script>
 </head>
 <body>
@@ -57,28 +57,26 @@
   </aside>
   <div class="droite">
     <main class="contenu" id="contenu" tabindex="-1">
-  <h1 tabindex="-1">Aide</h1>
-  <p class="sous-titre">Le portail en cinq minutes.</p>
+  <!-- DEC_02066 (choix 1A d'Antoine a PCP049-1205-as) : l'aide reecrite onglet par onglet, le texte verifie contre le code
+       des onglets ; le titre, la phrase et le sommaire restent fixes (« Reste 100% fixe ») -->
+  <div class="tete-fixe tete-aide"><h1 tabindex="-1">Aide</h1>
+  <p class="sous-titre">Le portail en cinq minutes.</p></div>
   <div class="aide">
-    <nav class="aide-som carte" aria-label="Sommaire de l'aide"><a href="#portail">Le portail</a><a href="#connexion">Se connecter</a><a href="#rapports">Les rapports</a><a href="#etat">Comment lire l'état</a><a href="#courriel">Recevoir par email</a><a href="#contact">Une question</a></nav>
+    <nav class="aide-som carte" aria-label="Sommaire de l'aide"><a href="#portail">Le portail</a><a href="#connexion">Se connecter</a><a href="#accueil">Accueil</a><a href="#rapports">Rapports</a><a href="#applications">Applications</a><a href="#automatisations">Automatisations</a><a href="#etat">Comment lire l'état</a><a href="#cartographie">Cartographie</a><a href="#tickets">Tickets</a><a href="#emails">Emails</a><a href="#journal">Journal</a><a href="#parametres">Paramètres</a><a href="#contact">Une question</a></nav>
     <div class="aide-c">
-      <section class="carte" id="portail"><h2>Le portail</h2><p>Il met à votre disposition la dernière version de chaque rapport produit par les automatisations de l'Entreprise de démonstration, et l'état de ces automatisations.</p></section>
-      <section class="carte" id="connexion"><h2>Se connecter</h2><ol><li>Saisissez votre adresse professionnelle.</li><li>Vous recevez un code de six chiffres par email. Il vaut dix minutes et ne sert qu'une fois.</li><li>Saisissez-le : vous restez connecté sur cet appareil tant que vous revenez au moins une fois tous les trente jours.</li></ol>
-        <p class="discret">Après cinq codes faux, le code ne vaut plus : demandez-en un autre. Trois codes au plus par quart d'heure. Une adresse sans compte ne reçoit pas de code : écrivez à antoine.curgy@88systems.io pour être ajouté.</p></section>
-      <section class="carte" id="rapports"><h2>Les rapports</h2><dl class="aide-dl">
-        <dt><span class="tag t-vert">fonctionnel</span></dt><dd>Le dernier passage a abouti. Ce qu'il a constaté, écarts compris, est dans son résumé.</dd>
-        <dt><span class="tag t-rouge">interrompu</span></dt><dd>Le dernier passage n'a pas abouti. Le rapport ne se télécharge pas tant qu'un nouveau passage n'a pas réussi.</dd>
-        <dt><span class="cad"><svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span> Accès restreint</dt><dd>Le rapport existe, mais vous n'y avez pas accès. Votre administrateur peut vous l'ouvrir.</dd>
-      </dl></section>
-      <section class="carte" id="etat"><h2>Comment lire l'état</h2>
-        <h3>Une automatisation</h3><dl class="aide-dl">
-          <dt><span class="pt ok"></span> Fonctionnelle</dt><dd>Son dernier passage a abouti, il y a 4 jours au plus.</dd>
-          <dt><span class="pt panne"></span> Interrompue</dt><dd>Son dernier passage a échoué, elle n'a pas tourné depuis plus de 4 jours, ou elle n'a jamais tourné.</dd>
-          <dt><span class="pt construction"></span> En construction</dt><dd>Elle est encore en cours de construction : elle peut produire, mais n'envoie aucun email.</dd></dl>
-        <h3>Les petits carrés</h3><p>Un carré par passage, du plus ancien au plus récent.</p><p class="legende"><span><span class="h ok"></span> abouti</span><span><span class="h panne"></span> échec</span></p>
-        <h3>Le pourcentage</h3><p>La part des automatisations fonctionnelles sur toutes les automatisations.</p></section>
-      <section class="carte" id="courriel"><h2>Recevoir par email</h2><p>Dans <a href="parametres.html">Paramètres</a>, choisissez pour chaque automatisation si vous recevez ses rapports par email, et quels jours. Les rapports restent toujours sur le portail.</p></section>
-      <section class="carte" id="contact"><h2>Une question</h2><p>Écrivez à <a href="mailto:antoine.curgy@88systems.io">antoine.curgy@88systems.io</a>.</p></section>
+      <section class="carte" id="portail"><h2>Le portail</h2><p>Il réunit les rapports produits par les automatisations de l'Entreprise de démonstration, les applications où votre équipe traite ce qu'elles préparent, et l'état de chacune. Ce que vous voyez dépend de vos droits : un onglet qui ne vous concerne pas n'apparaît pas.</p></section>
+      <section class="carte" id="connexion"><h2>Se connecter</h2><ol><li>Saisissez votre adresse professionnelle.</li><li>Vous recevez un code de six chiffres par email. Il vaut dix minutes et ne sert qu'une fois.</li><li>Saisissez-le : vous restez connecté sur cet appareil tant que vous revenez au moins une fois tous les trente jours.</li></ol><p class="discret">Après cinq codes faux, le code ne vaut plus : demandez-en un autre. Trois codes au plus par quart d'heure : au-delà, saisissez le dernier code reçu. Une adresse sans compte ne reçoit pas de code : écrivez à <a href="mailto:antoine.curgy@88systems.io">antoine.curgy@88systems.io</a> pour être ajouté.</p></section>
+      <section class="carte" id="accueil"><h2>Accueil</h2><p>Le tableau de bord : la part des automatisations qui fonctionnent et celle des agents IA, l'état de chacune, puis la carte des flux entre vos systèmes. Cliquez un système ou un flux pour voir ses automatisations.</p></section>
+      <section class="carte" id="rapports"><h2>Rapports</h2><p>La dernière version de chaque rapport, par domaine. <b>Télécharger</b> donne le classeur ; <b>Documentation</b> explique ce que fait l'automatisation qui le produit ; certains rapports se recalculent à la date d'arrêté de votre choix, et vous arrivent par email.</p><dl class="aide-dl"><dt><span class="tag t-vert">fonctionnel</span></dt><dd>Le dernier passage a abouti.</dd><dt><span class="tag t-rouge">interrompu</span></dt><dd>Le dernier passage n'a pas abouti : rien à télécharger jusqu'au prochain passage réussi.</dd><dt><span class="cad"><svg class="ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span> Accès restreint</dt><dd>Le rapport existe, mais vous n'y avez pas accès. Votre administrateur peut vous l'ouvrir.</dd></dl></section>
+      <section class="carte" id="applications"><h2>Applications</h2><p>Les écrans de travail de votre équipe, par exemple le traitement des factures : ce que les automatisations ont préparé, à vérifier et à envoyer. <b>Ouvrir</b> affiche l'écran dans le portail. « À l'essai » : l'écran sert déjà, l'automatisation qui le remplit est encore en rodage.</p></section>
+      <section class="carte" id="automatisations"><h2>Automatisations</h2><p>Chaque automatisation, rangée par système d'origine : ses systèmes, son état, ses sept derniers passages et le dernier d'entre eux. Cliquez une ligne : sa fiche dit son objectif, ses jours de passage et les rapports qu'elle produit, et <b>Faire une demande</b> écrit à l'équipe qui la tient. Le filtre <b>Agents IA</b> mène aux agents : leur étape, ce qu'ils lisent et les automatisations dont ils se servent.</p></section>
+      <section class="carte" id="etat"><h2>Comment lire l'état</h2><dl class="aide-dl"><dt><span class="pt ok"></span> Fonctionnelle</dt><dd>Son dernier passage a abouti, à son rythme.</dd><dt><span class="pt panne"></span> Interrompue</dt><dd>Son dernier passage a échoué, ou elle n'a pas tourné depuis plus longtemps que ses jours de passage ne le prévoient, un jour de marge compris.</dd><dt><span class="pt construction"></span> En construction</dt><dd>Elle peut produire, mais n'envoie aucun email.</dd></dl><p>« En rodage » : elle tourne et se lit sur le portail, sans encore envoyer d'email. « Base de test » : elle tourne sur une copie des données, pas sur la production.</p><p>Les petits carrés : les sept derniers passages, un par jour de passage, du plus ancien au plus récent.</p><p class="legende"><span><span class="h ok"></span> abouti</span><span><span class="h panne"></span> échec</span></p></section>
+      <section class="carte" id="cartographie"><h2>Cartographie</h2><p>La carte de votre système d'information, publiée par l'équipe : elle s'ouvre dans un nouvel onglet et se télécharge en PDF. Tant qu'elle n'est pas publiée, l'onglet dit « Cartographie en cours ».</p></section>
+      <section class="carte" id="tickets"><h2>Tickets</h2><p><b>＋ Nouveau ticket</b> : choisissez le rapport ou l'automatisation, le type (anomalie, amélioration, nouveau besoin, autre), décrivez ce que vous voyez et ce que vous attendez, joignez une capture. Vous êtes tenu informé par email à chaque étape, et vous répondez depuis le ticket.</p></section>
+      <section class="carte" id="emails"><h2>Emails</h2><p>Les emails automatiques qui vous ont été envoyés, rangés par jour ; cliquez une ligne pour relire le message. L'administrateur les voit tous.</p></section>
+      <section class="carte" id="journal"><h2>Journal</h2><p>Pour l'administrateur : chaque passage des automatisations des sept derniers jours, rangé par jour, son résultat et son détail au clic.</p></section>
+      <section class="carte" id="parametres"><h2>Paramètres</h2><p>Choisissez, pour chaque automatisation, si vous recevez ses rapports par email, et quels jours, puis <b>Enregistrer</b>. Les rapports restent toujours sur le portail.</p></section>
+      <section class="carte" id="contact"><h2>Une question</h2><p>Ouvrez un ticket dans <b>Tickets</b>, ou écrivez à <a href="mailto:antoine.curgy@88systems.io">antoine.curgy@88systems.io</a>.</p></section>
     </div>
   </div>
     </main>

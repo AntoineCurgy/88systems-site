@@ -89,8 +89,11 @@ const CF_L = 960, CF_H = 420;
 const CF_COUL = { ok: "var(--vert)", panne: "var(--rouge)", construction: "var(--pale)" };
 // le reglage du client, pose a la publication depuis sa fiche (cle « carte_flux ») : les systemes que la carte ne montre
 // pas, et celui qu'elle met au centre (Antoine, 2026-11-22, pour CDP : Outlook et Google Sheets masques, Yardi au centre)
-const CARTE_FLUX = {"masquer": ["Outlook", "Google Sheets"], "centre": "Yardi"};
+const CARTE_FLUX = {"masquer": ["Outlook", "Google Sheets"], "centre": "Yardi", "noms": {"Courriel": "Emails"}};
 const CF_MASQUES = new Set(CARTE_FLUX.masquer || []);
+// DEC_02071 (Antoine a PCP049-1205-ap : « on change jsute dans la carte le mot Courriel par Emails ») : le nom qu'un systeme
+// porte sur la carte, quand la fiche du client lui en donne un ; ses donnees et ses liens gardent le vrai nom
+const cfNom = (s) => (CARTE_FLUX.noms && CARTE_FLUX.noms[s]) || s;
 
 function sv(tag, attrs, parent) {
   const e = document.createElementNS(SVG_NS, tag);
@@ -126,7 +129,7 @@ function grapheFlux(autosD) {
   return { noeuds: [...noeuds.values()], liens: [...liens.values()], globaux };
 }
 
-const cfLargeur = (n) => Math.round(n.nom.length * (n.grand ? 8.6 : 7.8) + (n.grand ? 44 : 38));
+const cfLargeur = (n) => Math.round(cfNom(n.nom).length * (n.grand ? 8.6 : 7.8) + (n.grand ? 44 : 38));
 const cfHauteur = (n) => n.grand ? 38 : 30;
 
 // le point ou une liaison sort de la boite d'un systeme, vers (vx, vy) : la fleche se voit au bord
@@ -281,7 +284,7 @@ function cfDessin(g, detail, agents) {
     const p = sv("path", { d, class: "cf-e" + (seul ? " ctl" : ""), style: `stroke:${CF_COUL[l.statut]};stroke-width:${Math.min(1.6 + l.autos.length * 0.7, 7)}` }, couchL);
     if (dir) p.setAttribute("marker-end", `url(#cf-${l.statut})`);
     const zone = sv("path", { d, class: "cf-z" }, couchL);
-    const titre = `${D.nom} ${seul ? "↔" : dir ? "→" : "⇄"} ${F.nom} · ${pluriel(l.autos.length, "automatisation", "automatisations")}`;
+    const titre = `${cfNom(D.nom)} ${seul ? "↔" : dir ? "→" : "⇄"} ${cfNom(F.nom)} · ${pluriel(l.autos.length, "automatisation", "automatisations")}`;
     sv("title", {}, zone).textContent = titre;
     l.el = p;
     choisir(zone, () => { focus([p, A.el, B.el]); cfDetail(titre, l.autos, detail); });
@@ -291,14 +294,14 @@ function cfDessin(g, detail, agents) {
     const a = sv("g", { class: "cf-n" }, couchN);
     sv("rect", { x: n.x - w / 2, y: n.y - h / 2, width: w, height: h, rx: h / 2, style: `stroke:${CF_COUL[n.statut]}` }, a);
     sv("circle", { cx: n.x - w / 2 + 14, cy: n.y, r: 4, style: `fill:${CF_COUL[n.statut]}` }, a);
-    sv("text", { x: n.x + 8, y: n.y + 4.5, "text-anchor": "middle", class: n.grand ? "g" : "" }, a).textContent = n.nom;
-    sv("title", {}, a).textContent = `${n.nom} · ${pluriel(n.autos.length, "automatisation", "automatisations")}`;
+    sv("text", { x: n.x + 8, y: n.y + 4.5, "text-anchor": "middle", class: n.grand ? "g" : "" }, a).textContent = cfNom(n.nom);
+    sv("title", {}, a).textContent = `${cfNom(n.nom)} · ${pluriel(n.autos.length, "automatisation", "automatisations")}`;
     n.el = a;
     n.montrer = () => {
       const liens = g.liens.filter((l) => l.a === n.nom || l.b === n.nom);
       const ags = agentsDe(n.nom);
       focus([a, ...liens.map((l) => l.el), ...[...n.voisins].map((v) => parNom.get(v).el)]);
-      cfDetail(`${n.nom} · ${pluriel(n.autos.length, "automatisation", "automatisations")}` +
+      cfDetail(`${cfNom(n.nom)} · ${pluriel(n.autos.length, "automatisation", "automatisations")}` +
         (ags.length ? ` · ${pluriel(ags.length, "agent IA", "agents IA")}` : ""), n.autos, detail, ags,
         "automatisations.html?" + new URLSearchParams({ sys: n.nom }));
     };

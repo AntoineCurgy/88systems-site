@@ -47,7 +47,7 @@ function carteAppli(a) {
   const li = el("li", "carte ap-c");
   li.append(el("h2", "ap-nom", nom));
   const quoi = e.description || a.objectif;
-  if (quoi) li.append(el("p", "ap-quoi", quoi));
+  li.append(el("p", "ap-quoi", quoi || ""));   // DEC_02069 : une case par colonne, meme vide, pour garder la grille
   const ouvrir = el("a", "btn b-l");
   ouvrir.href = url;
   ouvrir.setAttribute("aria-label", "Ouvrir " + nom);
@@ -77,7 +77,12 @@ function vueApplications([autos]) {
   const h1 = el("h1", null, "Applications");
   if (!applis.length) return [h1, el("p", "vide", "Aucune application ne vous est ouverte pour l'instant.")];
   const ul = el("ul", "ap-liste");
-  ul.append(...applis.map(carteAppli));
+  // DEC_02069 (choix 1B d'Antoine a PCP049-1205-ar : « ok pour 1B. Exceptionnellement, enleve lentete de colonne ouvrir ») :
+  // une liste a l'en-tete bleu, comme Rapports ; la colonne du bouton sans titre
+  const lt = el("li", "ap-lt");
+  lt.setAttribute("aria-hidden", "true");
+  lt.append(el("span", null, "Application"), el("span", null, "Ce qu'elle fait"), el("span"));
+  ul.append(lt, ...applis.map(carteAppli));
   return [h1, ul];
 }
 

@@ -164,7 +164,12 @@ html.sans-journaux a[data-page="journaux"] { display: none !important; }
    regarde. Et ceci vaut pour tous les onglets de ce type non ? ») : l'en-tete des colonnes se figeait contre la tete de la
    page et remontait de l'espace qui l'en separe au repos (17 a 22 px) ; la tete couvre cet espace (le meme gris, rien ne
    bouge au repos), et l'en-tete se fige a sa place de repos, sous le bord et le haut de sa carte, peints en blanc */
-.droite .tete-fixe { padding-bottom: calc(2 * var(--s3)); margin-bottom: calc(-1 * var(--s3)); }
+/* DEC_02068 (choix A d'Antoine a PCP049-1205-aq : « 14 px, comme les écrans des applications ») : 14 px entre la barre des
+   filtres et la liste, dans tous les onglets a tete figee, comme dans les ecrans de travail ; 9 px ici, plus les 5 px du haut
+   de l'en-tete fige (37 px avant, pour 2 x 16 px) */
+.droite .tete-fixe { padding-bottom: 9px; margin-bottom: calc(-1 * var(--s3)); }
+/* sous 85rem, l'en-tete d'un tableau ne se fige pas (plus haut) et perd ses 4 px : la tete les reprend, 14 px encore */
+@media (max-width: 84.99rem) { .droite .tete-fixe:has(~ .carte table) { padding-bottom: 13px; } }
 .carte, .ke { box-shadow: var(--ombre-app); }
 /* RGI_02044 (Antoine, depot du 2026-11-24 a 13h56 : « quand je scroll le coin devient carré et on voit une ligne
    apparaitre [...] un léger contraste de gris ») : la tete figee cachait le haut de la carte qui defile dessous, ses
@@ -372,7 +377,10 @@ tbody th { font-weight: 500; }
 .lb .ico { color: var(--discret); }
 .la { display: grid; grid-template-columns: 1rem 2rem minmax(0, 1fr) auto 10rem 11rem; gap: var(--s2); align-items: center; width: 100%; font-size: var(--t-corps); }
 /* la colonne d'action a gauche du nom (DEC_00835, 1A) ; chaque colonne a son contenu, 24 px entre deux, le dernier passage prend le reste (DEC_00853, 2A) */
-.la:not(.ag-la) { grid-template-columns: 1rem 3rem 1.8rem minmax(12rem, 1fr) 10.5rem 13rem 9rem; column-gap: var(--s4); }   /* RGI_02289 : Documentation a une largeur fixe, l'en-tete suit donc ses lignes ; le nom prend le reste ; les huit carres tiennent */
+/* DEC_02062 (choix 1A d'Antoine a PCP049-1205-al) : N°, la fleche, le nom, « Systèmes », « État », Documentation, les carres,
+   le dernier passage : les colonnes de Rapports ; la pastille sans titre de gauche est partie */
+.la:not(.ag-la) { grid-template-columns: 2.6rem 1.8rem minmax(8rem, 1fr) minmax(6rem, 8.5rem) 8.5rem 10.5rem 12rem 8.5rem; column-gap: var(--s3); }
+.la-sys { color: var(--marque); }   /* RGI_02289 : Documentation a une largeur fixe, l'en-tete suit donc ses lignes ; le nom prend le reste ; les huit carres tiennent */
 .la:not(.ag-la) .la-d { justify-self: start; }   /* DEC_02051 : une date est un texte, a gauche, son titre aussi */
 /* la colonne d'action, de la meme largeur dans Rapports et Automatisations : la fleche, le cadenas, ou rien (DEC_00835, 1A) */
 .rf-col { display: inline-flex; align-items: center; justify-content: center; width: 1.8rem; flex: none; }
@@ -466,7 +474,9 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }   /* jamais la po
 
 /* ------------------------------------------------------------ aide */
 .aide { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--s3); align-items: start; max-width: 62rem; }
-.aide-som { position: sticky; top: calc(var(--hb) + 1rem); display: flex; flex-direction: column; gap: var(--s00); padding: var(--s1); }
+/* DEC_02066 : sous la tete figee de l'aide (titre et phrase), le sommaire reste fixe ; une section s'ouvre sous les deux */
+.tete-aide { gap: var(--s1); }
+.aide-som { position: sticky; top: calc(var(--hb) + var(--tete, 0px) + 1rem); display: flex; flex-direction: column; gap: var(--s00); padding: var(--s1); }
 .aide-som a { padding: var(--s1) var(--s1); border-radius: var(--r-bouton); text-decoration: none; color: var(--encre2); font-size: var(--t-corps); }
 .aide-som a:hover { background-color: var(--survol); }
 .aide-c { display: flex; flex-direction: column; gap: var(--s3); }
@@ -477,7 +487,7 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }   /* jamais la po
 .aide-dl { display: grid; grid-template-columns: 11rem 1fr; gap: var(--s1) var(--s3); margin: 0; align-items: baseline; }
 .aide-dl dt { display: flex; align-items: center; gap: var(--s1); font-weight: 500; }
 .aide-dl dd { margin: 0; }
-.aide-c section { scroll-margin-top: calc(var(--hb) + 1rem); }
+.aide-c section { scroll-margin-top: calc(var(--hb) + var(--tete, 0px) + 1rem); }
 
 /* ------------------------------------------------------------ agents (maquette v16, 2026-10-06) */
 .ag-k { display: flex; align-items: center; gap: var(--s1); padding: var(--s2) var(--s3); }
@@ -528,7 +538,7 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }   /* jamais la po
   .la { grid-template-columns: 1rem 2rem minmax(0, 1fr) auto 9.5rem; }
   /* des largeurs fixes, comme au-dessus de 80rem : une colonne « auto » se mesurait ligne par ligne, et les titres
      « Sept derniers passages » et « Dernier passage » n'etaient plus au-dessus de leur colonne (garde-fou a 1180 et 1280 px) */
-  .la:not(.ag-la) { grid-template-columns: 1rem 3rem 1.8rem minmax(10rem, 1fr) 10.5rem 10rem 9rem; column-gap: var(--s3); }
+  .la:not(.ag-la) { grid-template-columns: 2.6rem 1.8rem minmax(8rem, 1fr) minmax(5rem, 7rem) 8rem 9.5rem 10rem 8rem; column-gap: var(--s3); }
 }
 @media (max-width: 60rem) {
   .appli { grid-template-columns: 1fr; background-image: none; }
@@ -909,6 +919,16 @@ tr.dr-masque > th, tr.dr-masque > td { color: var(--pale); background-color: var
 .ap-nom { margin: 0; font-size: var(--t-titre-section); }
 .ap-quoi { margin: 0; color: var(--encre2); }
 .ap-pied { display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); margin-top: auto; padding-top: var(--s1); }
+/* DEC_02069 (choix 1B d'Antoine a PCP049-1205-ar) : la liste des applications en liste a l'en-tete bleu, comme Rapports ;
+   une ligne par application : son nom, ce qu'elle fait, « Ouvrir » au centre de sa colonne sans titre. Parti de la maquette
+   +TEMP-CLAUDE/2026-12-05-layout-depot-23/v1/ (option B) ; .ap-lt et non .ap-tete, deja la barre d'une application ouverte */
+.ap-liste { display: block; background: var(--surface); border-radius: var(--r-carte); box-shadow: var(--ombre-carte-app); overflow: hidden; }
+.ap-lt, .ap-liste .ap-c { display: grid; grid-template-columns: 22rem minmax(0, 1fr) 9rem; align-items: center; gap: var(--s4); padding: var(--s2) var(--s4); }
+.ap-lt { background: var(--marque); color: var(--surface); font-weight: 600; font-size: var(--t-petit); min-height: 36px; box-sizing: border-box; padding-top: var(--s1); padding-bottom: var(--s1); }
+.ap-liste .ap-c { box-shadow: none; border-radius: 0; border-bottom: 1px solid var(--bord); }
+.ap-liste .ap-c:last-child { border-bottom: 0; }
+.ap-liste .ap-nom { font-size: var(--t-corps); font-weight: 500; }
+.ap-liste .ap-pied { margin: 0; padding: 0; justify-content: center; }
 
 /* Les agents IA sur la carte des flux (DEC_01462, halo lumineux 2B de la fiche v2) : un systeme qui porte un agent baigne
    dans une lueur violette, ses numeros en pilule dessous ; ni trait de flux ni agent arrete sur la carte (RGI_02027).

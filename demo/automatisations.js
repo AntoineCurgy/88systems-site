@@ -112,7 +112,10 @@ function vueAutomatisations([donnees, agD]) {
   const enTete = el("div", "lb la-tete-l");
   enTete.setAttribute("aria-hidden", "true");   // la liste n'est pas un tableau : chaque ligne se lit seule
   const lt = el("span", "la la-tete");
-  lt.append(el("span"), el("span", null, "N°"), el("span"), el("span", null, "Automatisation"),
+  // DEC_02062 (choix 1A d'Antoine a PCP049-1205-al) : les colonnes de Rapports, « Systèmes » et « État » a leur titre ; plus
+  // de pastille sans titre a gauche
+  lt.append(el("span", null, "N°"), el("span"), el("span", null, "Automatisation"),
+            el("span", null, "Systèmes"), el("span", null, "État"),
             el("span", "la-oh", "Documentation"), el("span", "la-h", "Sept derniers passages"), el("span", "la-d", "Dernier passage"));
   enTete.append(lt, el("span", "la-tete-ch"));
   // figee sous la tete de la page, comme l'en-tete des tableaux (Antoine, 2026-11-11 : « il faut figer entete colonne de
@@ -154,6 +157,8 @@ function vueAutomatisations([donnees, agD]) {
   return [figerTete(tete), enTeteW, ...sections, vide];
 }
 
+// DEC_02062 : l'etat d'une automatisation, en pastille et en mot, comme la colonne « État » de Rapports
+const etatAuto = (st) => { const c = el("span", "la-et"); c.append(el("span", "tag " + ({ ok: "t-vert", panne: "t-rouge", construction: "t-ferme" })[st], STATUTS[st])); return c; };
 function ligneAuto(a, placeDate) {
   const st = statutDe(a);
   // La ligne est un bloc : le bouton du nom ouvre la fiche et couvre toute la ligne ; le bouton
@@ -166,9 +171,9 @@ function ligneAuto(a, placeDate) {
   ouvrir.append(el("strong", null, a.nom));
   const la = el("span", "la");
   const nom = el("span", "la-nom");
-  nom.append(ouvrir, el("span", "la-f", flux(a.flux)));
+  nom.append(ouvrir);
   const histo = el("span", "la-h");
-  const passages = Array.isArray(a.passages) ? a.passages.slice(-8) : [];
+  const passages = Array.isArray(a.passages) ? a.passages.slice(-7) : [];
   if (passages.length) histo.append(carres(passages)); else histo.append(el("span", "discret", "aucun passage au journal"));
   const d = el("span", "la-d mono");
   if (a.fige) d.textContent = FIGE;
@@ -177,13 +182,10 @@ function ligneAuto(a, placeDate) {
                     + (a.test && a.dernier.resultat !== TEST ? " · " + TEST : "") + (a.rodage ? " · " + RODAGE : "");
     if (a.dernier.resultat === "alerte") d.classList.add("alerte");   // le rate signale se voit (2026-10-09)
   } else d.append(el("span", "discret", "jamais lancée"));
-  const pt = pastille(st);
-  pt.removeAttribute("aria-hidden");
-  pt.setAttribute("role", "img");
-  pt.setAttribute("aria-label", STATUTS[st]);
   const outils = el("span", "la-o");
-  // la demande vivait dans la fiche ; la fiche ne s'ouvre plus quand les details existent : elle passe sur la ligne
-  outils.append(boutonDocumentation(a), boutonDemande({ id: a.id, nom: a.nom }, "dm-b"));
+  // DEC_02062 (Antoine : « licone ticket / commentaire disparait, on a un onglet ticket dédié à ca ») : plus de demande sur
+  // la ligne ; la fiche de l'automatisation la garde
+  outils.append(boutonDocumentation(a));
   // RGI_01936 : recalculer a une date, comme sur la ligne de son rapport (Antoine, 2026-11-20, PCP049-1120-g : « Ok pour A »)
   if (a.arrete_au_choix) outils.append(boutonArrete(a, String(a.arrete_au_choix.sujet),
     "/api/rapports/" + encodeURIComponent(a.arrete_au_choix.id) + "/rafraichir", d, avisAutos, relireAutosBientot));
@@ -200,7 +202,8 @@ function ligneAuto(a, placeDate) {
   // la fleche, dans sa colonne a gauche du nom, comme dans Rapports (Antoine, 2026-11-11, DEC_00835, choix 1A)
   const action = colonneAction(a.rafraichir ? boutonRafraichir(a, a.nom, "/api/automatisations/" + encodeURIComponent(a.id) + "/rafraichir",
                                                                 d, avisAutos, relireAutosBientot, "Rafraîchir cette automatisation") : null);
-  la.append(pt, el("span", "la-id mono", a.court || String(a.id).slice(-2)), action, nom, outils, histo, d);
+  la.append(el("span", "la-id mono", a.court || String(a.id).slice(-2)), action, nom,
+            el("span", "la-f la-sys", flux(a.flux)), etatAuto(st), outils, histo, d);
   montrerRafraichissement(a, a.nom, d, avisAutos, relireAutosBientot);
   b.append(la, ico("chevron", 16));
   ouvrir.addEventListener("click", () => {
@@ -285,7 +288,7 @@ function ouvrirFiche(id) {
     dernier = [el("p", "discret", "Jamais lancée : aucun passage au journal.")];
   }
 
-  const passages = Array.isArray(a.passages) ? a.passages.slice(-8) : [];
+  const passages = Array.isArray(a.passages) ? a.passages.slice(-7) : [];
   const huit = el("p");
   if (passages.length) huit.append(carres(passages)); else huit.append(el("span", "discret", "aucun passage au journal"));
 
