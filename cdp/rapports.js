@@ -145,7 +145,7 @@ function ligneRapport(r, avis, auto) {
   const action = el("td", "act");
   if (!r.acces) {
     tr.className = "restreint";
-    if (auto) notice.append(boutonDocumentation(auto));   // comme dans l'onglet Automatisations, ou chacun la voit
+    if (auto) notice.append(boutonDocumentation(auto, true));   // comme dans l'onglet Automatisations, ou chacun la voit
     nom.append(colonneAction(cadenas(14)), String(r.sujet));
     const b = bouton("btn eteint");
     b.setAttribute("aria-disabled", "true");
@@ -178,7 +178,7 @@ function ligneRapport(r, avis, auto) {
     montrerRafraichissement(r, r.sujet, date, avis, relireBientot);
     // « Notice » devient « Documentation » : le bouton et la fenetre de l'onglet Automatisations, la notice
     // y est la quatrieme piece (Antoine, 2026-11-04) ; la couleur de Notice (2026-10-30) tombe avec lui.
-    if (auto) notice.append(boutonDocumentation(auto));
+    if (auto) notice.append(boutonDocumentation(auto, true));
     if (r.livrable === "interface" || r.construction) {
       // Decisions d'Antoine : une interface depose dans un autre systeme (2026-10-04) ; un
       // rapport d'une automatisation en construction ne se telecharge pas (2026-10-08).

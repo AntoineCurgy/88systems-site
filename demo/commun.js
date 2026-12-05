@@ -786,14 +786,19 @@ function ligneVersion(nom, v) {
   return `${nom} : version ${v.version}` + (d ? `, mise à jour le ${d}` : "");
 }
 
-function boutonDocumentation(a) {
+// sansPoint : le bouton sans le rond de couleur de l'etat de la documentation, dans l'onglet Rapports (Antoine, depot du
+// 2026-12-05 a 18h21 : « enleve le petit rond de couleur (vert ou oragne) stp, j'en veux pas ici ») ; Automatisations le garde
+function boutonDocumentation(a, sansPoint) {
   const d = a.documentation || {};
   const pieces = d.pieces || {};
   const dispo = pieces.documentation || PIECES_DOC.some(([k]) => pieces[k]) || a.notice === "publiee";
   const b = bouton("btn doc-b" + (dispo ? "" : " eteint"));
-  const pt = el("span", "pt");
-  pt.style.backgroundColor = dispo ? (COULEUR_DOC[d.etat] || "var(--pale)") : "var(--pale)";
-  b.append(pt, "Documentation");
+  if (!sansPoint) {
+    const pt = el("span", "pt");
+    pt.style.backgroundColor = dispo ? (COULEUR_DOC[d.etat] || "var(--pale)") : "var(--pale)";
+    b.append(pt);
+  }
+  b.append("Documentation");
   if (!dispo) {
     b.setAttribute("aria-disabled", "true");
     b.title = "Pas encore disponible";
