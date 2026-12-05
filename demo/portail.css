@@ -373,7 +373,7 @@ tbody th { font-weight: 500; }
 .la { display: grid; grid-template-columns: 1rem 2rem minmax(0, 1fr) auto 10rem 11rem; gap: var(--s2); align-items: center; width: 100%; font-size: var(--t-corps); }
 /* la colonne d'action a gauche du nom (DEC_00835, 1A) ; chaque colonne a son contenu, 24 px entre deux, le dernier passage prend le reste (DEC_00853, 2A) */
 .la:not(.ag-la) { grid-template-columns: 1rem 3rem 1.8rem minmax(12rem, 1fr) 10.5rem 13rem 9rem; column-gap: var(--s4); }   /* RGI_02289 : Documentation a une largeur fixe, l'en-tete suit donc ses lignes ; le nom prend le reste ; les huit carres tiennent */
-.la:not(.ag-la) .la-d { justify-self: end; }
+.la:not(.ag-la) .la-d { justify-self: start; }   /* DEC_02051 : une date est un texte, a gauche, son titre aussi */
 /* la colonne d'action, de la meme largeur dans Rapports et Automatisations : la fleche, le cadenas, ou rien (DEC_00835, 1A) */
 .rf-col { display: inline-flex; align-items: center; justify-content: center; width: 1.8rem; flex: none; }
 .rf-col .rf-b { margin: 0; }
@@ -389,7 +389,7 @@ div.la-tete-l { cursor: default; border-top: 0; border-bottom: 1.5px solid var(-
 .grp-c.sous-tete { border-top-left-radius: 0; border-top-right-radius: 0; padding-top: var(--s1); }
 div.la-tete-l:hover { background-color: transparent; }
 .la-tete > span { font-size: var(--t-meta); color: var(--discret); font-weight: 500; white-space: nowrap; }
-.la-tete .la-d { text-align: right; }
+.la-tete .la-d { text-align: left; }
 .la-tete-ch { flex: none; width: 16px; }
 /* l'automatisation dont la fiche est ouverte, le temps de la fiche seulement (Antoine, 2026-11-10 et 2026-11-11) */
 div.lb.ouverte { background-color: var(--rail-on); box-shadow: inset 3px 0 0 var(--marque); }
@@ -407,7 +407,7 @@ div.lb:has(.lb-o:focus-visible) { outline: 2px solid var(--marque); outline-offs
 .la-f { font-size: var(--t-meta); color: var(--marque); }
 /* les carres ont une colonne de largeur fixe : le bouton Documentation et les carres tombent au meme endroit sur chaque ligne (Antoine, 2026-10-23) */
 .la-h .discret { font-size: var(--t-meta); white-space: nowrap; }
-.la-d { font-size: var(--t-meta); color: var(--discret); text-align: right; white-space: nowrap; }
+.la-d { font-size: var(--t-meta); color: var(--discret); text-align: left; white-space: nowrap; }
 .la-d.alerte, .fi-s .alerte { color: var(--rouge); font-weight: 500; }   /* une surveillance qui signale un rate (2026-10-09) */
 
 /* ------------------------------------------------------------ la fenetre de detail */
