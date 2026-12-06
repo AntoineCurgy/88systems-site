@@ -355,7 +355,7 @@ function vueAccueil([autosD, rapsD, agD]) {
   const etat = el("section", "carte");
   etat.setAttribute("aria-labelledby", "titre-etat");
   const ch = el("div", "c-h");
-  const h2 = el("h2", null, "Statut des automatisations et agents IA");
+  const h2 = el("h2", null, "Automatisations");
   h2.id = "titre-etat";
   const leg = el("p", "legende");
   for (const [s, texte] of [["ok", "fonctionnelle"], ["panne", "interrompue"], ["construction", "en construction"]]) {
@@ -365,8 +365,14 @@ function vueAccueil([autosD, rapsD, agD]) {
   }
   ch.append(h2, leg);
   const grille = el("ul", "grille");
-  grille.append(...[...autos].sort(parId).map(caseAuto), ...agents.map(caseAgent));
-  etat.append(ch, grille);
+  grille.append(...[...autos].sort(parId).map(caseAuto));
+  // DEC_02089 (choix 5A d'Antoine a PCP049-1206-m) : les agents a la ligne, dans le meme bloc, sous « Agents IA », par numero
+  const ia = el("div", "ia-ligne");
+  ia.append(el("p", "ia-titre", "Agents IA"));
+  const gIA = el("ul", "grille grille-ia");
+  gIA.append(...[...agents].sort((x, y) => Number(x.court) - Number(y.court)).map(caseAgent));
+  ia.append(gIA);
+  etat.append(ch, grille, ...(agents.length ? [ia] : []));
 
   // la carte des flux remplace la rangee des systemes (DEC_00981) : chaque systeme n'y est qu'une fois, et un clic sur
   // lui ouvre ses automatisations, comme la carte qu'il remplace

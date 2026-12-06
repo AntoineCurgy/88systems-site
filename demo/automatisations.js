@@ -28,6 +28,7 @@ function libelleGroupe(origine) {
 
 function vueAutomatisations([donnees, agD]) {
   donneesAutos = donnees;
+  journalAutos = null;   // RGI_02613 : le journal se relit avec la liste
   majBandeau(donnees.maj);
   const autos = donnees.automatisations;
   if (!autos.length) {
@@ -117,7 +118,7 @@ function vueAutomatisations([donnees, agD]) {
   lt.append(el("span", null, "N°"), el("span"), el("span", null, "Automatisation"),
             el("span", null, "Systèmes"), el("span", null, "État"),
             el("span", "la-oh", "Documentation"), el("span", "la-h", "Sept derniers passages"), el("span", "la-d", "Dernier passage"));
-  enTete.append(lt, el("span", "la-tete-ch"));
+  enTete.append(lt);
   // figee sous la tete de la page, comme l'en-tete des tableaux (Antoine, 2026-11-11 : « il faut figer entete colonne de
   // l'onglet automatisation ») : hors des groupes, pour rester en haut sur toute la liste
   const enTeteW = el("div", "la-tete-w");
@@ -185,18 +186,9 @@ function ligneAuto(a, placeDate) {
   const outils = el("span", "la-o");
   // DEC_02062 (Antoine : « licone ticket / commentaire disparait, on a un onglet ticket dédié à ca ») : plus de demande sur
   // la ligne ; la fiche de l'automatisation la garde
-  outils.append(boutonDocumentation(a));
-  // RGI_01936 : recalculer a une date, comme sur la ligne de son rapport (Antoine, 2026-11-20, PCP049-1120-g : « Ok pour A »)
-  if (a.arrete_au_choix) outils.append(boutonArrete(a, String(a.arrete_au_choix.sujet),
-    "/api/rapports/" + encodeURIComponent(a.arrete_au_choix.id) + "/rafraichir", d, avisAutos, relireAutosBientot));
-  else if (placeDate) {
-    // la place du calendrier, vide et invisible, pour que les carres des lignes restent alignes (chaque ligne est sa grille)
-    const vide = bouton("dm-b rf-b rf-vide");
-    vide.prepend(ico("calendrier", 15));
-    vide.tabIndex = -1;
-    vide.setAttribute("aria-hidden", "true");
-    outils.append(vide);
-  }
+  outils.append(boutonDocumentation(a, true));   // DEC_02088 : sans pastille, comme dans Rapports
+  // DEC_02088 (Antoine, depot du 2026-12-06 a 10h25 : « Il ne devrait pas y avoir de petit bouton "calendrier" dans l'onglet
+  // automatisations, uniquement dans rapports ») : RGI_01936 retiree ; la date d'arrete reste sur la ligne du rapport
   // rafraichir cette automatisation, comme la ligne de son rapport (Antoine, 2026-11-10, PCP049-1110-p) ; absent si
   // le portail ne sait pas le demander, ou sans droit
   // la fleche, dans sa colonne a gauche du nom, comme dans Rapports (Antoine, 2026-11-11, DEC_00835, choix 1A)
@@ -205,16 +197,16 @@ function ligneAuto(a, placeDate) {
   la.append(el("span", "la-id mono", a.court || String(a.id).slice(-2)), action, nom,
             el("span", "la-f la-sys", flux(a.flux)), etatAuto(st), outils, histo, d);
   montrerRafraichissement(a, a.nom, d, avisAutos, relireAutosBientot);
-  b.append(la, ico("chevron", 16));
-  ouvrir.addEventListener("click", () => {
+  b.append(la);   // DEC_02088 : plus de fleche a droite de la ligne
+  ouvrir.addEventListener("click", async () => {
     const id = String(a.id);
     // la ligne ouvre le journal de l'automatisation, sa fiche des sept derniers jours dans Journaux (Antoine,
     // 2026-11-11 : « j'aimerais quand on clique sur la ligne en fait ca affiche le journal ») ; la page Details reste
     // sur le bouton Documentation. Sans aucun passage, la fiche d'avant reste : rien ne disparait sans remplacant.
-    if (a.dernier) {
-      location.href = "journaux.html?auto=" + encodeURIComponent(id);
-      return;
-    }
+    // RGI_02613 (DEC_02088, Antoine a PCP049-1206-l : « je comprends pas pourquoi on affiche pas exactement la meme fenetre
+    // popup que quand on clique sur une ligne dans le journal ? ») : la fenetre du Journal, ici, sur le dernier passage ; sans
+    // droit au journal (RGI_02020) ou sans passage, la suite d'avant
+    if (a.dernier && await ouvrirDernierPassage(a, ouvrir)) return;
     if (a.notice === "publiee") {
       window.open(API + "/api/automatisations/" + encodeURIComponent(id) + "/documentation/documentation", "_blank", "noopener");   // RGI_02606
       return;
@@ -223,6 +215,20 @@ function ligneAuto(a, placeDate) {
     ouvrirFiche(id);
   });
   return b;
+}
+
+// RGI_02613 : le journal des sept derniers jours, lu une fois ; faux quand le portail le refuse (RGI_02020)
+let journalAutos = null;
+async function ouvrirDernierPassage(a, depuis) {
+  if (journalAutos === null) {
+    const { statut, donnees } = await appeler("GET", "/api/journaux");
+    if (statut === 401) { sessionPerdue(); return true; }
+    journalAutos = statut === 200 && donnees && Array.isArray(donnees.passages) ? donnees : false;
+  }
+  const p = journalAutos && journalAutos.passages.find((x) => x.id === String(a.id));
+  if (!p) return false;
+  ouvrirPassage(p, journalAutos, depuis);
+  return true;
 }
 
 let relectureAutos = null;

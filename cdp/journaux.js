@@ -5,86 +5,11 @@
 "use strict";
 
 const SOURCE_JOURNAUX = { chemin: "/api/journaux", verifier: (d) => Array.isArray(d.passages) };
-const RESULTAT = { ok: ["Réussi", "t-vert"], "écarts": ["Écarts trouvés", "t-ferme"], alerte: ["Alerte", "t-ambre"],
-                   "à voir": ["À voir", "t-ambre"], "échec": ["Échec", "t-rouge"],
-                   "base de test": ["Base de test", "t-ferme"] };
+// RESULTAT, la fenetre d'un passage et ce qu'elle lit vivent dans commun.js : l'onglet Automatisations l'ouvre aussi (DEC_02088, Antoine a PCP049-1206-l : « je comprends pas pourquoi on affiche pas exactement la meme fenetre popup que quand on clique sur une ligne dans le journal ? »)
 const GROUPES_JOURNAUX = [["", "Tous", () => true], ["echec", "Échecs", (p) => p.resultat === "échec"],
                           ["alerte", "Alertes", (p) => p.resultat === "alerte"], ["ecarts", "Écarts", (p) => p.resultat === "écarts"]];
 const filtresJournaux = { g: "", q: "" };
 
-const tagPassage = (r) => { const [mot, c] = RESULTAT[r] || [r, "t-ferme"]; return el("span", "tag " + c, mot); };
-function jourLisibleJ(iso) {
-  const d = new Date(iso + "T12:00:00");
-  if (Number.isNaN(d.getTime())) return iso;
-  const t = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
-const duree = (s) => {
-  if (s === "" || s == null || Number.isNaN(Number(s))) return "—";
-  const n = Math.round(Number(s));
-  return n < 60 ? `${n} s` : `${Math.floor(n / 60)} min ${String(n % 60).padStart(2, "0")}`;
-};
-
-// La fiche d'un passage, en recit (Antoine, 2026-11-11, DEC_00835, choix 4C, sur le modele d'une alerte de Sentry) : le
-// resultat et sa date, puis la description a la ligne (« faut juste un petit "entrée" avant ») ; depuis quand ; la
-// chronologie des sept jours ; les faits de l'automatisation, lus dans /api/automatisations. « Description », jamais
-// « Ce qui s'est passé » (DEC_00832).
-const COULEUR_FICHE = { "échec": "var(--rouge)", alerte: "var(--ambre)", "à voir": "var(--ambre)", ok: "var(--vert)" };
-const STATUT_FICHE = { ok: "Fonctionnelle", panne: "Interrompue", construction: "En construction" };
-let faitsAutos = null;   // les automatisations, lues une fois a la premiere fiche
-async function faitsDe(id) {
-  if (!faitsAutos) {
-    const { statut, donnees } = await appeler("GET", "/api/automatisations");
-    if (statut === 401) { sessionPerdue(); return {}; }
-    faitsAutos = (statut === 200 && donnees && Array.isArray(donnees.automatisations)) ? donnees.automatisations : null;
-  }
-  return (faitsAutos || []).find((a) => a.id === id) || {};
-}
-const fluxLisibleJ = (f) => String(f || "").replace(/\s*<>\s*/g, " ↔ ").replace(/\s*>\s*/g, " → ");
-function joursLisibles(j) {
-  const l = String(j || "").split("-").filter(Boolean);
-  if (l.length === 7) return "tous les jours";
-  const n = { LU: "lundi", MA: "mardi", ME: "mercredi", JE: "jeudi", VE: "vendredi", SA: "samedi", DI: "dimanche" };
-  return l.map((x) => n[x] || x).join(", ");
-}
-const heureJ = (p) => (p.heure || "").slice(0, 5);
-function depuisLeJ(i) {
-  const [j, h] = String(i.ouvert || "").split(" ");
-  return `${jourLisibleJ(j).toLowerCase()} à ${(h || "").slice(0, 5)}`;
-}
-
-async function ouvrirPassage(p, d, depuis) {
-  const a = await faitsDe(p.id);
-  const hist = (d.passages || []).filter((x) => x.id === p.id);
-  const inc = (d.incidents || []).filter((i) => i.id === p.id);
-  // le titre porte le numero et le flux sur sa ligne ; aucune redite dans la fiche : le dernier passage est le premier
-  // de la liste (Antoine, 2026-11-11 : « on arrête avec les redondance dans une meme fiche »)
-  const titre = el("h2", "jx-titre");
-  titre.id = "panneau-titre";
-  titre.append(el("span", null, p.nom), el("span", "jx-ref", `${String(p.id).replace("AUT_", "")} · ${fluxLisibleJ(a.flux) || "—"}`));
-  const dep = inc.length ? el("p", "jx-depuis", `Incident ouvert depuis le ${depuisLeJ(inc[0])} : ${inc[0].passages} passages au même résultat.`) : null;
-  const ol = el("ol", "jx-ch");
-  hist.forEach((x, n) => {
-    const li = el("li");
-    li.style.setProperty("--c", COULEUR_FICHE[x.resultat] || "var(--pale)");
-    li.append(el("span", "jx-q", `${jourLisibleJ(x.date)} à ${heureJ(x)}`), " · ", tagPassage(x.resultat), " · ",
-              el("span", "jx-m", duree(x.duree)), el("br"),
-              el("span", "jx-m", n > 0 && x.detail === hist[n - 1].detail ? "même description que la veille" : (x.detail || "—")));
-    ol.append(li);
-  });
-  const chrono = el("section", "jx-b jx-premier");
-  chrono.append(ol);
-  const faits = el("dl", "jx-dl");
-  // un libelle nomme la chose, jamais par un pronom (« Ce qu'elle fait », « Son état » : refuses le 2026-11-11)
-  for (const [mot, v] of [["Objectif", a.objectif || "—"], ["Fréquence", a.jours ? `${joursLisibles(a.jours)}, à ${a.heure || "—"}` : "—"],
-                          ["État", STATUT_FICHE[a.statut] || "—"], ["Version du code", p.version || "—"], ["Machine", p.machine || "—"]])
-    faits.append(el("dt", null, mot), el("dd", null, v));
-  const auto = el("section", "jx-b");
-  auto.append(el("h3", null, "L'automatisation"), faits);
-  ouvrirPanneau("envoi", [titre, dep, chrono, auto].filter(Boolean), depuis);
-  const voile = document.querySelector(".fen-voile");
-  if (voile) voile.classList.add("fen-mail");   // la fenetre large des emails : la chronologie s'y lit
-}
 
 function vue(d) {
   const titre = el("h1", null, "Journal");

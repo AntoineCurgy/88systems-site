@@ -379,7 +379,11 @@ tbody th { font-weight: 500; }
 /* la colonne d'action a gauche du nom (DEC_00835, 1A) ; chaque colonne a son contenu, 24 px entre deux, le dernier passage prend le reste (DEC_00853, 2A) */
 /* DEC_02062 (choix 1A d'Antoine a PCP049-1205-al) : N°, la fleche, le nom, « Systèmes », « État », Documentation, les carres,
    le dernier passage : les colonnes de Rapports ; la pastille sans titre de gauche est partie */
-.la:not(.ag-la) { grid-template-columns: 2.6rem 1.8rem minmax(8rem, 1fr) minmax(6rem, 8.5rem) 8.5rem 10.5rem 12rem 8.5rem; column-gap: var(--s3); }
+/* DEC_02088 (choix 2A d'Antoine a PCP049-1206-l) : les colonnes a la regle de Rapports (DEC_02051) : le numero serre, le nom prend
+   le reste, « Dernier passage » tient sur une ligne ; les carres au centre, leur titre aussi */
+.la:not(.ag-la) { grid-template-columns: 2.8rem 1.8rem minmax(10rem, 1fr) 8.5rem 8.5rem 9rem 9.5rem 12.5rem; column-gap: var(--s3); }
+.la:not(.ag-la) .la-h { display: flex; justify-content: center; }   /* la case garde la largeur de sa colonne, ses carres au centre */
+.la-tete .la-h { text-align: center; }
 .la-sys { color: var(--marque); }   /* RGI_02289 : Documentation a une largeur fixe, l'en-tete suit donc ses lignes ; le nom prend le reste ; les huit carres tiennent */
 .la:not(.ag-la) .la-d { justify-self: start; }   /* DEC_02051 : une date est un texte, a gauche, son titre aussi */
 /* la colonne d'action, de la meme largeur dans Rapports et Automatisations : la fleche, le cadenas, ou rien (DEC_00835, 1A) */
@@ -419,7 +423,7 @@ div.lb:has(.lb-o:focus-visible) { outline: 2px solid var(--marque); outline-offs
 .la-h .discret { font-size: var(--t-meta); white-space: nowrap; }
 .la-d { font-size: var(--t-meta); color: var(--discret); text-align: left; white-space: nowrap; }
 /* depot d'Antoine du 2026-12-05 a 21h42 (« le texte dépasse ») : « … · abouti · en rodage » passe a la ligne dans sa case */
-.la:not(.ag-la) .la-d { white-space: normal; min-width: 0; }
+.la:not(.ag-la) .la-d { white-space: nowrap; min-width: 0; }   /* DEC_02088 : « Dernier passage » sur une ligne */
 .la-d.alerte, .fi-s .alerte { color: var(--rouge); font-weight: 500; }   /* une surveillance qui signale un rate (2026-10-09) */
 
 /* ------------------------------------------------------------ la fenetre de detail */
@@ -538,7 +542,7 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }   /* jamais la po
   .la { grid-template-columns: 1rem 2rem minmax(0, 1fr) auto 9.5rem; }
   /* des largeurs fixes, comme au-dessus de 80rem : une colonne « auto » se mesurait ligne par ligne, et les titres
      « Sept derniers passages » et « Dernier passage » n'etaient plus au-dessus de leur colonne (garde-fou a 1180 et 1280 px) */
-  .la:not(.ag-la) { grid-template-columns: 2.6rem 1.8rem minmax(8rem, 1fr) minmax(5rem, 7rem) 8rem 9.5rem 10rem 8rem; column-gap: var(--s3); }
+  .la:not(.ag-la) { grid-template-columns: 2.8rem 1.8rem minmax(8rem, 1fr) 7.5rem 8rem 8.5rem 9rem 11rem; column-gap: var(--s3); }
 }
 @media (max-width: 60rem) {
   .appli { grid-template-columns: 1fr; background-image: none; }
@@ -1000,3 +1004,13 @@ div.la-tete-l { border-bottom: 0; padding-top: var(--s1); padding-bottom: var(--
 /* la croix d'une recherche : la pastille grise de 14 px, croix blanche de 6 px, comme dans les ecrans de travail (choix 2A, DEC_02046) */
 input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin: 0 0 0 6px; border-radius: 50%; cursor: pointer; background: var(--pale) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 8 8'%3E%3Cpath d='M1 1l6 6M7 1L1 7' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center/6px 6px no-repeat; }
 input[type="search"]::-webkit-search-cancel-button:hover { background-color: var(--encre2); }
+/* DEC_02088 (choix 1A d'Antoine a PCP049-1206-l) : la ligne entiere ouvre l'application */
+.ap-liste .ap-c { cursor: pointer; }
+.ap-liste .ap-c:hover { background-color: var(--survol); }
+/* DEC_02089 (choix 5A d'Antoine a PCP049-1206-m) : les agents a la ligne sous « Agents IA », leurs carres comme ceux des
+   automatisations, sur le fond violet tres pale des agents, le numero en violet ; un agent arrete en gris */
+.ia-ligne { margin-top: var(--s3); padding-top: var(--s2); border-top: 1px solid var(--bord); }
+.ia-titre { margin: 0 0 var(--s1); font-size: var(--t-meta); font-weight: 600; color: var(--ia); }
+.case.ag-case { background-color: var(--ia-f); color: var(--ia); }
+.case.ag-case:hover { background-color: var(--ia-f); box-shadow: 0 0 0 2px var(--ia) inset; }
+.case.ag-case.ia-arrete { background-color: var(--fond); color: var(--discret); }

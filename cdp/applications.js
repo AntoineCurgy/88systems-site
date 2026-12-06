@@ -58,6 +58,8 @@ function carteAppli(a) {
   // Chacun s'ouvre dans un nouvel onglet." ») : ni l'adresse, ni la mise a jour, ni la phrase d'introduction
   pied.append(ouvrir);
   li.append(pied);
+  // DEC_02088 (choix 1A d'Antoine a PCP049-1206-l) : la ligne entiere ouvre l'application ; « Ouvrir » reste a droite
+  li.addEventListener("click", (e) => { if (!e.target.closest("a")) location.href = url; });
   return li;
 }
 
