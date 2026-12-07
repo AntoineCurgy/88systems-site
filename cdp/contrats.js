@@ -63,7 +63,8 @@ function panneauContrat(pan, p) {
   if (p.pdf) {
     const act = el("div", "co-act");
     const a = el("a", "btn plein");
-    a.href = p.pdf;
+    // l'adresse du PDF est celle de l'API ; relative, elle partait vers la page publiee et tombait en 404 (Antoine, le 2026-12-07 a 19h21)
+    a.href = API + p.pdf;
     a.target = "_blank";
     a.rel = "noopener";
     a.append(ico("telecharger", 15), "Télécharger le PDF");
