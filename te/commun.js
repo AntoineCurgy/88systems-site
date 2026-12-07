@@ -395,7 +395,7 @@ function horsLigne() {
 
 // ------------------------------------------------------------------ session et chrome
 
-const PAGES = ["index.html", "rapports.html", "applications.html", "automatisations.html", "agents.html", "cartographie.html", "parametres.html", "retours.html", "envois.html", "journaux.html", "aide.html"];
+const PAGES = ["index.html", "rapports.html", "contrats.html", "applications.html", "automatisations.html", "agents.html", "cartographie.html", "parametres.html", "retours.html", "envois.html", "journaux.html", "aide.html"];
 
 // RGI_02060 : l'adresse affichee est celle de la page sans « .html » (« index.html » : le dossier du client) ; GitHub Pages
 // sert `<page>.html` a `<page>`, un lien ou un favori en .html reste bon et se recrit au chargement
@@ -573,6 +573,7 @@ function ongletsDuRail(m) {
   c.toggle("sans-retours", !m.onglet_retours);
   c.toggle("sans-envois", !m.onglet_envois);
   c.toggle("sans-journaux", !m.onglet_journaux);   // RGI_02020 : le Journal, pour l'administrateur seul
+  c.toggle("sans-contrats", !m.onglet_contrats);   // DEC_02132 : les Contrats, pour les groupes que nomme la fiche du client
   pagesDuRail(m.pages || []);
 }
 

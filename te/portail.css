@@ -93,7 +93,7 @@ a { color: var(--marque); }
 [hidden] { display: none !important; }
 /* les onglets Retours et Emails, selon la session : la classe est posee des le <head> depuis le cache (commun.js) */
 html.sans-retours a[data-page="retours"], html.sans-envois a[data-page="envois"],
-html.sans-journaux a[data-page="journaux"] { display: none !important; }
+html.sans-journaux a[data-page="journaux"], html.sans-contrats a[data-page="contrats"] { display: none !important; }
 .mono { font-family: var(--mono); }
 .discret { color: var(--discret); }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1014,3 +1014,31 @@ input[type="search"]::-webkit-search-cancel-button:hover { background-color: var
 .case.ag-case { background-color: var(--ia-f); color: var(--ia); }
 .case.ag-case:hover { background-color: var(--ia-f); box-shadow: 0 0 0 2px var(--ia) inset; }
 .case.ag-case.ia-arrete { background-color: var(--fond); color: var(--discret); }
+
+/* L'onglet « Contrats » (DEC_02126 ; maquette v4 de +TEMP-CLAUDE/2026-12-07-onglet-commercial/) : la liste et un panneau
+   fige a droite, une ligne par champ comme le volet de l'ecran des factures (table.ch), le statut en pastille ; une piece
+   close sans suite visible comme les autres (choix 1A d'Antoine a PCP049-1207-s) */
+.tete-fixe .co-out { display: flex; align-items: center; gap: var(--s3); flex-wrap: nowrap; }
+.co-out .cherche { margin-left: auto; }
+.co-deux { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: var(--s3); align-items: start; margin-top: var(--s3); }
+.co-tab table.gd { min-width: 0; table-layout: auto; }
+.co-tab th { text-align: left; }
+.co-tab .mt { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.co-tab tbody tr { cursor: pointer; }
+.co-tab tbody tr:focus-visible { outline: 2px solid var(--marque); outline-offset: -2px; }
+.co-tab tbody tr[aria-selected=true] > * { background-color: var(--survol); }
+.co-tab tbody tr[aria-selected=true] > :first-child { box-shadow: inset 3px 0 0 var(--marque); }
+.co-num { font-weight: 500; font-variant-numeric: tabular-nums; }
+.co-nat { display: block; color: var(--discret); font-size: var(--t-meta); white-space: nowrap; }
+.co-vide { padding: var(--s4) var(--s3); color: var(--discret); }
+.co-vide b { display: block; color: var(--encre); font-weight: 500; margin-bottom: var(--s0); }
+.carte.co-pan { position: sticky; top: calc(var(--hb) + var(--tete, 0px) + var(--s0) + 1.5px); max-height: calc(100vh - var(--hb) - var(--tete, 0px) - var(--s4)); overflow-y: auto; padding: var(--s3); }
+.co-pt { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s1); }
+.co-pan h2 { margin: 0; font-weight: 500; font-size: var(--t-titre-section); font-variant-numeric: tabular-nums; }
+.co-pan table.ch { width: 100%; border-collapse: collapse; table-layout: fixed; margin: var(--s2) 0 0; }
+.co-pan table.ch td, .co-pan table.ch th { text-align: left; padding: var(--s1) 0; border-bottom: 1px solid var(--filet); font-weight: 400; vertical-align: middle; font-size: var(--t-petit); }
+.co-pan table.ch th { color: var(--discret); width: 7rem; padding-left: 0 !important; }
+.co-pan table.ch td { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.co-act { display: flex; margin-top: var(--s3); }
+.co-act .btn { flex: 1; justify-content: center; }
+.tag.t-bleu { color: var(--marque); }
