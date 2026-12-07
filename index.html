@@ -60,6 +60,9 @@ p { margin: 0; max-width: 68ch; }
 .principes li { padding-left: var(--s3); border-left: 3px solid var(--trait); color: var(--encre2); max-width: 60ch; }
 .citation { margin: var(--s4) 0 0; font-size: 15px; color: var(--encre); max-width: 60ch; }
 .contact { background-color: var(--surface); border-radius: 12px; padding: var(--s5); display: flex; flex-wrap: wrap; gap: var(--s4); align-items: center; justify-content: space-between; }
+.signature p + p { margin-top: var(--s2); }
+.empreinte { display: block; margin-top: var(--s2); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;
+  color: var(--encre); overflow-wrap: anywhere; }
 .bouton { display: inline-flex; align-items: center; height: 2.6rem; padding: 0 var(--s4); border-radius: 10px; background-color: var(--marque); color: #ffffff; font-weight: 600; text-decoration: none; }
 footer { background-color: var(--pied); color: var(--encre2); font-size: 13px; margin-top: var(--s5); }
 footer .large { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content: space-between; padding-top: var(--s3); padding-bottom: var(--s3); }
@@ -127,6 +130,12 @@ footer .large { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content:
       </ul>
     </section>
 
+    <section class="signature" id="signature" aria-labelledby="t-signature">
+      <h2 id="t-signature">Vérifier une signature de 88Systems</h2>
+      <p>Les devis, ordres de mission et procès-verbaux que 88Systems signe électroniquement portent le certificat « 88SYSTEMS Signature ». Pour vous assurer qu'un document vient bien de nous, ouvrez les propriétés de sa signature et comparez l'empreinte SHA-256 du certificat avec celle-ci :</p>
+      <code class="empreinte">30:33:28:AB:3B:FD:A2:5C:5C:8D:83:E6:A4:B1:09:3A:E4:1A:64:8A:EA:7A:F6:9D:2C:B8:10:A3:40:29:CC:3B</code>
+    </section>
+
     <section aria-labelledby="t-contact">
       <div class="contact">
         <div>
@@ -142,6 +151,7 @@ footer .large { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content:
   <div class="large">
     <span>© 2026 88Systems</span>
     <span>Fiabilisation du système d'information</span>
+    <a href="#signature">Vérifier nos signatures</a>
     <a href="#" class="lien-consentement" data-consentement>Vos choix sur ce site</a>
   </div>
 </footer>
