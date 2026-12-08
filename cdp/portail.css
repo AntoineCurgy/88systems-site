@@ -212,6 +212,7 @@ html.sans-journaux a[data-page="journaux"], html.sans-contrats a[data-page="cont
 .pt { display: inline-block; width: .65rem; height: .65rem; border-radius: var(--r-rond); flex: none; }
 .pt.ok { background-color: var(--vert); }
 .pt.panne { background-color: var(--rouge); }
+.pt.partiel { background-color: var(--ambre); }   /* RGI_02700 : un systeme en partie interrompu, sur la carte des flux */
 .pt.construction { background-color: transparent; border: 1.5px solid var(--pale); }
 .pt.tous { background-image: conic-gradient(var(--vert) calc(var(--ok, 60) * 1%), var(--rouge) 0 calc(var(--hs, 70) * 1%), var(--surface2) 0); }
 
