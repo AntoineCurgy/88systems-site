@@ -384,13 +384,14 @@ tbody th { font-weight: 500; }
 .lb:hover { background-color: var(--survol); }
 .lb[aria-expanded="true"] { background-color: var(--rail-on); }
 .lb .ico { color: var(--discret); }
+.lb .btn .ico { color: inherit; }   /* RGI_02707 : l icone d un bouton bleu prend la couleur de son texte, comme Telecharger */
 .la { display: grid; grid-template-columns: 1rem 2rem minmax(0, 1fr) auto 10rem 11rem; gap: var(--s2); align-items: center; width: 100%; font-size: var(--t-corps); }
 /* la colonne d'action a gauche du nom (DEC_00835, 1A) ; chaque colonne a son contenu, 24 px entre deux, le dernier passage prend le reste (DEC_00853, 2A) */
 /* DEC_02062 (choix 1A d'Antoine a PCP049-1205-al) : N°, la fleche, le nom, « Systèmes », « État », Documentation, les carres,
    le dernier passage : les colonnes de Rapports ; la pastille sans titre de gauche est partie */
 /* DEC_02088 (choix 2A d'Antoine a PCP049-1206-l) : les colonnes a la regle de Rapports (DEC_02051) : le numero serre, le nom prend
    le reste, « Dernier passage » tient sur une ligne ; les carres au centre, leur titre aussi */
-.la:not(.ag-la) { grid-template-columns: 2.8rem 1.8rem minmax(10rem, 1fr) 8.5rem 8.5rem 9rem 9.5rem 12.5rem; column-gap: var(--s3); }
+.la:not(.ag-la) { grid-template-columns: 2.8rem 1.8rem minmax(10rem, 1fr) 8.5rem 8.5rem 9.5rem 12.5rem 9.5rem; column-gap: var(--s3); }   /* RGI_02707 : Documentation en dernier */
 .la:not(.ag-la) .la-h { display: flex; justify-content: center; }   /* la case garde la largeur de sa colonne, ses carres au centre */
 .la-tete .la-h { text-align: center; }
 .la-sys { color: var(--marque); }   /* RGI_02289 : Documentation a une largeur fixe, l'en-tete suit donc ses lignes ; le nom prend le reste ; les huit carres tiennent */
@@ -423,7 +424,6 @@ div.lb:has(.lb-o:focus-visible) { outline: 2px solid var(--marque); outline-offs
 .la:not(.ag-la) .la-o { justify-content: center; }   /* DEC_02051 : des boutons seuls au centre de leur colonne, leur titre aussi */
 .la-tete .la-oh { text-align: center; }
 .rf-vide { visibility: hidden; }   /* la place du calendrier sur une ligne sans date : les carres restent alignes (RGI_01936) */
-.la .doc-b, .gd .doc-b { position: relative; z-index: 1; margin: 0; padding: var(--s0) var(--s2); font-size: var(--t-meta); }   /* le meme bouton dans Rapports (2026-11-04) */
 .la-id { color: var(--discret); font-size: var(--t-meta); }
 .la-nom { display: flex; flex-direction: column; gap: var(--s00); line-height: 1.3; }
 .la-nom strong { font-weight: 400; font-size: var(--t-titre-carte); }
@@ -580,17 +580,12 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }   /* jamais la po
 
 /* ------------------------------------------------------------ la documentation d'une automatisation */
 /* Une fenetre au centre, quatre pieces a telecharger, un bandeau vert ou orange (Antoine, 2026-10-22, option B). */
-.doc-b { background-color: var(--surface); color: var(--encre); border: 1.5px solid transparent; margin: var(--s0) 0 var(--s3); }
-.doc-b.eteint { background-color: var(--surface2); color: var(--pale); border-color: var(--surface2); }
 .doc-voile { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: var(--s3); background-color: var(--voile); }
 .doc-fen { position: relative; width: 480px; max-width: 100%; padding: 0 var(--s4) var(--s4); background-color: var(--surface); border: 1.5px solid var(--bord); border-radius: var(--r-carte); box-shadow: var(--ombre-fen); overflow: hidden; }
 /* la tete claire de la fenetre de detail (DEC_00520, option 4A) */
 .doc-fen > h2 { margin: 0 calc(-1 * var(--s4)) var(--s3); padding: var(--s3) var(--s6) var(--s3) var(--s4); font-size: var(--t-titre-carte); background-color: var(--surface2); border-bottom: 1.5px solid var(--bord); }
 .doc-x { position: absolute; top: var(--s2); right: var(--s3); display: inline-flex; align-items: center; justify-content: center; width: var(--h-pastille); height: var(--h-pastille); padding: 0; font: inherit; font-size: var(--t-chiffre); line-height: 1; background-color: transparent; border: 0; border-radius: var(--r-rond); cursor: pointer; color: var(--discret); }
 .doc-x:hover { background-color: var(--survol); }
-.doc-bandeau { margin: 0; padding: var(--s1) var(--s2); font-size: var(--t-petit); line-height: 1.6; border-left: 4px solid var(--pale); border-radius: 0 var(--r-bouton) var(--r-bouton) 0; background-color: var(--filet); }
-.doc-bandeau.vert { border-left-color: var(--vert); background-color: var(--vert-f); }
-.doc-bandeau.orange { border-left-color: var(--ambre); background-color: var(--ambre-f); }
 .doc-l { list-style: none; margin: var(--s3) 0 0; padding: 0; }
 .doc-l li { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding: var(--s2) 0; border-top: 1px solid var(--filet); }
 .doc-l .f { color: var(--discret); font-size: var(--t-meta); }
@@ -691,7 +686,7 @@ h2, h3, .ke-titre, .b-t2, .p-h, thead th { font-weight: 500; }
 .ke-d strong { font-weight: 500; font-size: var(--t-titre-page); }
 .case { font-weight: 500; background-color: var(--fond); }
 .bas { border-top-color: var(--bord); }
-.champ, .case-c, .doc-b { border-color: var(--bord-champ); }   /* un champ a remplir garde son contour, meme sans contour de carte */
+.champ, .case-c { border-color: var(--bord-champ); }   /* un champ a remplir garde son contour, meme sans contour de carte */
 
 /* la fiche d'un passage, en recit (DEC_00835, 4C) */
 .fen-tt .jx-titre { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s3); }

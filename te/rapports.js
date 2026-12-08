@@ -72,7 +72,7 @@ function vueRapports([donnees, autos]) {
   const carte = el("div", "carte gd-c");
   const table = el("table", "gd");
   const cg = el("colgroup");
-  for (const w of ["", "8.5rem", "8rem", "8rem", "8.5rem", "9.5rem"]) {   // six colonnes depuis le retrait du résumé (RGI_02288)
+  for (const w of ["", "8.5rem", "8rem", "8rem", "9.5rem"]) {   // cinq colonnes : Documentation retiree (RGI_02707, DEC_02217)
     // Documentation tient son bouton (2026-11-04)
     const c = el("col");
     if (w) c.style.width = w;
@@ -83,7 +83,7 @@ function vueRapports([donnees, autos]) {
   // RGI_02278 : chaque colonne porte un titre visible (Antoine, 2026-11-29 : « toute colonne a un entete visible tout simplement »)
   // DEC_02051 (choix A d'Antoine a PCP049-1205-v) : le contenu s'aligne selon la nature de la colonne, et le titre comme lui :
   // le texte a gauche (Rapport, Systèmes, État, Date), un bouton au centre (Documentation, Télécharger)
-  for (const [texte, classe] of [["Rapport"], ["Systèmes"], ["État"], ["Date"], ["Documentation", "c"], ["Télécharger", "c"]]) {
+  for (const [texte, classe] of [["Rapport"], ["Systèmes"], ["État"], ["Date"], ["Télécharger", "c"]]) {
     const th = el("th", classe);
     th.scope = "col";
     th.textContent = texte;
@@ -148,11 +148,9 @@ function ligneRapport(r, avis, auto) {
   const f = el("td", "td-f", flux(r.flux));
   const etat = el("td");
   const date = el("td", "la-d mono gd-date");   // le style de la date des automatisations, sur une ligne
-  const notice = el("td", "act");   // la colonne Documentation (ex-Notice)
   const action = el("td", "act");
   if (!r.acces) {
     tr.className = "restreint";
-    if (auto) notice.append(boutonDocumentation(auto, true));   // comme dans l'onglet Automatisations, ou chacun la voit
     nom.append(colonneAction(cadenas(14)), String(r.sujet));
     const b = bouton("btn eteint");
     b.setAttribute("aria-disabled", "true");
@@ -185,7 +183,7 @@ function ligneRapport(r, avis, auto) {
     montrerRafraichissement(r, r.sujet, date, avis, relireBientot);
     // « Notice » devient « Documentation » : le bouton et la fenetre de l'onglet Automatisations, la notice
     // y est la quatrieme piece (Antoine, 2026-11-04) ; la couleur de Notice (2026-10-30) tombe avec lui.
-    if (auto) notice.append(boutonDocumentation(auto, true));
+    // RGI_02707 (DEC_02217) : plus de colonne Documentation ici ; elle est celle de l'automatisation, dans son onglet
     if (r.livrable === "interface" || r.construction) {
       // Decisions d'Antoine : une interface depose dans un autre systeme (2026-10-04) ; un
       // rapport d'une automatisation en construction ne se telecharge pas (2026-10-08).
@@ -209,7 +207,7 @@ function ligneRapport(r, avis, auto) {
       action.append(b);
     }
   }
-  tr.append(nom, f, etat, date, notice, action);   // sans « Système d'origine », redondant avec Systèmes (Antoine, 2026-11-11)
+  tr.append(nom, f, etat, date, action);   // sans « Système d'origine », redondant avec Systèmes (Antoine, 2026-11-11)
   return tr;
 }
 

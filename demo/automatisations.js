@@ -120,7 +120,8 @@ function vueAutomatisations([donnees, agD]) {
   // de pastille sans titre a gauche
   lt.append(el("span", null, "N°"), el("span"), el("span", null, "Automatisation"),
             el("span", null, "Systèmes"), el("span", null, "État"),
-            el("span", "la-oh", "Documentation"), el("span", "la-h", "Sept derniers passages"), el("span", "la-d", "Dernier passage"));
+            el("span", "la-h", "Sept derniers passages"), el("span", "la-d", "Dernier passage"), el("span", "la-oh", "Documentation"));
+  // RGI_02707 (DEC_02217) : Documentation en derniere colonne, comme Telecharger dans Rapports
   enTete.append(lt);
   // figee sous la tete de la page, comme l'en-tete des tableaux (Antoine, 2026-11-11 : « il faut figer entete colonne de
   // l'onglet automatisation ») : hors des groupes, pour rester en haut sur toute la liste
@@ -191,7 +192,7 @@ function ligneAuto(a, placeDate) {
   const outils = el("span", "la-o");
   // DEC_02062 (Antoine : « licone ticket / commentaire disparait, on a un onglet ticket dédié à ca ») : plus de demande sur
   // la ligne ; la fiche de l'automatisation la garde
-  outils.append(boutonDocumentation(a, true));   // DEC_02088 : sans pastille, comme dans Rapports
+  outils.append(boutonDocumentation(a));   // RGI_02707 : un lien ↗ vers la page Details
   // DEC_02088 (Antoine, depot du 2026-12-06 a 10h25 : « Il ne devrait pas y avoir de petit bouton "calendrier" dans l'onglet
   // automatisations, uniquement dans rapports ») : RGI_01936 retiree ; la date d'arrete reste sur la ligne du rapport
   // rafraichir cette automatisation, comme la ligne de son rapport (Antoine, 2026-11-10, PCP049-1110-p) ; absent si
@@ -200,7 +201,7 @@ function ligneAuto(a, placeDate) {
   const action = colonneAction(a.rafraichir ? boutonRafraichir(a, a.nom, "/api/automatisations/" + encodeURIComponent(a.id) + "/rafraichir",
                                                                 d, avisAutos, relireAutosBientot, "Rafraîchir cette automatisation") : null);
   la.append(el("span", "la-id mono", a.court || String(a.id).slice(-2)), action, nom,
-            el("span", "la-f la-sys", flux(a.flux)), etatAuto(st), outils, histo, d);
+            el("span", "la-f la-sys", flux(a.flux)), etatAuto(st), histo, d, outils);   // RGI_02707 : Documentation en dernier
   montrerRafraichissement(a, a.nom, d, avisAutos, relireAutosBientot);
   b.append(la);   // DEC_02088 : plus de fleche a droite de la ligne
   ouvrir.addEventListener("click", async () => {

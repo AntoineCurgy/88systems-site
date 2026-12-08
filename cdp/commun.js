@@ -823,124 +823,32 @@ if ($("panneau")) {
 }
 
 // ------------------------------------------------------------------ la documentation d'une automatisation
-// Partagee par les onglets Automatisations et Rapports : le meme bouton, la meme fenetre (Antoine, 2026-11-04 :
-// « Remplacer Notice par Documentation dans l'onglet rapport / Et ce bouton Documentation fait exactement la meme
-// chose que dans l'onglet automatisations »).
-// RGI_02606 (choix A d'Antoine a PCP001-1204-n, le 2026-12-05 : « Une page et un classeur ») : deux lignes, la page
-// « Details » (le schema de flux puis la documentation, a la charte, un bouton Imprimer en PDF) et le classeur, l'historique
-// en onglet ; un bandeau vert si la documentation suit la version en service, orange sinon ; le bouton reste grise tant
-// qu'aucune piece n'est publiee (Antoine, 2026-10-22).
-const PIECES_DOC = [["classeur", "Dossier complet", "Excel"]];
-const COULEUR_DOC = { vert: "var(--vert)", orange: "var(--ambre)" };
-let fenetreDoc = null;
-
 // dateLongue : definie plus bas, une seule fois (constat 28 de l'audit Fable : la premiere, ecrasee par la seconde, est partie)
-
-function ligneVersion(nom, v) {
-  if (!v) return `${nom} : pas encore publiée`;
-  const d = dateLongue(v.date);
-  return `${nom} : version ${v.version}` + (d ? `, mise à jour le ${d}` : "");
-}
-
-// sansPoint : le bouton sans le rond de couleur de l'etat de la documentation, dans l'onglet Rapports (Antoine, depot du
-// 2026-12-05 a 18h21 : « enleve le petit rond de couleur (vert ou oragne) stp, j'en veux pas ici ») ; Automatisations le garde
-function boutonDocumentation(a, sansPoint) {
+// La fenetre de la documentation est retiree (RGI_02707, DEC_02217) : le bouton mene a la page « Details ».
+// RGI_02707 (choix A d'Antoine a PCP049-1208-t, DEC_02217 : « 2 lien ↗ vers Détails ») : la Documentation d'une
+// automatisation est un lien, a la forme de Telecharger dans Rapports, la fleche ↗ devant, qui ouvre la page « Details »
+// (RGI_02606) dans un nouvel onglet ; plus de fenetre : Details porte la documentation, le schema, le journal et le
+// Dossier Excel. Sans page Details, le bouton reste eteint, « Pas encore disponible » au survol.
+function boutonDocumentation(a) {
   const d = a.documentation || {};
   const pieces = d.pieces || {};
-  const dispo = pieces.documentation || PIECES_DOC.some(([k]) => pieces[k]) || a.notice === "publiee";
-  const b = bouton("btn doc-b" + (dispo ? "" : " eteint"));
-  if (!sansPoint) {
-    const pt = el("span", "pt");
-    pt.style.backgroundColor = dispo ? (COULEUR_DOC[d.etat] || "var(--pale)") : "var(--pale)";
-    b.append(pt);
+  if (pieces.documentation || a.notice === "publiee") {
+    const l = el("a", "btn b-l");   // bleu, comme Télécharger dans Rapports (Antoine, à PCP049-1208-u)
+    l.append(ico("externe", 15), "Documentation");
+    l.href = API + "/api/automatisations/" + encodeURIComponent(a.id) + "/documentation/documentation";
+    l.target = "_blank";
+    l.rel = "noopener";
+    l.setAttribute("aria-label", "Documentation de " + a.nom + " (nouvel onglet)");
+    l.addEventListener("click", (e) => e.stopPropagation());
+    return l;
   }
-  b.append("Documentation");
-  if (!dispo) {
-    b.setAttribute("aria-disabled", "true");
-    b.title = "Pas encore disponible";
-  }
-  b.addEventListener("click", (e) => {
-    e.stopPropagation();
-    if (dispo) ouvrirDocumentation(a, b);
-  });
+  const b = bouton("btn b-l eteint");
+  b.append(ico("externe", 15), "Documentation");
+  b.setAttribute("aria-disabled", "true");
+  b.title = "Pas encore disponible";
+  b.addEventListener("click", (e) => e.stopPropagation());
   return b;
 }
-
-function fermerDocumentation() {
-  if (!fenetreDoc) return;
-  const { voile, depuis } = fenetreDoc;
-  fenetreDoc = null;
-  voile.remove();
-  if (depuis && document.contains(depuis)) depuis.focus();
-}
-
-function ouvrirDocumentation(a, depuis) {
-  fermerDocumentation();
-  const d = a.documentation || {};
-  const pieces = d.pieces || {};
-  const voile = el("div", "doc-voile");
-  voile.setAttribute("role", "dialog");
-  voile.setAttribute("aria-modal", "true");
-  voile.setAttribute("aria-labelledby", "doc-titre");
-  const fen = el("div", "doc-fen");
-  const x = boutonCroix("doc-x", 18);
-  x.setAttribute("aria-label", "Fermer");
-  x.addEventListener("click", fermerDocumentation);
-  const titre = el("h2", null, "Documentation");
-  titre.id = "doc-titre";
-  const bandeau = el("p", "doc-bandeau" + (d.etat ? " " + d.etat : ""));
-  bandeau.append(ligneVersion("Automatisation", d.en_service), el("br"), ligneVersion("Documentation", d.documentee));
-  const liste = el("ul", "doc-l");
-  // la page « Details » : la documentation a toute personne connectee, le schema en tete pour qui a le droit (RGI_02606)
-  const details = el("li");
-  const nd = el("span", null, "Détails");
-  nd.append(el("span", "f", " · page"));
-  details.append(nd);
-  if (pieces.documentation || a.notice === "publiee") {
-    const lien = el("a", "btn", "Ouvrir");
-    lien.href = API + "/api/automatisations/" + encodeURIComponent(a.id) + "/documentation/documentation";
-    lien.target = "_blank";
-    lien.rel = "noopener";
-    lien.setAttribute("aria-label", "Ouvrir les détails (nouvel onglet)");
-    details.append(lien);
-  } else {
-    details.append(el("span", "absent", "pas encore disponible"));
-  }
-  liste.append(details);
-  for (const [cle, nom, format] of PIECES_DOC) {
-    const li = el("li");
-    const n = el("span", null, nom);
-    n.append(el("span", "f", " · " + format));
-    li.append(n);
-    if (pieces[cle]) {
-      const lien = el("a", "btn", "Télécharger");
-      lien.href = API + "/api/automatisations/" + encodeURIComponent(a.id) + "/documentation/" + cle;
-      lien.setAttribute("aria-label", "Télécharger " + nom);
-      li.append(lien);
-    } else {
-      li.append(el("span", "absent", "pas encore disponible"));
-    }
-    liste.append(li);
-  }
-  fen.append(x, titre, bandeau, liste);
-  voile.append(fen);
-  // un clic dans la fenetre ne ferme pas le panneau ; un clic sur le voile ferme la fenetre seule
-  voile.addEventListener("click", (e) => {
-    e.stopPropagation();
-    if (e.target === voile) fermerDocumentation();
-  });
-  document.body.append(voile);
-  fenetreDoc = { voile, depuis };
-  x.focus();
-}
-
-// Echap ferme d'abord la fenetre, et seulement elle
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && fenetreDoc) {
-    e.stopImmediatePropagation();
-    fermerDocumentation();
-  }
-}, true);
 
 // ------------------------------------------------------------------ calculs partages
 
