@@ -4,7 +4,7 @@
 "use strict";
 
 const ORDRE_DOMAINES = ["Contrôles de cohérence", "Flux entre systèmes", "Lettrages", "Grands livres", "Référentiels"];
-const filtres = { g: "", e: "", q: "" };   // gardes d'un rendu a l'autre : la revalidation ne les perd pas
+const filtres = { g: "", e: "", q: "", logiciel: { v: "" } };   // gardes d'un rendu a l'autre : la revalidation ne les perd pas
 
 function ordreDomaines(raps) {
   const vus = [...new Set(raps.map((r) => r.domaine || "Autres"))];
@@ -64,6 +64,9 @@ function vueRapports([donnees, autos]) {
   // les groupes de filtres sur une ligne, la recherche a droite (Antoine, 2026-11-04, DEC_00520, option 5C)
   ligne.append(pe, el("span", "rt-sp"), lab);
   const outils = ligne;
+  // RGI_02706 : la ligne des pastilles par logiciel, sous les etats ; les systemes d'un rapport sont ceux de son automatisation
+  const sysRap = (r) => { const a = autosParId.get(String(r.automatisation)); return a ? (a.origine === "Tous les systèmes" ? [] : a.systemes || []) : systemesDuFlux(r.flux); };
+  const pastilles = pastillesLogiciels(raps, sysRap, f.logiciel, () => filtrer());
 
   // le tableau
   const carte = el("div", "carte gd-c");
@@ -118,8 +121,10 @@ function vueRapports([donnees, autos]) {
   function filtrer() {
     for (const b of pe.children) b.setAttribute("aria-pressed", String(b.dataset.v === f.e));
     let total = 0;
+    const autres = (r) => (!f.e || etatAffiche(r) === f.e) && (!f.q || String(r.sujet).toLowerCase().includes(f.q));
+    pastilles.poser(autres);
     for (const [l, r] of lignes) {
-      const ok = (!f.e || etatAffiche(r) === f.e) && (!f.q || String(r.sujet).toLowerCase().includes(f.q));
+      const ok = autres(r) && pastilles.dans(r);
       l.hidden = !ok;
       total += ok ? 1 : 0;
     }
@@ -130,7 +135,7 @@ function vueRapports([donnees, autos]) {
   }
   filtrer();
   const tete = el("div", "tete-fixe");
-  tete.append(...[el("h1", null, "Rapports"), sous, outils, avis].filter(Boolean));
+  tete.append(...[el("h1", null, "Rapports"), sous, outils, pastilles, avis].filter(Boolean));
   return [figerTete(tete), carte, vide];
 }
 

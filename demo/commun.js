@@ -245,6 +245,53 @@ function pluriel(n, un, plusieurs) { return n + " " + (n > 1 ? plusieurs : un); 
 // "Even <> Sage" -> "Even ↔ Sage" ; "Even > Sage" -> "Even → Sage"
 function flux(f) { return (f || "").replace(/<>/g, "↔").replace(/>/g, "→"); }
 
+// RGI_02706 (choix A d'Antoine a PCP049-1208-q, DEC_02214 : « Une pastille par logiciel, les petits réunis dans « Autres »,
+// sur Automatisations et Rapports ») : sous les filtres d'etat, une ligne de pastilles, la forme des sous-onglets de l'ecran
+// des factures (RGI_02584). Une ligne est sous chaque logiciel qu'elle touche ; un logiciel touche par moins de PASTILLE_MIN
+// lignes rejoint « Autres » ; une ligne « Tous les systèmes » n'est que sous « Tous ». Les pastilles se fixent sur toute la
+// liste (la ligne ne bouge pas) ; leurs comptes suivent les autres filtres, comme ceux des sous-onglets.
+const PASTILLE_MIN = 3;
+function systemesDuFlux(f) {
+  if ((f || "").trim().toLowerCase().startsWith("tous")) return [];
+  return [...new Set((f || "").split(/<>|>/).map((s) => s.trim()).filter(Boolean))];
+}
+function pastillesLogiciels(items, systemesDe, choix, quandChoisi) {
+  const parSys = new Map();
+  for (const it of items) for (const s of systemesDe(it)) parSys.set(s, (parSys.get(s) || 0) + 1);
+  const grands = [...parSys].filter(([, n]) => n >= PASTILLE_MIN)
+    .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], "fr")).map(([s]) => s);
+  const petits = new Set([...parSys.keys()].filter((s) => !grands.includes(s)));
+  const valeurs = [["", "Tous"], ...grands.map((s) => [s, s]), ...(petits.size ? [["\u0000autres", "Autres"]] : [])];
+  const dans = (it, v) => {
+    if (!v) return true;
+    const s = systemesDe(it);
+    return v === "\u0000autres" ? s.some((x) => petits.has(x)) : s.includes(v);
+  };
+  const ligne = el("div", "outils ligne ss");
+  ligne.setAttribute("role", "group");
+  ligne.setAttribute("aria-label", "Logiciel");
+  const boutons = valeurs.map(([v, texte]) => {
+    const b = bouton("ss-o", texte);
+    if (v === "\u0000autres") b.title = [...petits].sort((a, c) => a.localeCompare(c, "fr")).join(", ");
+    const n = el("span");
+    b.append(n);
+    b.addEventListener("click", () => { choix.v = v; quandChoisi(); });
+    ligne.append(b);
+    return [b, v, n];
+  });
+  // `autres(it)` : l'element passe-t-il les autres filtres (etat, recherche) ? Les comptes se lisent parmi eux
+  ligne.poser = (autres) => {
+    const restants = items.filter(autres);
+    for (const [b, v, n] of boutons) {
+      b.setAttribute("aria-pressed", String(v === choix.v));
+      n.textContent = String(restants.filter((it) => dans(it, v)).length);
+    }
+  };
+  ligne.dans = (it) => dans(it, choix.v);
+  if (choix.v && !valeurs.some(([v]) => v === choix.v)) choix.v = "";
+  return ligne;
+}
+
 // "2026-10-03" -> "03/10"
 function jourCourt(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");

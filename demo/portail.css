@@ -265,6 +265,14 @@ a.gb-o { text-decoration: none; }
 .gb-o.ia::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ia); box-shadow: 0 0 6px var(--ia-lueur-forte); margin-right: var(--s1); }
 .gb-o.ia[aria-pressed="true"] { background-color: var(--ia); color: var(--surface); }
 .gb-o.ia[aria-pressed="true"]::before { background: var(--surface); }
+/* RGI_02706 (DEC_02214) : la ligne des pastilles par logiciel, la forme des sous-onglets de l'ecran des factures (RGI_02584) */
+.outils.ligne.ss { gap: var(--s1); }
+.ss-o { font: inherit; font-size: var(--t-petit); height: var(--h-controle); padding: 0 var(--s2); border: 1px solid var(--bord); border-radius: var(--r-pilule); background-color: var(--surface); color: var(--encre2); cursor: pointer; white-space: nowrap; }
+.ss-o span { margin-left: var(--s0); color: var(--discret); font-variant-numeric: tabular-nums; }
+.ss-o:hover { background-color: var(--survol); }
+.ss-o:focus-visible { outline: 2px solid var(--marque); outline-offset: 2px; }
+.ss-o[aria-pressed="true"] { background-color: var(--rail-on); border-color: var(--trait); color: var(--marque); font-weight: 500; }
+.ss-o[aria-pressed="true"] span { color: var(--marque); }
 .outils { display: flex; flex-direction: column; gap: var(--s2); align-items: flex-start; }
 .outils.ligne { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); width: 100%; }
 /* Les champs de recherche, plus petits et plus nets (Antoine, 2026-11-11 : « un peu trop gros […] un design un peu plus

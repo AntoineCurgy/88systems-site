@@ -3,7 +3,7 @@
 // fiche ajoute une etape a l'historique (le bouton Retour la referme) ; filtrer, non.
 "use strict";
 
-const filtres = { statut: "", q: "" };   // l'etat et la recherche
+const filtres = { statut: "", q: "", logiciel: { v: "" } };   // l'etat, la recherche et le logiciel (RGI_02706)
 let donneesAutos = null;
 let lignesAutos = [];
 let groupesAutos = [];
@@ -78,6 +78,9 @@ function vueAutomatisations([donnees, agD]) {
   // RGI_02022 : le filtre violet « Agents IA » mene a la vue des agents, toujours, meme sans agent (PCP049-1031-c :
   // « toujours montrer Agents IA », pour donner envie)
   barre.append(filtreAgentsIA(((agD && agD.agents) || []).filter((a) => a.etape > 0).length, false));
+  // RGI_02706 : la ligne des pastilles par logiciel, sous les etats
+  const pastilles = pastillesLogiciels(autos, (a) => (a.origine === "Tous les systèmes" ? [] : a.systemes || []), f.logiciel,
+                                       () => rafraichirFiltres());
 
   // groupes par systeme d'origine : les plus actifs d'abord
   const parOrigine = new Map();
@@ -129,9 +132,11 @@ function vueAutomatisations([donnees, agD]) {
   rafraichirFiltres = () => {
     for (const b of barre.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === f.statut));
     let total = 0;
+    const autres = (a) => (!f.statut || statutDe(a) === f.statut)
+      && (!f.q || [a.id, a.court, a.nom, a.flux, a.objectif, ...(a.anciens || [])].join(" ").toLowerCase().includes(f.q));
+    pastilles.poser(autres);
     for (const [b, a] of lignesAutos) {
-      const ok = (!f.statut || statutDe(a) === f.statut)
-        && (!f.q || [a.id, a.court, a.nom, a.flux, a.objectif, ...(a.anciens || [])].join(" ").toLowerCase().includes(f.q));
+      const ok = autres(a) && pastilles.dans(a);
       b.hidden = !ok;
       total += ok ? 1 : 0;
     }
@@ -154,7 +159,7 @@ function vueAutomatisations([donnees, agD]) {
   outils.append(barre, el("span", "rt-sp"), lab);   // la recherche a droite (DEC_00520, option 5C)
   avisAutos.textContent = "";
   const tete = el("div", "tete-fixe");
-  tete.append(el("h1", null, "Automatisations"), outils, avisAutos);
+  tete.append(el("h1", null, "Automatisations"), outils, pastilles, avisAutos);
   return [figerTete(tete), enTeteW, ...sections, vide];
 }
 
