@@ -20,7 +20,7 @@ const DROITS = (() => {
     for (const [k, v] of Object.entries(d.droits || {})) droits[k] = { groupes: new Set(v.groupes), personnes: new Set(v.personnes) };
     M = { groupes: (d.groupes || []).map((g) => ({ nom: g.nom, membres: g.membres.slice() })),
           personnes: (d.personnes || []).map((p) => Object.assign({}, p, { groupes: p.groupes.slice() })),
-          droits, rapports: d.rapports || [], caches: new Set(d.caches_par_l_oeil || []),
+          droits, rapports: d.rapports || [], applications: d.applications || [], caches: new Set(d.caches_par_l_oeil || []),
           courriels: JSON.parse(JSON.stringify(d.courriels || {})), passages: d.passages || {} };
   }
   const dr = (aut) => M.droits[aut] || (M.droits[aut] = { groupes: new Set(), personnes: new Set() });
@@ -78,7 +78,7 @@ const DROITS = (() => {
   function exporter() {   // le modele sous la forme de l'API, pour le garder dans le navigateur
     const droits = {};
     for (const [k, v] of Object.entries(M.droits)) droits[k] = { groupes: Array.from(v.groupes), personnes: Array.from(v.personnes) };
-    return { groupes: M.groupes, personnes: M.personnes, droits, rapports: M.rapports,
+    return { groupes: M.groupes, personnes: M.personnes, droits, rapports: M.rapports, applications: M.applications,
              caches_par_l_oeil: Array.from(M.caches), courriels: M.courriels, passages: M.passages };
   }
   const garder = () => { if (M && typeof moi !== "undefined" && moi) stocker(moi.adresse + ":/api/admin/droits", exporter()); };
@@ -306,20 +306,31 @@ const DROITS = (() => {
         b.addEventListener("click", () => membre(p.ini, g.nom, !dedans));
         gs.append(b);
       }
-      droite.append(gs, el("h3", "dr-h", "Rapports · " + nbRapports(p.ini) + " sur " + M.rapports.length));
-      const t = el("div", "d-r");
-      for (const r of trie()) {
-        const raisons = parQuoi(r.automatisation, p.ini), x = dr(r.automatisation);
+      droite.append(gs);
+      // une case par automatisation, la meme pour un rapport et pour une application : elle coche le droit dans Gouvernance
+      const ligneDroit = (aut, libelle) => {
+        const raisons = parQuoi(aut, p.ini), x = dr(aut);
         const perso = x.personnes.has(p.ini), parGroupe = raisons.filter((y) => y !== "à titre personnel");
         const l = el("label", "d-rl" + (raisons.length ? "" : " non")), i = el("input");
         i.type = "checkbox";
         i.checked = raisons.length > 0;
         i.disabled = parGroupe.length > 0 && !perso;
         if (i.disabled) l.title = "Donné par " + parGroupe.join(", ") + " : retirez-le du groupe pour le lui retirer";
-        i.addEventListener("change", () => { const c = i.checked; i.checked = !c; droit(r.automatisation, p.ini, c, r.sujet); });
-        l.append(i, el("span", null, r.sujet), el("span", "dr-c-s", parGroupe.length ? "par " + parGroupe.join(", ") : (perso ? "à titre personnel" : "")));
-        t.append(l);
+        i.addEventListener("change", () => { const c = i.checked; i.checked = !c; droit(aut, p.ini, c, libelle); });
+        l.append(i, el("span", null, libelle), el("span", "dr-c-s", parGroupe.length ? "par " + parGroupe.join(", ") : (perso ? "à titre personnel" : "")));
+        return l;
+      };
+      // DEC_02267 (choix 1A d'Antoine a PCP049-1209-s) : les applications au-dessus des rapports, a la meme forme
+      const apps = M.applications || [];
+      if (apps.length) {
+        const n = apps.filter((a) => parQuoi(a.automatisation, p.ini).length).length;
+        const ta = el("div", "d-r d-apps");
+        for (const a of apps) ta.append(ligneDroit(a.automatisation, a.nom));
+        droite.append(el("h3", "dr-h", "Applications · " + n + " sur " + apps.length), ta);
       }
+      droite.append(el("h3", "dr-h", "Rapports · " + nbRapports(p.ini) + " sur " + M.rapports.length));
+      const t = el("div", "d-r");
+      for (const r of trie()) t.append(ligneDroit(r.automatisation, r.sujet));
       droite.append(t);
     }
     function nouveau() {

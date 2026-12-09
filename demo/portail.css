@@ -852,6 +852,7 @@ tr.dr-masque > th, tr.dr-masque > td { color: var(--pale); background-color: var
 .d-l { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: var(--s00); }
 .d-d { display: flex; flex-direction: column; gap: var(--s1); min-height: 0; }
 .d-d > .d-r { flex: 1; min-height: 0; }
+.d-d > .d-r.d-apps { flex: none; }   /* DEC_02267 : les applications, peu nombreuses, au-dessus des rapports */
 .d-p { display: grid; text-align: left; width: 100%; padding: var(--s1) var(--s2); font: inherit; font-size: var(--t-petit); background-color: transparent; border: 0; border-radius: var(--r-bouton); cursor: pointer; }
 .d-p span { font-size: var(--t-meta); color: var(--discret); }
 .d-p:hover { background-color: var(--survol); }
