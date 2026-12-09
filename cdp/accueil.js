@@ -91,6 +91,8 @@ const CF_COUL = { ok: "var(--vert)", partiel: "var(--ambre)", panne: "var(--roug
 // repond. Rouge quand le dernier echec d'une de ses automatisations le nomme avec un mot d'acces (« BCE illisible pour
 // CHF (HTTP Error 503 […]) ») ; vert des qu'une automatisation y est en service ; gris sinon ; plus d'orange. Une liaison
 // garde statutSysteme : rouge des qu'une automatisation y est interrompue.
+// Liste recopiee chez PCP066 (essai_import_klaviyo.py d'AUT_00118, essai_regles_aut_00104.py) : un mot ajoute ou retire
+// se signale a PCP066 par note (sa note du 2026-12-09 vers 15h40).
 const CF_ACCES = /illisible|injoignable|indisponible|unavailable|ne r[ée]pond pas|timed? ?out|d[ée]lai d[ée]pass[ée]|connexion|connection|refus[ée]? d'acc[eè]s|http error|http \d{3}/i;
 const sansAccents = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function injoignable(a, nom) {

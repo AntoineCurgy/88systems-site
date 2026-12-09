@@ -82,7 +82,22 @@ const DROITS = (() => {
              caches_par_l_oeil: Array.from(M.caches), courriels: M.courriels, passages: M.passages };
   }
   const garder = () => { if (M && typeof moi !== "undefined" && moi) stocker(moi.adresse + ":/api/admin/droits", exporter()); };
-  const redessiner = () => { garder(); for (const f of vues) f(); };
+  // Antoine, 2026-12-09 17h03 (NTE_19854 de PCP056) : « a chaque fois que je clique sur [...] une case à cocher, ca me
+  // renvoie en haut » : chaque vue recree ses listes ; l'ecran se rend a sa place : la position de chaque zone qui defile
+  // dans la fenetre est relevee avant, par son chemin dans la fenetre, et remise apres (comme la page de pilotage de PCP056)
+  const chemin = (e) => {
+    const p = [];
+    for (let x = e; x && x.parentElement && !x.classList.contains("doc-voile"); x = x.parentElement)
+      p.unshift(x.tagName + "." + x.className + ":" + Array.prototype.indexOf.call(x.parentElement.children, x));
+    return p.join(">");
+  };
+  const defilees = () => [...document.querySelectorAll(".doc-voile *")].filter((e) => e.scrollTop > 0);
+  const redessiner = () => {
+    const pos = new Map(defilees().map((e) => [chemin(e), e.scrollTop]));
+    garder();
+    for (const f of vues) f();
+    if (pos.size) for (const e of document.querySelectorAll(".doc-voile *")) { const t = pos.get(chemin(e)); if (t) e.scrollTop = t; }
+  };
   // RGI_02739 (DEC_02259, choix A d'Antoine a PCP049-1209-m : « Ok pour A, mais sans le N changmeents ») : une case
   // cochee change l'ecran tout de suite, sans rien ecrire ; « Enregistrer » envoie toutes les cases ensemble (une lecture
   // et une ecriture de la feuille), « Annuler les changements » les defait ; une case refusee revient seule, avec sa
