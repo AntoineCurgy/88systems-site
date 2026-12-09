@@ -1192,6 +1192,31 @@ function fermerDemande() {
   if (depuis && document.contains(depuis)) depuis.focus();
 }
 
+// DEC_02274 (choix A d'Antoine a PCP049-1209-ad, apres la reunion avec Charles Picq : « un truc pour demander un accès ici ») :
+// un rapport ou une automatisation sans droit, grise, porte « Demander l'accès » sur sa ligne ; le clic depose une demande sur
+// l'automatisation (/api/demandes, nature demande, comme l'ecran sans acces, DEC_02267), que la cellule Tickets du client recoit
+function boutonAcces(cible, avis) {
+  const quoi = cible.rapport ? `au rapport « ${cible.rapport} »` : `à l'automatisation « ${cible.nom} »`;
+  const b = bouton("btn btn-s acces-b");
+  b.append(ico("cadenas", 14), "Demander l'accès");
+  b.setAttribute("aria-label", "Demander l'accès " + quoi);
+  b.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    b.disabled = true;
+    const r = await appeler("POST", "/api/demandes", { id: cible.id, rapport: cible.rapport || "", nature: "demande",
+                                                         texte: `Demande d'accès ${quoi}.` });
+    if (r.statut === 200) {
+      b.replaceWith(el("span", "acces-ok", "Demande envoyée"));
+      if (avis) avis.textContent = `Demande d'accès ${quoi} envoyée : l'équipe 88Systems la traite.`;
+      return;
+    }
+    b.disabled = false;
+    if (r.statut === 401) { sessionPerdue(); return; }
+    if (avis) avis.textContent = "Demande impossible pour l'instant. Réessayez dans quelques minutes.";
+  });
+  return b;
+}
+
 function boutonDemande(cible, classe, texte) {
   const b = bouton(classe, texte);
   b.prepend(ico("bulle", 15));

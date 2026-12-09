@@ -152,14 +152,8 @@ function ligneRapport(r, avis, auto) {
   if (!r.acces) {
     tr.className = "restreint";
     nom.append(colonneAction(cadenas(14)), String(r.sujet));
-    const b = bouton("btn eteint");
-    b.setAttribute("aria-disabled", "true");
-    b.append(ico("cadenas", 14), "Accès restreint");
-    b.setAttribute("aria-label", "Accès restreint : " + r.sujet);
-    b.addEventListener("click", () => {
-      avis.textContent = `Vous n'avez pas accès à « ${r.sujet} ». Votre administrateur peut vous l'ouvrir.`;
-    });
-    action.append(b);
+    // DEC_02274 : « Demander l'accès » a la place de « Accès restreint », qui ne faisait que renvoyer a l'administrateur
+    action.append(boutonAcces({ id: r.automatisation, nom: r.sujet, rapport: String(r.sujet) }, avis));
   } else {
     nom.append(colonneAction(null), String(r.sujet));
     // une demande sur ce rapport, chez la cellule qui porte son automatisation (DEC_00165, 2026-10-31)

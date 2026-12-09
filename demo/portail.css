@@ -1051,3 +1051,9 @@ input[type="search"]::-webkit-search-cancel-button:hover { background-color: var
 .co-act { display: flex; margin-top: var(--s3); }
 .co-act .btn { flex: 1; justify-content: center; }
 .tag.t-bleu { color: var(--marque); }
+/* DEC_02274 : « Demander l'accès » sur la ligne d'un rapport ou d'une automatisation sans droit ; la ligne grisee */
+.acces-b { white-space: nowrap; }
+.acces-ok { font-size: var(--t-meta); color: var(--vert); white-space: nowrap; }
+.tiroir-l.restreint .la-nom strong { font-weight: 400; }
+.tiroir-l.restreint .la-nom strong, .tiroir-l.restreint .la-f, .tiroir-l.restreint .la-id { color: var(--discret); }
+.tiroir-l.restreint .cad { color: var(--rouge); }

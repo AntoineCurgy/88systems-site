@@ -193,17 +193,25 @@ function ligneAuto(a, placeDate) {
   const outils = el("span", "la-o");
   // DEC_02062 (Antoine : « licone ticket / commentaire disparait, on a un onglet ticket dédié à ca ») : plus de demande sur
   // la ligne ; la fiche de l'automatisation la garde
-  outils.append(boutonDocumentation(a));   // RGI_02707 : un lien ↗ vers la page Details
+  // DEC_02274 : sans droit, la ligne est grisee comme celle d'un rapport ferme (cadenas, ni etat, ni passages, ni date) et porte
+  // « Demander l'accès » a la place de Documentation
+  const ferme = a.acces === false;
+  if (ferme) {
+    b.classList.add("restreint");
+    histo.replaceChildren();
+    d.replaceChildren();
+    outils.append(boutonAcces({ id: a.id, nom: a.nom }, avisAutos));
+  } else outils.append(boutonDocumentation(a));   // RGI_02707 : un lien ↗ vers la page Details
   // DEC_02088 (Antoine, depot du 2026-12-06 a 10h25 : « Il ne devrait pas y avoir de petit bouton "calendrier" dans l'onglet
   // automatisations, uniquement dans rapports ») : RGI_01936 retiree ; la date d'arrete reste sur la ligne du rapport
   // rafraichir cette automatisation, comme la ligne de son rapport (Antoine, 2026-11-10, PCP049-1110-p) ; absent si
   // le portail ne sait pas le demander, ou sans droit
   // la fleche, dans sa colonne a gauche du nom, comme dans Rapports (Antoine, 2026-11-11, DEC_00835, choix 1A)
-  const action = colonneAction(a.rafraichir ? boutonRafraichir(a, a.nom, "/api/automatisations/" + encodeURIComponent(a.id) + "/rafraichir",
+  const action = colonneAction(ferme ? cadenas(14) : a.rafraichir ? boutonRafraichir(a, a.nom, "/api/automatisations/" + encodeURIComponent(a.id) + "/rafraichir",
                                                                 d, avisAutos, relireAutosBientot, "Rafraîchir cette automatisation") : null);
   la.append(el("span", "la-id mono", a.court || String(a.id).slice(-2)), action, nom,
-            el("span", "la-f la-sys", flux(a.flux)), etatAuto(st), histo, d, outils);   // RGI_02707 : Documentation en dernier
-  montrerRafraichissement(a, a.nom, d, avisAutos, relireAutosBientot);
+            el("span", "la-f la-sys", flux(a.flux)), ferme ? el("span", "la-et") : etatAuto(st), histo, d, outils);   // RGI_02707 : Documentation en dernier
+  if (!ferme) montrerRafraichissement(a, a.nom, d, avisAutos, relireAutosBientot);
   b.append(la);   // DEC_02088 : plus de fleche a droite de la ligne
   ouvrir.addEventListener("click", async () => {
     const id = String(a.id);
