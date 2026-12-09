@@ -836,6 +836,10 @@ tr.dr-masque > th, tr.dr-masque > td { color: var(--pale); background-color: var
 .dr-masque-l { opacity: .55; }
 .dr-note { position: fixed; left: 50%; bottom: var(--s4); transform: translate(-50%, var(--s3)); z-index: 2000; padding: var(--s2) var(--s3); font-size: var(--t-petit); color: var(--surface); background-color: var(--encre); border-radius: var(--r-bouton); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
 .dr-note.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+/* RGI_02739 : la barre d'« Enregistrer », en bas a droite, tant que des cases attendent ; la note s'affiche au-dessus */
+.dr-barre { position: fixed; right: var(--s4); bottom: var(--s4); z-index: 1999; display: none; gap: var(--s2); padding: var(--s2); background-color: var(--surface); border: 1px solid var(--bord); border-radius: var(--r-carte); box-shadow: var(--ombre-fen); }
+.dr-barre.on { display: flex; }
+.dr-barre .btn { flex: none; }
 .dr-annuler { padding: 0; font: inherit; font-weight: 600; color: var(--clair); background-color: transparent; border: 0; text-decoration: underline; cursor: pointer; }
 .dr-fen { display: flex; flex-direction: column; width: min(60rem, calc(100vw - 2 * var(--s3))); height: calc(100vh - 2 * var(--s5)); box-sizing: border-box; }
 .dr-fen-qui { width: min(35rem, calc(100vw - 2 * var(--s3))); max-height: calc(100vh - 2 * var(--s3)); overflow-y: auto; }

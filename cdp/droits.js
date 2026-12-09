@@ -83,30 +83,68 @@ const DROITS = (() => {
   }
   const garder = () => { if (M && typeof moi !== "undefined" && moi) stocker(moi.adresse + ":/api/admin/droits", exporter()); };
   const redessiner = () => { garder(); for (const f of vues) f(); };
-  async function membre(ini, g, dedans, annulable = true) {
-    if (!(await ecrire({ geste: "membre", initiales: ini, groupe: g, dedans }))) return;
-    const p = personne(ini), x = groupe(g);
-    if (p && x) {
-      p.groupes = p.groupes.filter((y) => y !== g).concat(dedans ? [g] : []);
-      x.membres = x.membres.filter((y) => y !== ini).concat(dedans ? [ini] : []);
+  // RGI_02739 (DEC_02259, choix A d'Antoine a PCP049-1209-m : « Ok pour A, mais sans le N changmeents ») : une case
+  // cochee change l'ecran tout de suite, sans rien ecrire ; « Enregistrer » envoie toutes les cases ensemble (une lecture
+  // et une ecriture de la feuille), « Annuler les changements » les defait ; une case refusee revient seule, avec sa
+  // raison ; quitter la page avec des cases en attente le signale
+  const attente = [];
+  const cleGeste = (g) => [g.geste, g.automatisation || "", g.colonne || g.groupe || "", g.initiales || ""].join("|");
+  function poserLocal(g) {   // le geste sur le modele de la page, sans ecrire
+    if (g.geste === "membre") {
+      const p = personne(g.initiales), x = groupe(g.groupe);
+      if (p && x) {
+        p.groupes = p.groupes.filter((y) => y !== g.groupe).concat(g.dedans ? [g.groupe] : []);
+        x.membres = x.membres.filter((y) => y !== g.initiales).concat(g.dedans ? [g.initiales] : []);
+      }
+    } else if (g.geste === "droit") {
+      const x = dr(g.automatisation), cible = personne(g.colonne) ? x.personnes : x.groupes;
+      if (g.donne) cible.add(g.colonne); else cible.delete(g.colonne);
+    } else if (g.geste === "affichage") {
+      if (g.affiche) M.caches.delete(g.automatisation); else M.caches.add(g.automatisation);
     }
-    redessiner();
-    note((p ? p.nom : ini) + (dedans ? " entre dans " : " sort de ") + g, annulable ? () => membre(ini, g, !dedans, false) : null);
   }
-  async function droit(aut, colonne, donne, sujet, annulable = true) {
-    if (!(await ecrire({ geste: "droit", automatisation: aut, colonne, donne }))) return;
-    const x = dr(aut), cible = personne(colonne) ? x.personnes : x.groupes;
-    if (donne) cible.add(colonne); else cible.delete(colonne);
-    redessiner();
-    const qui = personne(colonne) ? personne(colonne).nom : colonne;
-    note(qui + (donne ? " voit " : " ne voit plus ") + "« " + sujet + " »", annulable ? () => droit(aut, colonne, !donne, sujet, false) : null);
+  const inverse = (g) => Object.assign({}, g, g.geste === "membre" ? { dedans: !g.dedans } : g.geste === "droit" ? { donne: !g.donne } : { affiche: !g.affiche });
+  function barre() {
+    let b = $("dr-barre");
+    if (!b) {
+      b = document.body.appendChild(el("div", "dr-barre"));
+      b.id = "dr-barre";
+      const an = bouton("btn btn-s dr-tout-annuler", "Annuler les changements"), en = bouton("btn dr-enregistrer", "Enregistrer");
+      an.addEventListener("click", annulerTout);
+      en.addEventListener("click", enregistrer);
+      b.append(an, en);
+    }
+    b.classList.toggle("on", attente.length > 0);
   }
-  async function affichage(aut, affiche, annulable = true) {
-    if (!(await ecrire({ geste: "affichage", automatisation: aut, affiche }))) return;
-    if (affiche) M.caches.delete(aut); else M.caches.add(aut);
+  function mettre(g) {   // une case cochee : elle attend « Enregistrer » ; recochee, elle sort de l'attente
+    const k = cleGeste(g), i = attente.findIndex((x) => cleGeste(x) === k);
+    if (i >= 0) attente.splice(i, 1); else attente.push(g);
+    poserLocal(g);
     redessiner();
-    note(affiche ? "Affiché pour tout le monde" : "Masqué pour tout le monde", annulable ? () => affichage(aut, !affiche, false) : null);
+    barre();
   }
+  function annulerTout() {
+    for (const g of attente.splice(0).reverse()) poserLocal(inverse(g));
+    redessiner();
+    barre();
+    note("Changements annulés");
+  }
+  async function enregistrer() {
+    if (!attente.length) return;
+    const lot = attente.slice();
+    const r = await ecrire({ geste: "lot", gestes: lot });
+    if (!r) return;
+    attente.splice(0, lot.length);
+    const refus = r.refus || [];
+    for (const x of refus.slice().reverse()) poserLocal(inverse(lot[x.rang]));
+    redessiner();
+    barre();
+    note(refus.length ? "Enregistré, sauf : " + refus.map((x) => x.raison).join(" ; ") : "Enregistré");
+  }
+  window.addEventListener("beforeunload", (e) => { if (attente.length) { e.preventDefault(); e.returnValue = ""; } });
+  function membre(ini, g, dedans) { mettre({ geste: "membre", initiales: ini, groupe: g, dedans }); }
+  function droit(aut, colonne, donne) { mettre({ geste: "droit", automatisation: aut, colonne, donne }); }
+  function affichage(aut, affiche) { mettre({ geste: "affichage", automatisation: aut, affiche }); }
   async function nouvellePersonne(nom, adresse, groupes) {
     const r = await ecrire({ geste: "personne", nom, adresse, groupes });
     if (!r) return null;
@@ -537,7 +575,8 @@ const DROITS = (() => {
       return;
     }
     stocker(cle, r.donnees);
-    if (occupe || (garde && JSON.stringify(garde) === JSON.stringify(r.donnees))) return;
+    // RGI_02739 : des cases en attente d'« Enregistrer » ne se perdent pas sous la feuille relue
+    if (occupe || attente.length || (garde && JSON.stringify(garde) === JSON.stringify(r.donnees))) return;
     allumer(r.donnees);
   }
   const guet = new MutationObserver(() => { if ($("avatar") && $("avatar").textContent) { guet.disconnect(); demarrer(); } });
