@@ -87,14 +87,21 @@ function caseAgent(a) {
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CF_L = 960, CF_H = 420;
 const CF_COUL = { ok: "var(--vert)", partiel: "var(--ambre)", panne: "var(--rouge)", construction: "var(--pale)" };
-// RGI_02700 (choix B d'Antoine a PCP049-1208-i, DEC_02196) : un systeme est orange si une partie de ses automatisations en
-// service est interrompue, rouge seulement si toutes le sont ; une liaison garde statutSysteme (rouge des qu'une l'est)
-function statutNoeud(autos) {
-  const st = autos.map(statutDe);
-  const pannes = st.filter((s) => s === "panne").length, actives = st.filter((s) => s !== "construction").length;
-  if (pannes && pannes === actives) return "panne";
-  if (pannes) return "partiel";
-  return statutSysteme(autos);
+// RGI_02734 (choix A d'Antoine a PCP049-1209-o, DEC_02256, qui remplace RGI_02700) : le rond d'un systeme dit s'il
+// repond. Rouge quand le dernier echec d'une de ses automatisations le nomme avec un mot d'acces (« BCE illisible pour
+// CHF (HTTP Error 503 […]) ») ; vert des qu'une automatisation y est en service ; gris sinon ; plus d'orange. Une liaison
+// garde statutSysteme : rouge des qu'une automatisation y est interrompue.
+const CF_ACCES = /illisible|injoignable|indisponible|unavailable|ne r[ée]pond pas|timed? ?out|d[ée]lai d[ée]pass[ée]|connexion|connection|refus[ée]? d'acc[eè]s|http error|http \d{3}/i;
+const sansAccents = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function injoignable(a, nom) {
+  const d = (a.dernier && a.dernier.detail) || "";
+  if (statutDe(a) !== "panne" || !CF_ACCES.test(d)) return false;
+  const n = sansAccents(nom).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp("(^|[^a-z0-9])" + n + "([^a-z0-9]|$)").test(sansAccents(d));
+}
+function statutNoeud(autos, nom) {
+  if (autos.some((a) => injoignable(a, nom))) return "panne";
+  return autos.some((a) => statutDe(a) !== "construction") ? "ok" : "construction";
 }
 // le reglage du client, pose a la publication depuis sa fiche (cle « carte_flux ») : les systemes que la carte ne montre
 // pas, et celui qu'elle met au centre (Antoine, 2026-11-22, pour CDP : Outlook et Google Sheets masques, Yardi au centre)
@@ -134,7 +141,7 @@ function grapheFlux(autosD) {
     noeud(x).voisins.add(y); noeud(y).voisins.add(x);
   }
   for (const l of liens.values()) l.statut = statutSysteme(l.autos);
-  for (const n of noeuds.values()) n.statut = n.autos.length ? statutNoeud(n.autos) : "construction";
+  for (const n of noeuds.values()) n.statut = n.autos.length ? statutNoeud(n.autos, n.nom) : "construction";
   return { noeuds: [...noeuds.values()], liens: [...liens.values()], globaux };
 }
 
@@ -329,7 +336,7 @@ function carteDesFlux(autosD, agents) {
   const h2 = el("h2", null, "Carte des flux");
   h2.id = "titre-cf";
   const leg = el("p", "legende");
-  for (const [s, texte] of [["ok", "fonctionnel"], ["partiel", "en partie interrompu"], ["panne", "interrompu"], ["construction", "en construction"]]) {
+  for (const [s, texte] of [["ok", "fonctionnel"], ["panne", "injoignable ou en échec"], ["construction", "en construction"]]) {
     const x = el("span");
     x.append(pastille(s), texte);
     leg.append(x);

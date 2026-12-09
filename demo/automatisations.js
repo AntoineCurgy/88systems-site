@@ -169,7 +169,8 @@ const etatAuto = (st) => { const c = el("span", "la-et"); c.append(el("span", "t
 function ligneAuto(a, placeDate) {
   const st = statutDe(a);
   // La ligne est un bloc : le bouton du nom ouvre la fiche et couvre toute la ligne ; le bouton
-  // Documentation se pose a gauche des carres, au-dessus (Antoine, 2026-10-22).
+  // Documentation est la derniere colonne, apres les carres et le dernier passage (RGI_02707, DEC_02217 ;
+  // il etait a gauche des carres depuis le 2026-10-22).
   const b = el("div", "tiroir-l lb");
   b.dataset.auto = String(a.id);
   b.dataset.ouvrePanneau = "1";
