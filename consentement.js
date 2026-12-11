@@ -1,12 +1,3 @@
-// Consentement et chargement des traceurs du site 88systems.io (PCP077).
-// Rien ne part vers un traceur avant un accord : sans accord, Google Tag Manager n'est meme pas charge
-// (mode de consentement de base). L'accord se donne par finalite (mesure d'audience, publicite),
-// se retire aussi simplement qu'il se donne, et se redemande apres 182 jours.
-// Configuration : window.MESURE_88S = { gtm: "GTM-XXXXXXX" } avant ce script ; sans identifiant valide,
-// ni bandeau ni lien du pied : il n'y a rien a consentir.
-// Les balises (Analytics, Clarity, pixel Meta, Google Ads) vivent dans le conteneur Tag Manager,
-// chacune liee a l'etat du consentement qu'elle exige (analytics_storage ou ad_storage).
-// Un commentaire s'ecrit sur sa ligne, par // : la publication ne retire que cette forme (RGI_02854 de PCP049).
 (function () {
   "use strict";
   var CLE = "88s-consentement";
@@ -28,7 +19,6 @@
 
   function ecrire(mesure, publicite) {
     var v = { version: VERSION, mesure: !!mesure, publicite: !!publicite, le: Date.now() };
-    // stockage refuse : le choix vaut pour la page
     try { window.localStorage.setItem(CLE, JSON.stringify(v)); } catch (e) { }
     return v;
   }
@@ -82,11 +72,9 @@
     fermer();
     var retrait = charge && avant && ((avant.mesure && !mesure) || (avant.publicite && !publicite));
     if (retrait) {
-      // Clarity exige d'etre prevenu d'un retrait pour effacer ses cookies (documentation Microsoft, lue le 2026-11-20)
       if (typeof window.clarity === "function") {
         window.clarity("consentv2", { analytics_Storage: mesure ? "granted" : "denied", ad_Storage: publicite ? "granted" : "denied" });
       }
-      // un traceur deja charge ne se decharge pas : on recharge sans lui
       window.location.reload();
       return;
     }

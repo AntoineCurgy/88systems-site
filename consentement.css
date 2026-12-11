@@ -1,4 +1,4 @@
-/* Le bandeau de consentement du site 88systems.io (PCP077) : seulement les jetons de la charte */
+
 #consentement { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: var(--s3); }
 .consentement-boite { max-width: 68rem; margin: 0 auto; background-color: var(--surface); border: 1px solid var(--bord); border-radius: 12px; padding: var(--s4); }
 .consentement-titre { margin: 0 0 var(--s1); font-weight: 600; color: var(--encre); }
