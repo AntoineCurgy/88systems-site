@@ -3,10 +3,9 @@
 // fiche ajoute une etape a l'historique (le bouton Retour la referme) ; filtrer, non.
 "use strict";
 
-const filtres = { statut: "", q: "", logiciel: { v: "" } };   // l'etat, la recherche et le logiciel (RGI_02706)
+const filtres = { statut: "", q: "", origine: { g: null } };   // l'etat, la recherche et le systeme de depart (DEC_02401)
 let donneesAutos = null;
 let lignesAutos = [];
-let groupesAutos = [];
 let rafraichirFiltres = () => {};
 // la ligne ou s'annonce un rafraichissement demande depuis une ligne (PCP049-1110-p), comme dans Rapports
 const avisAutos = el("p", "avis");
@@ -78,10 +77,6 @@ function vueAutomatisations([donnees, agD]) {
   // RGI_02022 : le filtre violet « Agents IA » mene a la vue des agents, toujours, meme sans agent (PCP049-1031-c :
   // « toujours montrer Agents IA », pour donner envie)
   barre.append(filtreAgentsIA(((agD && agD.agents) || []).filter((a) => a.etape > 0).length, false));
-  // RGI_02706 : la ligne des pastilles par logiciel, sous les etats
-  const pastilles = pastillesLogiciels(autos, (a) => (a.origine === "Tous les systèmes" ? [] : a.systemes || []), f.logiciel,
-                                       () => rafraichirFiltres());
-
   // groupes par systeme d'origine : les plus actifs d'abord
   const parOrigine = new Map();
   for (const a of autos) {
@@ -94,23 +89,17 @@ function vueAutomatisations([donnees, agD]) {
     const la = parOrigine.get(a), lb = parOrigine.get(b);
     return (lancees(lb) - lancees(la)) || (lb.length - la.length) || a.localeCompare(b, "fr");
   });
+  // DEC_02401 : les systemes de depart en menu, a gauche ; une seule liste, sans titre de groupe ni pastilles par logiciel
+  const SANS = "\u0000sans";   // une origine non renseignee a sa ligne du menu, distincte de « toutes »
+  const origineDe = (a) => a.origine || SANS;
+  const menu = menuGroupes(autos, origines.map((o) => [o || SANS, libelleGroupe(o)]), origineDe, f.origine,
+                           { titre: "Systèmes de départ", tout: "Toutes les automatisations" }, () => rafraichirFiltres());
   lignesAutos = [];
-  groupesAutos = [];
-  const sections = [];
-  for (const o of origines) {
-    const liste = parOrigine.get(o).sort((a, b) => ((statutDe(a) === "construction") - (statutDe(b) === "construction")) || parId(a, b));
-    const sec = el("section", "carte grp-c");
-    const h2 = el("h2", "grp", libelleGroupe(o));
-    const cpt = el("span", "g-cpt", liste.length);
-    h2.append(" ", cpt);
-    sec.append(h2);
-    for (const a of liste) {
-      const b = ligneAuto(a, autos.some((x) => x.arrete_au_choix));
-      lignesAutos.push([b, a]);
-      sec.append(b);
-    }
-    groupesAutos.push([sec, cpt]);
-    sections.push(sec);
+  const sec = el("section", "carte grp-c sous-tete");
+  for (const a of [...autos].sort((x, y) => ((statutDe(x) === "construction") - (statutDe(y) === "construction")) || parId(x, y))) {
+    const b = ligneAuto(a);
+    lignesAutos.push([b, a]);
+    sec.append(b);
   }
   // l'en-tete des colonnes, une fois, au-dessus du premier groupe visible, sur la grille des lignes (DEC_00853, choix 1A)
   const enTete = el("div", "lb la-tete-l");
@@ -119,7 +108,7 @@ function vueAutomatisations([donnees, agD]) {
   // DEC_02062 (choix 1A d'Antoine a PCP049-1205-al) : les colonnes de Rapports, « Systèmes » et « État » a leur titre ; plus
   // de pastille sans titre a gauche
   lt.append(el("span", null, "N°"), el("span"), el("span", null, "Automatisation"),
-            el("span", null, "Systèmes"), el("span", null, "État"),
+            el("span", "la-sys", "Systèmes"), el("span", null, "État"),
             el("span", "la-h", "Sept derniers passages"), el("span", "la-d", "Dernier passage"), el("span", "la-oh", "Documentation"));
   // RGI_02707 (DEC_02217) : Documentation en derniere colonne, comme Telecharger dans Rapports
   enTete.append(lt);
@@ -135,22 +124,17 @@ function vueAutomatisations([donnees, agD]) {
     let total = 0;
     const autres = (a) => (!f.statut || statutDe(a) === f.statut)
       && (!f.q || [a.id, a.court, a.nom, a.flux, a.objectif, ...(a.anciens || [])].join(" ").toLowerCase().includes(f.q));
-    pastilles.poser(autres);
+    menu.poser(autres, Boolean(f.q));
+    let premiere = true;
     for (const [b, a] of lignesAutos) {
-      const ok = autres(a) && pastilles.dans(a);
+      const ok = autres(a) && menu.dans(a);
       b.hidden = !ok;
+      b.classList.toggle("premier", ok && premiere);
+      if (ok) premiere = false;
       total += ok ? 1 : 0;
     }
-    for (const [sec, cpt] of groupesAutos) {
-      const visibles = [...sec.querySelectorAll(".lb:not(.la-tete-l)")].filter((b) => !b.hidden);
-      sec.hidden = visibles.length === 0;
-      cpt.textContent = String(visibles.length);
-      visibles.forEach((b, i) => b.classList.toggle("premier", i === 0));
-    }
     vide.hidden = total > 0;
-    const premier = groupesAutos.find(([sec]) => !sec.hidden);
-    enTeteW.hidden = !premier;
-    for (const [sec] of groupesAutos) sec.classList.toggle("sous-tete", Boolean(premier) && sec === premier[0]);
+    enTeteW.hidden = sec.hidden = total === 0;
   };
   rafraichirFiltres();
   // la tete figee comme dans Rapports, Retours, Emails et Journaux (Antoine, 2026-11-11 : « fixe la partie filtre de
@@ -160,13 +144,13 @@ function vueAutomatisations([donnees, agD]) {
   outils.append(barre, el("span", "rt-sp"), lab);   // la recherche a droite (DEC_00520, option 5C)
   avisAutos.textContent = "";
   const tete = el("div", "tete-fixe");
-  tete.append(el("h1", null, "Automatisations"), outils, pastilles, avisAutos);
-  return [figerTete(tete), enTeteW, ...sections, vide];
+  tete.append(el("h1", null, "Automatisations"), outils, avisAutos);
+  return [figerTete(tete), avecMenu(menu, enTeteW, sec, vide)];
 }
 
 // DEC_02062 : l'etat d'une automatisation, en pastille et en mot, comme la colonne « État » de Rapports
 const etatAuto = (st) => { const c = el("span", "la-et"); c.append(el("span", "tag " + ({ ok: "t-vert", panne: "t-rouge", construction: "t-ferme" })[st], STATUTS[st])); return c; };
-function ligneAuto(a, placeDate) {
+function ligneAuto(a) {
   const st = statutDe(a);
   // La ligne est un bloc : le bouton du nom ouvre la fiche et couvre toute la ligne ; le bouton
   // Documentation est la derniere colonne, apres les carres et le dernier passage (RGI_02707, DEC_02217 ;

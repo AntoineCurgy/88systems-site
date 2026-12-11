@@ -265,14 +265,21 @@ a.gb-o { text-decoration: none; }
 .gb-o.ia::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ia); box-shadow: 0 0 6px var(--ia-lueur-forte); margin-right: var(--s1); }
 .gb-o.ia[aria-pressed="true"] { background-color: var(--ia); color: var(--surface); }
 .gb-o.ia[aria-pressed="true"]::before { background: var(--surface); }
-/* RGI_02706 (DEC_02214) : la ligne des pastilles par logiciel, la forme des sous-onglets de l'ecran des factures (RGI_02584) */
-.outils.ligne.ss { gap: var(--s1); }
-.ss-o { font: inherit; font-size: var(--t-petit); height: var(--h-controle); padding: 0 var(--s2); border: 1px solid var(--bord); border-radius: var(--r-pilule); background-color: var(--surface); color: var(--encre2); cursor: pointer; white-space: nowrap; }
-.ss-o span { margin-left: var(--s0); color: var(--discret); font-variant-numeric: tabular-nums; }
-.ss-o:hover { background-color: var(--survol); }
-.ss-o:focus-visible { outline: 2px solid var(--marque); outline-offset: 2px; }
-.ss-o[aria-pressed="true"] { background-color: var(--rail-on); border-color: var(--trait); color: var(--marque); font-weight: 500; }
-.ss-o[aria-pressed="true"] span { color: var(--marque); }
+/* DEC_02401 (Antoine, 2026-12-11, variante 2A) : le menu des domaines, fixe, a gauche d'une seule liste ; le domaine choisi et
+   l'en-tete de la liste en bleu nuit. La liste garde son en-tete fige ; sous 100rem, Automatisations laisse la colonne Systèmes */
+.mg-w { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: var(--s3); align-items: start; }
+.mg-l { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.mg { position: sticky; top: calc(var(--hb) + var(--tete, 0px) + var(--s0)); margin-top: var(--s0); max-height: calc(100vh - var(--hb) - var(--tete, 0px) - var(--s4)); overflow-y: auto; padding: var(--s1); }
+.mg-o { display: flex; align-items: center; gap: var(--s1); width: 100%; padding: var(--s1) var(--s2); border: 0; border-radius: var(--r-bouton); background-color: transparent; color: var(--encre); font: inherit; font-size: var(--t-corps); text-align: left; cursor: pointer; }
+.mg-t { flex: 1; min-width: 0; }
+.mg-n { min-width: 1.5rem; padding: 0 var(--s0); border-radius: var(--r-pilule); color: var(--marque); font-size: var(--t-petit); line-height: 1.3rem; text-align: center; font-variant-numeric: tabular-nums; }
+.mg-o:hover:not(:disabled) { background-color: var(--survol); }
+.mg-o:focus-visible { outline: 2px solid var(--marque); outline-offset: -2px; }
+.mg-o:disabled { color: var(--discret); cursor: default; opacity: .55; }
+.mg-o[aria-pressed="true"], .mg-o[aria-pressed="true"]:hover { background-color: var(--marque); color: var(--surface); font-weight: 500; }
+.mg-o[aria-pressed="true"] .mg-n { background-color: var(--surface); color: var(--marque); }
+.mg-o:first-child { margin-bottom: calc(2 * var(--s0)); }
+.mg-l .gd { min-width: 0; }
 .outils { display: flex; flex-direction: column; gap: var(--s2); align-items: flex-start; }
 .outils.ligne { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); width: 100%; }
 /* Les champs de recherche, plus petits et plus nets (Antoine, 2026-11-11 : « un peu trop gros […] un design un peu plus
@@ -1059,3 +1066,22 @@ input[type="search"]::-webkit-search-cancel-button:hover { background-color: var
 .tiroir-l.restreint .la-nom strong { font-weight: 400; }
 .tiroir-l.restreint .la-nom strong, .tiroir-l.restreint .la-f, .tiroir-l.restreint .la-id { color: var(--discret); }
 .tiroir-l.restreint .cad { color: var(--rouge); }
+
+/* DEC_02401 : la grille d'Automatisations a cote du menu (apres les regles communes des lignes) */
+.mg-l .la:not(.ag-la) { grid-template-columns: 2.8rem 1.8rem minmax(10rem, 1fr) 7.5rem 9.5rem 12.5rem 9.5rem; column-gap: var(--s3); }
+.mg-l .la:not(.ag-la) > .la-sys { display: none; }
+@media (max-width: 89.99rem) {   /* un portable : menu et ecarts serres, le dernier passage sur deux lignes s'il le faut */
+  .mg-w { grid-template-columns: 13rem minmax(0, 1fr); }
+  .mg-o { padding-left: var(--s1); padding-right: var(--s1); }
+  .mg-l .la:not(.ag-la) { grid-template-columns: 2.6rem 1.8rem minmax(7rem, 1fr) 7rem 9.5rem 8.5rem 9.5rem; column-gap: var(--s1); }
+  .mg-l .la:not(.ag-la):not(.la-tete) .la-d { white-space: normal; }
+  .mg-l .la-tete > span:not(:empty):not(:last-child)::after { right: calc(-1 * var(--s1) / 2); }
+}
+@media (min-width: 75rem) and (max-width: 84.99rem) {   /* DEC_02401 : a cote du menu, le tableau tient sans defiler de cote ; son en-tete reste donc fixe aussi sur un petit portable */
+  .mg-l .gd-c { overflow-x: visible; }
+  .mg-l .gd thead th { position: sticky; top: calc(var(--hb) + var(--tete, 0px) + var(--s0) + 1.5px); z-index: 5; background-color: var(--surface); border-bottom: 0; box-shadow: inset 0 -1.5px 0 var(--bord); }
+}
+@media (min-width: 100rem) {
+  .mg-l .la:not(.ag-la) { grid-template-columns: 2.8rem 1.8rem minmax(10rem, 1fr) 8.5rem 8.5rem 9.5rem 12.5rem 9.5rem; column-gap: var(--s3); }
+  .mg-l .la:not(.ag-la) > .la-sys { display: block; }
+}

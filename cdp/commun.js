@@ -121,7 +121,12 @@ function equilibrerColonnes(table) {
   const titres = th.map((h) => h.textContent.trim());
   const reste = titres.findIndex((t) => REPARTITION.TEXTE[t]);
   const tete = th.map(largeurNaturelle);
+  // DEC_02401 : une ligne que le menu ou un filtre masque mesure zero ; toutes se montrent le temps de la mesure, pour que les
+  // colonnes tiennent leur contenu dans chaque domaine et ne bougent pas de l'un a l'autre
+  const masquees = lignes.filter((r) => r.hidden);
+  for (const r of masquees) r.hidden = false;
   const mesures = th.map((_, i) => lignes.map((r) => largeurNaturelle(r.children[i])));
+  for (const r of masquees) r.hidden = true;
   let largeurs;
   if (table.dataset.repartition === "b") {
     const veut = th.map((_, i) => Math.max(tete[i], centile(mesures[i], 0.90)));
@@ -245,51 +250,43 @@ function pluriel(n, un, plusieurs) { return n + " " + (n > 1 ? plusieurs : un); 
 // "Even <> Sage" -> "Even ↔ Sage" ; "Even > Sage" -> "Even → Sage"
 function flux(f) { return (f || "").replace(/<>/g, "↔").replace(/>/g, "→"); }
 
-// RGI_02706 (choix A d'Antoine a PCP049-1208-q, DEC_02214 : « Une pastille par logiciel, les petits réunis dans « Autres »,
-// sur Automatisations et Rapports ») : sous les filtres d'etat, une ligne de pastilles, la forme des sous-onglets de l'ecran
-// des factures (RGI_02584). Une ligne est sous chaque logiciel qu'elle touche ; un logiciel touche par moins de PASTILLE_MIN
-// lignes rejoint « Autres » ; une ligne « Tous les systèmes » n'est que sous « Tous ». Les pastilles se fixent sur toute la
-// liste (la ligne ne bouge pas) ; leurs comptes suivent les autres filtres, comme ceux des sous-onglets.
-const PASTILLE_MIN = 3;
-function systemesDuFlux(f) {
-  if ((f || "").trim().toLowerCase().startsWith("tous")) return [];
-  return [...new Set((f || "").split(/<>|>/).map((s) => s.trim()).filter(Boolean))];
-}
-function pastillesLogiciels(items, systemesDe, choix, quandChoisi) {
-  const parSys = new Map();
-  for (const it of items) for (const s of systemesDe(it)) parSys.set(s, (parSys.get(s) || 0) + 1);
-  const grands = [...parSys].filter(([, n]) => n >= PASTILLE_MIN)
-    .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], "fr")).map(([s]) => s);
-  const petits = new Set([...parSys.keys()].filter((s) => !grands.includes(s)));
-  const valeurs = [["", "Tous"], ...grands.map((s) => [s, s]), ...(petits.size ? [["\u0000autres", "Autres"]] : [])];
-  const dans = (it, v) => {
-    if (!v) return true;
-    const s = systemesDe(it);
-    return v === "\u0000autres" ? s.some((x) => petits.has(x)) : s.includes(v);
-  };
-  const ligne = el("div", "outils ligne ss");
-  ligne.setAttribute("role", "group");
-  ligne.setAttribute("aria-label", "Logiciel");
-  const boutons = valeurs.map(([v, texte]) => {
-    const b = bouton("ss-o", texte);
-    if (v === "\u0000autres") b.title = [...petits].sort((a, c) => a.localeCompare(c, "fr")).join(", ");
-    const n = el("span");
-    b.append(n);
-    b.addEventListener("click", () => { choix.v = v; quandChoisi(); });
-    ligne.append(b);
-    return [b, v, n];
+// RGI_02838 (DEC_02401, Antoine a PCP049-1211-k, 2026-12-11 : « la fenetre de gauche doit etre fixe », « un seul entete de colonne donc
+// pas de blocs, ca fait une simple liste en fait ») : le menu des domaines, fixe, a gauche d'une seule liste continue.
+// `groupes` : [cle, libelle] dans leur ordre ; `choix.g` : le groupe choisi, "" pour tout, null tant que rien n'est choisi.
+function menuGroupes(items, groupes, groupeDe, choix, libelles, quandChoisi) {
+  const menu = el("nav", "carte mg");
+  menu.setAttribute("aria-label", libelles.titre);
+  if (choix.g === null || (choix.g && !groupes.some(([g]) => g === choix.g))) choix.g = groupes.length ? groupes[0][0] : "";
+  const boutons = [["", libelles.tout], ...groupes].map(([g, texte]) => {
+    const b = bouton("mg-o");
+    const n = el("span", "mg-n");
+    b.append(el("span", "mg-t", texte), n);
+    b.addEventListener("click", () => { choix.g = g; quandChoisi(); });
+    menu.append(b);
+    return [b, g, n];
   });
-  // `autres(it)` : l'element passe-t-il les autres filtres (etat, recherche) ? Les comptes se lisent parmi eux
-  ligne.poser = (autres) => {
+  // `autres(x)` : la ligne passe-t-elle l'etat et la recherche ? Les comptes se lisent parmi celles-la. Une recherche se fait
+  // dans tous les domaines, et un domaine que les filtres vident laisse la place a tout : rien de trouve ne reste cache.
+  menu.poser = (autres, cherche) => {
     const restants = items.filter(autres);
-    for (const [b, v, n] of boutons) {
-      b.setAttribute("aria-pressed", String(v === choix.v));
-      n.textContent = String(restants.filter((it) => dans(it, v)).length);
+    if (choix.g && (cherche || !restants.some((x) => groupeDe(x) === choix.g))) choix.g = "";
+    for (const [b, g, n] of boutons) {
+      const k = g ? restants.filter((x) => groupeDe(x) === g).length : restants.length;
+      b.setAttribute("aria-pressed", String(g === choix.g));
+      b.disabled = Boolean(g) && k === 0;
+      n.textContent = String(k);
     }
   };
-  ligne.dans = (it) => dans(it, choix.v);
-  if (choix.v && !valeurs.some(([v]) => v === choix.v)) choix.v = "";
-  return ligne;
+  menu.dans = (x) => !choix.g || groupeDe(x) === choix.g;
+  return menu;
+}
+
+// le menu et la liste, cote a cote
+function avecMenu(menu, ...liste) {
+  const w = el("div", "mg-w"), droite = el("div", "mg-l");
+  droite.append(...liste);
+  w.append(menu, droite);
+  return w;
 }
 
 // "2026-10-03" -> "03/10"
@@ -1180,7 +1177,7 @@ function ouvrirArrete(cible, nom, chemin, date, avis, relire, depuis) {
 const NATURES_DEMANDE = [["demande", "Une demande"], ["retour", "Un retour"], ["correction", "Une correction"]];
 const TEXTE_DEMANDE_MAX = 4000;   // gardee a 4 000 (choix B d'Antoine a PCP049-1211-i) ; borner() le dit a la limite
 
-// PCP049-1211-i (choix B d'Antoine, 2026-12-11 : « garder 4 000 caractères et seulement dire la limite ») : un message
+// RGI_02839 (PCP049-1211-i, choix B d'Antoine, 2026-12-11 : « garder 4 000 caractères et seulement dire la limite ») : un message
 // d'une demande ne se coupe plus sans le dire ; a la limite, la ligne du message le dit
 function borner(zone, message) {
   zone.maxLength = TEXTE_DEMANDE_MAX;

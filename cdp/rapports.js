@@ -4,7 +4,7 @@
 "use strict";
 
 const ORDRE_DOMAINES = ["Contrôles de cohérence", "Flux entre systèmes", "Lettrages", "Grands livres", "Référentiels"];
-const filtres = { g: "", e: "", q: "", logiciel: { v: "" } };   // gardes d'un rendu a l'autre : la revalidation ne les perd pas
+const filtres = { e: "", q: "", domaine: { g: null } };   // gardes d'un rendu a l'autre : la revalidation ne les perd pas
 
 function ordreDomaines(raps) {
   const vus = [...new Set(raps.map((r) => r.domaine || "Autres"))];
@@ -37,8 +37,6 @@ function vueRapports([donnees, autos]) {
   const sous = restreints ? el("p", "sous-titre") : null;
   if (sous) sous.append(cadenas(14), `${restreints} en accès restreint`);
 
-  // le filtre par systeme est retire (Antoine, 2026-11-11 : « dans l'onglet Rapport tu peux enlever carrément tout ca ») ;
-  // les groupes du tableau restent par domaine
   const domaines = ordreDomaines(raps);
 
   // recherche et etats
@@ -64,9 +62,10 @@ function vueRapports([donnees, autos]) {
   // les groupes de filtres sur une ligne, la recherche a droite (Antoine, 2026-11-04, DEC_00520, option 5C)
   ligne.append(pe, el("span", "rt-sp"), lab);
   const outils = ligne;
-  // RGI_02706 : la ligne des pastilles par logiciel, sous les etats ; les systemes d'un rapport sont ceux de son automatisation
-  const sysRap = (r) => { const a = autosParId.get(String(r.automatisation)); return a ? (a.origine === "Tous les systèmes" ? [] : a.systemes || []) : systemesDuFlux(r.flux); };
-  const pastilles = pastillesLogiciels(raps, sysRap, f.logiciel, () => filtrer());
+  // DEC_02401 : les domaines en menu, a gauche ; la ligne des pastilles par logiciel (RGI_02706) et les bandes sont retirees
+  const domaineDe = (r) => r.domaine || "Autres";
+  const menu = menuGroupes(raps, domaines.map((g) => [g, g]), domaineDe, f.domaine,
+                           { titre: "Domaines", tout: "Tous les rapports" }, () => filtrer());
 
   // le tableau
   const carte = el("div", "carte gd-c");
@@ -94,26 +93,13 @@ function vueRapports([donnees, autos]) {
   colonnesAuContenu(table, 1, true);   // le nom du rapport prend la place qui reste (DEC_00853 ; le résumé est retiré, RGI_02288)
   repartirColonnes(table, "b");   // RGI_02289 : proportionnelle au contenu (DEC_01735)
   const lignes = [];
-  for (const g of domaines) {
-    const liste = raps.filter((r) => (r.domaine || "Autres") === g);
-    const tb = el("tbody");
-    const bande = el("tr", "gd-b");
-    // le titre du groupe a la forme de ceux de l'onglet Automatisations, « Depuis Even 17 » (Antoine, 2026-11-04)
-    const th = el("th", null, g);
-    th.colSpan = tr.children.length;   // la bande couvre toutes les colonnes, ni plus ni moins (RGI_02288 en avait laisse sept pour six)
-    th.scope = "rowgroup";
-    const cpt = el("span", "g-cpt", liste.length);
-    cpt.append(el("span", "sr", liste.length > 1 ? " rapports" : " rapport"));
-    th.append(" ", cpt);
-    bande.append(th);
-    tb.append(bande);
-    for (const r of liste) {
-      const l = ligneRapport(r, avis, autosParId.get(String(r.automatisation)));
-      lignes.push([l, r, g]);
-      tb.append(l);
-    }
-    table.append(tb);
+  const tb = el("tbody");   // une seule liste, sans bande par domaine (DEC_02401)
+  for (const r of raps) {
+    const l = ligneRapport(r, avis, autosParId.get(String(r.automatisation)));
+    lignes.push([l, r]);
+    tb.append(l);
   }
+  table.append(tb);
   carte.append(table);
   const vide = el("p", "vide", "Aucun rapport ne correspond.");
   vide.hidden = true;
@@ -122,21 +108,20 @@ function vueRapports([donnees, autos]) {
     for (const b of pe.children) b.setAttribute("aria-pressed", String(b.dataset.v === f.e));
     let total = 0;
     const autres = (r) => (!f.e || etatAffiche(r) === f.e) && (!f.q || String(r.sujet).toLowerCase().includes(f.q));
-    pastilles.poser(autres);
+    menu.poser(autres, Boolean(f.q));
     for (const [l, r] of lignes) {
-      const ok = autres(r) && pastilles.dans(r);
+      const ok = autres(r) && menu.dans(r);
       l.hidden = !ok;
       total += ok ? 1 : 0;
     }
-    for (const tb of table.tBodies) tb.hidden = !tb.querySelector("tr[data-r]:not([hidden])");
     vide.hidden = total > 0;
     carte.hidden = total === 0;
     avis.textContent = "";
   }
   filtrer();
   const tete = el("div", "tete-fixe");
-  tete.append(...[el("h1", null, "Rapports"), sous, outils, pastilles, avis].filter(Boolean));
-  return [figerTete(tete), carte, vide];
+  tete.append(...[el("h1", null, "Rapports"), sous, outils, avis].filter(Boolean));
+  return [figerTete(tete), avecMenu(menu, carte, vide)];
 }
 
 function ligneRapport(r, avis, auto) {
