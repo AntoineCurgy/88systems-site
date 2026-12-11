@@ -1178,7 +1178,24 @@ function ouvrirArrete(cible, nom, chemin, date, avis, relire, depuis) {
 }
 
 const NATURES_DEMANDE = [["demande", "Une demande"], ["retour", "Un retour"], ["correction", "Une correction"]];
-const TEXTE_DEMANDE_MAX = 4000;
+const TEXTE_DEMANDE_MAX = 4000;   // gardee a 4 000 (choix B d'Antoine a PCP049-1211-i) ; borner() le dit a la limite
+
+// PCP049-1211-i (choix B d'Antoine, 2026-12-11 : « garder 4 000 caractères et seulement dire la limite ») : un message
+// d'une demande ne se coupe plus sans le dire ; a la limite, la ligne du message le dit
+function borner(zone, message) {
+  zone.maxLength = TEXTE_DEMANDE_MAX;
+  zone.addEventListener("input", () => {
+    if (zone.value.length >= TEXTE_DEMANDE_MAX) {
+      message.className = "message erreur";
+      message.textContent = `Votre message atteint ${TEXTE_DEMANDE_MAX.toLocaleString("fr-FR")} caractères, le maximum : ce qui dépasse n'est pas gardé.`;
+      message.dataset.borne = "1";
+    } else if (message.dataset.borne) {
+      delete message.dataset.borne;
+      message.className = "message";
+      message.textContent = "";
+    }
+  });
+}
 let fenetreDemande = null;
 // RGI_02542 (DEC_01985 de PCP051 : « ce qui a été tapé survit à la fermeture ») : ce qu'une fenetre d'ecriture porte reste dans
 // la page, par fenetre, jusqu'a son envoi ; la croix, Echap et un clic a cote n'en perdent rien
@@ -1258,7 +1275,6 @@ function ouvrirDemande(cible, depuis) {
   }
   const zone = el("textarea", "dm-t");
   zone.rows = 6;
-  zone.maxLength = TEXTE_DEMANDE_MAX;
   zone.placeholder = "Décrivez votre demande : ce que vous voyez, ce que vous attendez.";
   zone.setAttribute("aria-label", "Votre message");
   const pied = el("div", "dm-pied");
@@ -1267,6 +1283,7 @@ function ouvrirDemande(cible, depuis) {
   const envoyer = bouton("btn", "Envoyer");
   envoyer.type = "submit";
   pied.append(message, envoyer);
+  borner(zone, message);
   zone.id = "dm-zone";
   const cleB = "demande|" + cible.id + "|" + (cible.rapport || "");
   const garde = BROUILLONS.get(cleB);

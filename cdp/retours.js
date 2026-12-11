@@ -271,7 +271,6 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   }
   const zone = el("textarea", "dm-t");
   zone.rows = 10;
-  zone.maxLength = TEXTE_DEMANDE_MAX;
   zone.setAttribute("aria-label", "Votre demande");
   // les pieces : un bouton qui ouvre le choix des fichiers, la liste de ce qui partira, chaque piece retirable
   const cleB = ticket ? "reponse|" + ticket.id : "ticket";   // RGI_02542 : le texte, les pieces et le choix survivent a la fermeture
@@ -340,6 +339,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   const envoyer = bouton("btn", "Envoyer");
   envoyer.type = "submit";
   pied.append(message, envoyer);
+  borner(zone, message);   // PCP049-1211-i
   zone.id = "dm-zone";
   const labZone = el("label", "dm-lab", ticket ? "Votre réponse" : "Décrivez ici");   // un libelle au-dessus de chaque champ (DEC_00520, option 9B)
   labZone.htmlFor = "dm-zone";
