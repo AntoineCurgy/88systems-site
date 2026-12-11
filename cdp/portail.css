@@ -392,8 +392,10 @@ tbody th { font-weight: 500; }
 /* DEC_02088 (choix 2A d'Antoine a PCP049-1206-l) : les colonnes a la regle de Rapports (DEC_02051) : le numero serre, le nom prend
    le reste, « Dernier passage » tient sur une ligne ; les carres au centre, leur titre aussi */
 .la:not(.ag-la) { grid-template-columns: 2.8rem 1.8rem minmax(10rem, 1fr) 8.5rem 8.5rem 9.5rem 12.5rem 9.5rem; column-gap: var(--s3); }   /* RGI_02707 : Documentation en dernier */
-.la:not(.ag-la) .la-h { display: flex; justify-content: center; }   /* la case garde la largeur de sa colonne, ses carres au centre */
-.la-tete .la-h { text-align: center; }
+/* depot d'Antoine du 2026-12-11 a 9h23 (« cette colonne la, faut qu'elle soit alignée sur la gauche, et non centrée ») : les carres
+   et leur titre a gauche, comme la date ; DEC_02376 remplace le centre de DEC_02088 */
+.la:not(.ag-la) .la-h { display: flex; justify-content: flex-start; }   /* la case garde la largeur de sa colonne */
+.la-tete .la-h { text-align: left; }
 .la-sys { color: var(--marque); }   /* RGI_02289 : Documentation a une largeur fixe, l'en-tete suit donc ses lignes ; le nom prend le reste ; les huit carres tiennent */
 .la:not(.ag-la) .la-d { justify-self: start; }   /* DEC_02051 : une date est un texte, a gauche, son titre aussi */
 /* la colonne d'action, de la meme largeur dans Rapports et Automatisations : la fleche, le cadenas, ou rien (DEC_00835, 1A) */
