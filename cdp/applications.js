@@ -78,7 +78,14 @@ function vueApplications([autos]) {
   if (nomDeChemin() !== "applications") adressePropre("applications", reste);
   const h1 = el("h1", null, "Applications");
   // DEC_02378 (choix B d'Antoine a PCP049-1211-e) : l'onglet existe pour chaque client, vide s'il le faut
-  if (!applis.length) return [h1, el("p", "vide", "Aucune application pour l'instant.")];
+  // la page vide prend la carte de Cartographie, sans bouton (Antoine, 2026-12-11, a PCP049-1211-h : « dans l'onglet
+  // application, je veux une carte un peu comme ca, meme si ya aucun bouton cliquable vu que pas d'application »)
+  if (!applis.length) {
+    const carte = el("div", "carte ca");
+    carte.append(el("p", "ca-t", "Aucune application pour l'instant"),
+      el("p", "discret", "Vos applications seront ici dès qu'elles sont mises en service."));
+    return [h1, carte];   // RGI_02023 : la page n'a pas de phrase d'introduction, la carte seule
+  }
   const ul = el("ul", "ap-liste");
   // DEC_02069 (choix 1B d'Antoine a PCP049-1205-ar : « ok pour 1B. Exceptionnellement, enleve lentete de colonne ouvrir ») :
   // une liste a l'en-tete bleu, comme Rapports ; la colonne du bouton sans titre
