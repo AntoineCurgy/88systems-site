@@ -1,11 +1,8 @@
-// La page des parametres : recevoir les rapports par courriel, et quels jours.
-// Une revalidation ne redessine jamais une page ou l'utilisateur a deja coche quelque
-// chose : sa saisie passe avant des donnees fraiches qu'il n'a pas demandees.
 "use strict";
 
 const JOURS = { lun: ["Lun.", "Lundi"], mar: ["Mar.", "Mardi"], mer: ["Mer.", "Mercredi"], jeu: ["Jeu.", "Jeudi"],
                 ven: ["Ven.", "Vendredi"], sam: ["Sam.", "Samedi"], dim: ["Dim.", "Dimanche"] };
-let suivies = [];   // [ligne de l'API, interrupteur, cases par jour, etat d'origine]
+let suivies = [];
 
 function etatLigne(s) {
   return JSON.stringify([s.inter.checked, Object.entries(s.casesJ).filter(([, c]) => c.checked).map(([j]) => j)]);
@@ -58,9 +55,6 @@ function vueParametres([donnees]) {
     sw.append(inter, rail, el("span", "sr", "Recevoir par email : " + l.nom));
     tdSw.append(sw);
     ligne.append(tdSw);
-    // Decisions d'Antoine du 2026-10-04 : un jour absent de `jours_possibles` est grise et
-    // ne se coche jamais ; couper l'interrupteur decoche les jours, le rallumer recoche
-    // tous les jours possibles (sans ce defaut, l'utilisateur ne recevrait rien sans le savoir).
     const possibles = Array.isArray(l.jours_possibles) ? l.jours_possibles : jours;
     const casesJ = {};
     for (const j of jours) {
@@ -94,9 +88,6 @@ function vueParametres([donnees]) {
   const b = bouton("btn", "Enregistrer");
   const m = el("span", "enr-m");
   m.setAttribute("aria-live", "polite");
-  // Instantane (Antoine, 2026-10-06) : « Enregistré » s'affiche au clic, les choix restent
-  // tels quels, et l'ecriture part en fond en UN appel. Si elle echoue, la page le dit et
-  // les lignes non ecrites redeviennent « a enregistrer » : rien ne se perd en silence.
   b.addEventListener("click", async () => {
     const modifiees = suivies.filter((s) => etatLigne(s) !== s.origine);
     if (!modifiees.length) { m.className = "enr-m"; m.textContent = "Aucune modification à enregistrer."; return; }
@@ -113,10 +104,10 @@ function vueParametres([donnees]) {
     const echecs = [];
     for (const s of modifiees) {
       if (!refusees.has(s.l.id)) continue;
-      s.origine = avant.get(s);   // de nouveau « a enregistrer »
+      s.origine = avant.get(s);
       echecs.push(s.l.nom);
     }
-    oublier(cleDe(SOURCES.parametres));   // la prochaine visite relit la feuille, qui fait foi
+    oublier(cleDe(SOURCES.parametres));
     m.className = "enr-m erreur";
     m.textContent = `Non enregistré pour : ${echecs.join(", ")}. Vos choix sont conservés : cliquez de nouveau sur Enregistrer dans un instant.`;
   });
@@ -125,7 +116,6 @@ function vueParametres([donnees]) {
     el("p", "sous-titre", "Définissez ici les jours où vous souhaitez recevoir les rapports par email."), carte, enr];
 }
 
-// Le cache suit ce qui vient d'etre enregistre : revenir sur la page montre ses choix.
 function garderDansLeCache(lignes) {
   const cle = cleDe(SOURCES.parametres);
   const d = relire(cle);
@@ -138,6 +128,6 @@ function garderDansLeCache(lignes) {
 }
 
 demarrer(() => suivre([SOURCES.parametres], (d, premier) => {
-  if (!premier && modifiee()) return;   // une saisie en cours n'est jamais ecrasee
+  if (!premier && modifiee()) return;
   poser(vueParametres(d), premier);
 }));

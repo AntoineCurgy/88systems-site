@@ -1,32 +1,19 @@
-// Le portail des rapports : ce que toutes les pages partagent, sur le modele du `config.js`
-// de l'app web KCP. Chargee en premier par chaque page ; chaque page a ensuite son script.
-// La page ne decide de rien : l'API refuse, la page affiche. L'adresse de l'API est
-// publique ; aucun secret ne vit ici. La session est un cookie HttpOnly pose par l'API.
-// Ecriture dans la page : textContent et createElement ; innerHTML seulement pour les
-// icones, balisage constant ecrit ici.
 "use strict";
 
-// En local, page et API sur `localhost` : meme site, donc le cookie strict passe. Ailleurs, l'adresse
-// de l'API vient de la fiche du client (`clients/<client>.json`, « api ») : la page ne la deduit plus de
-// son adresse, pour pouvoir etre servie en chemin sous 88systems.io (/cdp, /te, /demo ; DEC_00166).
 const HOTE = location.hostname;
 const API = (HOTE === "localhost" || HOTE === "127.0.0.1" || HOTE === "")
   ? "http://localhost:8790"
   : "https://api-portail-cdp.88systems.io";
 const DELAI = 15000;
 const CONTACT = "acurgy-ext@compagniedephalsbourg.com";
-// Trois etats (Antoine, 2026-10-05) ; « a_valider » est ramene a « ok » a la lecture.
-// Le mot avec sa majuscule, en police du texte apres un point de couleur (Antoine, 2026-11-04, DEC_00520, option 8C).
 const ETATS = { ok: ["Fonctionnel", "t-vert"], interrompu: ["Interrompu", "t-rouge"], construction: ["En construction", "t-ferme"],
                 illisible: ["Illisible", "t-rouge"] };
 const STATUTS = { ok: "Fonctionnelle", panne: "Interrompue", construction: "En construction" };
-// Une automatisation « Figée » ne tourne plus : ce texte remplace sa date (Antoine, 2026-10-22).
 const FIGE = "Historique figé";
-const TEST = "base de test";   // « En service sur base de test » (Antoine, 2026-11-12, choix A a PCP001-1112-j)
-const RODAGE = "en rodage";   // « En rodage » : servie, sans destinataire (DEC_00937 de PCP059, RGI_01733)
+const TEST = "base de test";
+const RODAGE = "en rodage";
 const PANNE_SERVICE = "Le service ne répond pas pour l'instant. Réessayez dans quelques minutes.";
 
-// le jeu unique d'icones, lu a la publication dans portail/charte/icones/ (DEC_00842) ; la source fait foi
 const ICONES = {
   "a-traiter": "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/>",
   "accueil": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>",
@@ -63,22 +50,11 @@ const ICONES = {
 
 const $ = (id) => document.getElementById(id);
 
-// ------------------------------------------------------------------ outils DOM
-
-// Les colonnes au contenu (DEC_00853, choix 2A) : la colonne `reste` (comptee de 1) prend la place qui reste ; un texte
-// long s'y tronque (`tronquer`). Les largeurs du colgroup cedent ; la regle vit dans portail.css (.gd.cc).
 function colonnesAuContenu(table, reste, tronquer) {
   table.classList.add("cc", "cc-r" + reste);
   if (tronquer) table.classList.add("cc-tronque");
 }
 
-// RGI_02289 : la largeur des colonnes repartie page par page (DEC_01735 ; lettre d'Antoine a PCP049-1129-n, le 2026-11-29 :
-// Tickets en « une largeur fixe par nature de colonne », Emails et Rapports en « proportionnelle au contenu »). La table est
-// d'abord posee au contenu (colonnesAuContenu), pour lire la largeur naturelle de chaque cellule, puis ses colonnes sont fixees :
-// "b", chaque colonne une part proportionnelle a son contenu (90e centile des lignes, son titre pour plancher), jamais moins ;
-// "c", une largeur fixe par nature (FIXE), sinon le contenu de 95 lignes sur 100, plafonne a 240 px.
-// Le texte principal (TEXTE) prend la place qui reste ; une cellule trop longue se coupe par « … », son texte au survol.
-// Parti de +TEMP-CLAUDE/2026-11-29-colonnes-equilibrees/v1/options.py, les options que la lettre a retenues.
 const REPARTITION = {
   FIXE: { "Ticket": 88, "Date": 96, "Heure": 80, "État": 120, "Résultat": 104, "Type": 144, "Automatisation": 192, "De": 176,
     "À qui": 160, "Objet": 224, "Systèmes": 128, "Documentation": 152, "Télécharger": 152 },
@@ -112,7 +88,6 @@ function equilibrerColonnes(table) {
   const cols = [...table.querySelectorAll("colgroup col")];
   const toutes = [...table.querySelectorAll("tbody tr")].filter((r) => r.children.length === th.length && !r.classList.contains("gd-b"));
   if (!toutes.length || cols.length !== th.length) return;
-  // a chaque nouvelle liste (filtre, rafraichissement), la table repasse au contenu pour etre remesuree
   table.classList.remove("eq");
   table.style.tableLayout = "";
   for (const c of (table.dataset.ccClasses || "").split(" ").filter(Boolean)) table.classList.add(c);
@@ -121,8 +96,6 @@ function equilibrerColonnes(table) {
   const titres = th.map((h) => h.textContent.trim());
   const reste = titres.findIndex((t) => REPARTITION.TEXTE[t]);
   const tete = th.map(largeurNaturelle);
-  // DEC_02401 : une ligne que le menu ou un filtre masque mesure zero ; toutes se montrent le temps de la mesure, pour que les
-  // colonnes tiennent leur contenu dans chaque domaine et ne bougent pas de l'un a l'autre
   const masquees = lignes.filter((r) => r.hidden);
   for (const r of masquees) r.hidden = false;
   const mesures = th.map((_, i) => lignes.map((r) => largeurNaturelle(r.children[i])));
@@ -131,7 +104,6 @@ function equilibrerColonnes(table) {
   if (table.dataset.repartition === "b") {
     const veut = th.map((_, i) => Math.max(tete[i], centile(mesures[i], 0.90)));
     const somme = veut.reduce((a, b) => a + b, 0);
-    // jamais sous son contenu : quand la liste est plus large que l'ecran, le texte principal cede seul (RGI_02290, mesure)
     const total = table.getBoundingClientRect().width;
     largeurs = veut.map((v, i) => (i === reste ? "" : Math.max(v, Math.round(total * v / somme)) + "px"));
   } else {
@@ -146,7 +118,6 @@ function equilibrerColonnes(table) {
   table.dataset.eqLignes = String(toutes.length) + ":" + (toutes[0].textContent || "").slice(0, 40) + ":" + innerWidth;
 }
 
-// une table se mesure une fois visible et remplie, puis de nouveau quand sa liste change
 let colonnesSurveillees = false;
 function surveillerColonnes() {
   const passer = () => {
@@ -164,7 +135,7 @@ function surveillerColonnes() {
   let prevu = false;
   const plusTard = () => { if (!prevu) { prevu = true; requestAnimationFrame(() => { prevu = false; passer(); }); } };
   new MutationObserver(plusTard).observe(document.body, { childList: true, subtree: true });
-  addEventListener("resize", plusTard);   // la largeur de la fenetre change : les parts se recalculent
+  addEventListener("resize", plusTard);
 }
 
 function el(tag, classe, texte) {
@@ -180,12 +151,10 @@ function ico(nom, taille) {
     stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) {
     s.setAttribute(k, String(v));
   }
-  s.innerHTML = ICONES[nom];   // balisage constant, jamais une donnee
+  s.innerHTML = ICONES[nom];
   return s;
 }
 
-// la colonne d'action a gauche du nom, de la meme largeur dans Rapports et Automatisations : la fleche de
-// rafraichissement, ou le cadenas d'une ligne restreinte, ou rien (Antoine, 2026-11-11, DEC_00835, choix 1A)
 function colonneAction(contenu) {
   const s = el("span", "rf-col");
   if (contenu) s.append(contenu);
@@ -204,18 +173,10 @@ function pastille(statut) {
   return p;
 }
 
-// L'etat montre d'un rapport : « en construction » si son automatisation l'est (le Statut pose
-// par Antoine fait autorite, 2026-10-08), sinon l'etat mesure de son dernier passage.
 function etatAffiche(r) { return r.construction ? "construction" : r.etat; }
 
-// Une ligne de rapport ne se montre que si elle porte un bouton « Télécharger », grisé ou non
-// (Antoine, 2026-10-30 : « si ya pas de bouton télécharger, ya pas de ligne ») : une interface et
-// un rapport d'une automatisation en construction n'en ont pas, ils sortent de l'onglet et des comptes.
-// Un rapport en accès restreint garde sa ligne (son bouton « Accès restreint »).
 function rapportMontre(r) { return !r.acces || !(r.livrable === "interface" || r.construction); }
 
-// "2026-10-07T07:02:51+00:00" -> "09:02" (heure de Paris)
-// Le mot d'un dernier passage : « échec », « écarts », « alerte », sinon « abouti » (« ok », « à voir »).
 function motPassage(resultat) {
   return resultat === "échec" || resultat === "écarts" || resultat === "alerte" || resultat === TEST ? resultat : "abouti";
 }
@@ -227,7 +188,7 @@ function heureDe(iso) {
 
 function tag(etat) {
   const e = ETATS[etat];
-  if (!e) return etat ? el("span", "tag t-ferme", etat) : null;   // un etat inconnu se montre tel quel
+  if (!e) return etat ? el("span", "tag t-ferme", etat) : null;
   return el("span", "tag " + e[1], e[0]);
 }
 
@@ -237,8 +198,6 @@ function bouton(classe, texte) {
   return b;
 }
 
-// la croix d'une fenetre (18 px) ou d'une puce (12 px) : l'icone « fermer » de la charte, dans son rond
-// (choix A d'Antoine a PCP049-1205-s, DEC_02046)
 function boutonCroix(classe, taille) {
   const b = bouton(classe);
   b.append(ico("fermer", taille));
@@ -247,12 +206,8 @@ function boutonCroix(classe, taille) {
 
 function pluriel(n, un, plusieurs) { return n + " " + (n > 1 ? plusieurs : un); }
 
-// "Even <> Sage" -> "Even ↔ Sage" ; "Even > Sage" -> "Even → Sage"
 function flux(f) { return (f || "").replace(/<>/g, "↔").replace(/>/g, "→"); }
 
-// RGI_02838 (DEC_02401, Antoine a PCP049-1211-k, 2026-12-11 : « la fenetre de gauche doit etre fixe », « un seul entete de colonne donc
-// pas de blocs, ca fait une simple liste en fait ») : le menu des domaines, fixe, a gauche d'une seule liste continue.
-// `groupes` : [cle, libelle] dans leur ordre ; `choix.g` : le groupe choisi, "" pour tout, null tant que rien n'est choisi.
 function menuGroupes(items, groupes, groupeDe, choix, libelles, quandChoisi) {
   const menu = el("nav", "carte mg");
   menu.setAttribute("aria-label", libelles.titre);
@@ -265,8 +220,6 @@ function menuGroupes(items, groupes, groupeDe, choix, libelles, quandChoisi) {
     menu.append(b);
     return [b, g, n];
   });
-  // `autres(x)` : la ligne passe-t-elle l'etat et la recherche ? Les comptes se lisent parmi celles-la. Une recherche se fait
-  // dans tous les domaines, et un domaine que les filtres vident laisse la place a tout : rien de trouve ne reste cache.
   menu.poser = (autres, cherche) => {
     const restants = items.filter(autres);
     if (choix.g && (cherche || !restants.some((x) => groupeDe(x) === choix.g))) choix.g = "";
@@ -281,7 +234,6 @@ function menuGroupes(items, groupes, groupeDe, choix, libelles, quandChoisi) {
   return menu;
 }
 
-// le menu et la liste, cote a cote
 function avecMenu(menu, ...liste) {
   const w = el("div", "mg-w"), droite = el("div", "mg-l");
   droite.append(...liste);
@@ -289,7 +241,6 @@ function avecMenu(menu, ...liste) {
   return w;
 }
 
-// "2026-10-03" -> "03/10"
 function jourCourt(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
   return m ? m[3] + "/" + m[2] : (iso || "");
@@ -308,25 +259,21 @@ function parties(iso) {
   return p;
 }
 
-// "2026-10-03T19:42:00+00:00" -> "03/10/2026 à 21 h 42" (heure de Paris)
 function majLisible(iso) {
   const p = parties(iso);
-  return p ? `${p.day}/${p.month} à ${p.hour}:${p.minute}` : (iso || "");   // la forme des listes, « 10/11 à 09:00 » (DEC_00835, DEC_00853)
+  return p ? `${p.day}/${p.month} à ${p.hour}:${p.minute}` : (iso || "");
 }
 
-// la date du jour de `maj`, a Paris, en AAAA-MM-JJ
 function jourDe(iso) {
   const p = parties(iso);
   return p ? `${p.year}-${p.month}-${p.day}` : "";
 }
 
-// ------------------------------------------------------------------ appels a l'API
-
 class SessionPerdue extends Error {}
 
 async function appeler(methode, chemin, corps, format = "json", delai = DELAI) {
   const controle = new AbortController();
-  const minuteur = setTimeout(() => controle.abort(), delai);   // un envoi de pieces jointes attend plus longtemps
+  const minuteur = setTimeout(() => controle.abort(), delai);
   try {
     const r = await fetch(API + chemin, {
       method: methode, credentials: "include", signal: controle.signal,
@@ -343,8 +290,6 @@ async function appeler(methode, chemin, corps, format = "json", delai = DELAI) {
   }
 }
 
-// Une lecture : 401 = session perdue, tout autre echec est dit, une reponse de forme
-// inattendue est un echec (jamais une page vide).
 async function lire(source) {
   const { statut, donnees } = await appeler("GET", source.chemin);
   if (statut === 401) throw new SessionPerdue();
@@ -357,17 +302,14 @@ async function lire(source) {
 const SOURCES = {
   moi: { chemin: "/api/moi", verifier: (d) => typeof d.adresse === "string" && d.adresse !== "" },
   autos: { chemin: "/api/automatisations", verifier: (d) => Array.isArray(d.automatisations) },
-  // Un « a_valider » residuel (courriels d'avant le 2026-10-05) se lit « ok » : affiche, filtre et compte pareil.
   rapports: { chemin: "/api/rapports", verifier: (d) => Array.isArray(d.rapports),
               normaliser: (d) => { for (const r of d.rapports) if (r && r.etat === "a_valider") r.etat = "ok"; return d; } },
   parametres: { chemin: "/api/parametres", verifier: (d) => Array.isArray(d.lignes) },
   cartographie: { chemin: "/api/cartographie", verifier: (d) => typeof d.publiee === "boolean" },
-  // les agents d'IA publies pour le client (DEC_00892) ; « source: absente » tant que rien n'est publie
   agents: { chemin: "/api/agents", verifier: (d) => Array.isArray(d.agents) && typeof d.source === "string" },
 };
 
-// ---------------------------------------------------------------- les agents d'IA (DEC_00892, maquettes 1A et 2A)
-const ETAPES_AG = ["Imaginé", "Essai", "Recette", "En service", "Arrêté"];   // 4 : arrete (PCP001-1112-y)
+const ETAPES_AG = ["Imaginé", "Essai", "Recette", "En service", "Arrêté"];
 function etapeAg(a) { return ETAPES_AG[a.etape] || ETAPES_AG[0]; }
 function bancAg(a) { return `${a.banc.reussis} sur ${a.banc.cas}`; }
 function pctBanc(a) { return a.banc.cas ? Math.round(a.banc.reussis / a.banc.cas * 100) : 0; }
@@ -382,13 +324,7 @@ function jaugeBanc(a) {
   return j;
 }
 
-// ------------------------------------------------------------------ le cache (comme l'app KCP)
-// Afficher tout de suite ce qu'on a deja, puis revalider en reseau, et redessiner
-// seulement si la reponse a change. Une cle par adresse connectee ; tout est efface a la
-// deconnexion et a la perte de session. Le resume et le classeur ne sont jamais gardes.
-// Le stockage peut manquer (navigation privee, site bloque) : tout marche sans lui.
-
-const PREFIXE = "portail:cdp:";   // un cache par client : servis en chemins, les portails partagent une origine (DEC_00166)
+const PREFIXE = "portail:cdp:";
 
 function relire(cle) {
   try { return JSON.parse(localStorage.getItem(PREFIXE + cle) || "null"); } catch (_) { return null; }
@@ -410,11 +346,8 @@ function viderCache() {
 
 let moi = null;
 
-// la cle du cache d'une source : son chemin, ou sa propre cle quand une page ne garde qu'une partie de la reponse
 function cleDe(source) { return (moi ? moi.adresse : "?") + ":" + (source.cle || source.chemin); }
 
-// `rendre(donnees, premier)` recoit une valeur par source, dans l'ordre. Elle est appelee
-// une fois avec le cache s'il est complet, puis une fois avec le frais s'il differe.
 async function suivre(sources, rendre) {
   const caches = sources.map((s) => relire(cleDe(s)));
   const complet = caches.every((c) => c !== null);
@@ -425,7 +358,7 @@ async function suivre(sources, rendre) {
   } catch (err) {
     if (err instanceof SessionPerdue) return sessionPerdue();
     if (!complet) throw err;
-    horsLigne();   // le cache reste affiche, et la page le dit
+    horsLigne();
     return;
   }
   sources.forEach((s, i) => stocker(cleDe(s), frais[i]));
@@ -437,12 +370,8 @@ function horsLigne() {
   if (m && !m.textContent.includes("hors ligne")) m.textContent += " · hors ligne";
 }
 
-// ------------------------------------------------------------------ session et chrome
-
 const PAGES = ["index.html", "rapports.html", "contrats.html", "applications.html", "automatisations.html", "agents.html", "cartographie.html", "parametres.html", "retours.html", "envois.html", "journaux.html", "aide.html"];
 
-// RGI_02060 : l'adresse affichee est celle de la page sans « .html » (« index.html » : le dossier du client) ; GitHub Pages
-// sert `<page>.html` a `<page>`, un lien ou un favori en .html reste bon et se recrit au chargement
 function nomDeChemin() {
   return decodeURIComponent(location.pathname.split("/").pop() || "");
 }
@@ -460,18 +389,14 @@ function pageCourante() {
   let p = nomDeChemin() || "index.html";
   if (!p.endsWith(".html")) p += ".html";
   if (PAGES.includes(p)) return p;
-  // l'adresse courte d'un ecran (88systems.io/cdp/factures) sert la page des applications
   return document.querySelector('script[src^="applications.js"]') ? "applications.html" : "index.html";
 }
 
-// Retour a la connexion ; `retour` ne peut nommer qu'une page du portail. Depuis l'adresse courte d'un ecran, le retour
-// le rouvre (`applications.html?ecran=<court>`).
 function versConnexion(motif) {
   const p = pageCourante(), n = nomDeChemin().replace(/\.html$/, "");
   const ecran = p === "applications.html" && n && n !== "applications" && !location.search ? "?" + new URLSearchParams({ ecran: n }) : "";
-  // RGI_02080 : depuis une page reservee du menu, la connexion ramene a elle (la meme forme que la page reservee seule)
   const reservee = document.querySelector('script[src^="reservee.js"]');
-  const a = /^#[A-Za-z0-9_-]{1,40}$/.test(location.hash) ? "&ancre=" + location.hash.slice(1) : "";   // RGI_02116
+  const a = /^#[A-Za-z0-9_-]{1,40}$/.test(location.hash) ? "&ancre=" + location.hash.slice(1) : "";
   const q = new URLSearchParams({ retour: reservee ? "page?nom=" + n + a : p + (location.search || ecran) });
   if (motif) q.set("motif", motif);
   location.replace("connexion.html?" + q.toString());
@@ -495,21 +420,10 @@ function poserMoi() {
   avatar.setAttribute("aria-label", "Connecté : " + (moi.nom || adresse));
   if (!$("maj").textContent) majBandeau(moi.maj);
   poserComme();
-  // l'onglet « Tickets » (ex « Retours », RGI_02021) n'existe que si le service lit la liste des retours (DEC_00506) ; il remplace alors les bulles ;
-  // les onglets « Emails » et « Journal » n'existent que pour l'administrateur du portail (RGI_02020). Ils se montrent par
-  // une classe de <html>, posee des le <head> depuis le cache (le script en ligne de chaque page) : le rail ne
-  // clignote plus a chaque page, le temps que ce script tourne (audit du 2026-11-11, « ca flash un peu bizarrement »).
   ongletsDuRail(moi);
   document.body.classList.toggle("avec-retours", Boolean(moi.onglet_retours));
-  // La vue des agents (le filtre « Agents IA » de l'onglet Automatisations depuis RGI_02022) reste toujours atteignable,
-  // vide ou non (Antoine, 2026-10-31, PCP049-1031-c : « toujours
-  // montrer Agents IA, Automatisations, Rapports et Cartographie », pour donner envie) ; il disparaissait quand
-  // la feuille masquait chaque agent (2026-10-16).
 }
 
-// RGI_01916 (DEC_01214, Antoine a PCP049-1118-ag, choix A) : « Voir comme », pour l'administrateur seul. Son pastille ouvre
-// la liste des utilisateurs du client ; regarde, le portail montre ce que cet utilisateur voit, en lecture seule, sous un
-// bandeau qui le dit et ramene a soi. L'API decide de tout : la page ne fait que poser ou retirer le regard.
 function poserComme() {
   const av = $("avatar");
   if (moi.voir_comme && av && !av.dataset.comme) {
@@ -521,8 +435,6 @@ function poserComme() {
     av.setAttribute("aria-label", "Voir le portail comme un utilisateur");
     av.addEventListener("click", ouvrirComme);
     av.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrirComme(); } });
-    // Antoine, le 2026-11-19 (« je ne vois pas le "prendre le role de" en haut a droite ») : un bouton qui se lit, a
-    // cote de la pastille, ouvre la meme liste
     const o = bouton("comme-o", "Voir comme…");
     o.addEventListener("click", ouvrirComme);
     av.before(o);
@@ -562,7 +474,7 @@ function ouvrirComme() {
   x.setAttribute("aria-label", "Fermer");
   const titre = el("h2", null, "Voir le portail comme…");
   titre.id = "comme-titre";
-  const lab = el("label", "cherche comme-q");   // le champ de recherche des listes du portail
+  const lab = el("label", "cherche comme-q");
   lab.append(el("span", "sr", "Chercher un utilisateur"));
   const cherche = el("input");
   cherche.type = "search";
@@ -616,14 +528,11 @@ function ongletsDuRail(m) {
   const c = document.documentElement.classList;
   c.toggle("sans-retours", !m.onglet_retours);
   c.toggle("sans-envois", !m.onglet_envois);
-  c.toggle("sans-journaux", !m.onglet_journaux);   // RGI_02020 : le Journal, pour l'administrateur seul
-  c.toggle("sans-contrats", !m.onglet_contrats);   // DEC_02132 : les Contrats, pour les groupes que nomme la fiche du client
+  c.toggle("sans-journaux", !m.onglet_journaux);
+  c.toggle("sans-contrats", !m.onglet_contrats);
   pagesDuRail(m.pages || []);
 }
 
-// RGI_02080 (choix A d'Antoine a PCP049-1125-a : « Un onglet « Direction » dans le menu du portail de CDP, montré à toi
-// seul : la page réservée existante, et le menu qui ajoute les pages qu'une personne peut lire ») : une ligne du menu par
-// page reservee que l'API dit lisible par cette personne, avant « Paramètres » ; rien pour les autres.
 function pagesDuRail(pages) {
   const nav = document.querySelector(".rail nav");
   if (!nav) return;
@@ -641,7 +550,6 @@ function pagesDuRail(pages) {
   }
 }
 
-// Un onglet vide le dit, et dit ce qu'il pourrait porter (PCP049-1031-c, 2026-10-31).
 function vueVide(titre, texte) {
   const c = el("div", "carte ca");
   c.append(el("p", "ca-t", titre), el("p", "discret", texte));
@@ -653,9 +561,6 @@ function vueVide(titre, texte) {
   return c;
 }
 
-// L'adresse connectee, du cache si on l'a (la page s'affiche tout de suite), revalidee en
-// reseau dans tous les cas. Un autre compte que celui du cache vide tout et recharge.
-// Rend false quand la page part vers la connexion : elle ne doit plus rien charger.
 async function session() {
   const garde = relire("moi");
   const enReseau = lire(SOURCES.moi).then((d) => {
@@ -687,20 +592,13 @@ if ($("deconnexion")) {
   });
 }
 
-// Le contenu de la page. Au premier rendu : titre de l'onglet et focus sur le titre ;
-// aux suivants (donnees revalidees), on remplace sans voler le focus ni le defilement.
-// La tete figee d'une page (titre, filtres, recherche) : sa hauteur part dans --tete, que l'en-tete du
-// tableau lit pour se figer juste dessous (Antoine, 2026-11-04 : « Tout figer jusqu'a : Rapport Systemes ... Date »).
 let observeTete = null;
 function figerTete(tete) {
   if (observeTete) observeTete.disconnect();
-  const poserHauteur = () => document.documentElement.style.setProperty("--tete", tete.getBoundingClientRect().height + "px");   // au pixel pres, pas arrondie (RGI_02038)
+  const poserHauteur = () => document.documentElement.style.setProperty("--tete", tete.getBoundingClientRect().height + "px");
   if (typeof ResizeObserver === "function") { observeTete = new ResizeObserver(poserHauteur); observeTete.observe(tete); }
   requestAnimationFrame(poserHauteur);
   demanderCoupes();
-  // STANDARD-PAGE-HTML.md §3.4 (DEC_02068, choix A d'Antoine a PCP051-1206-a) : la barre des filtres porte data-filtres et
-  // le haut visible de la liste data-liste (la premiere case de l'en-tete des colonnes, ou la tete d'une liste en grille),
-  // pour que le controle des pages mesure les 14 px ; posees une fois la liste dans la page
   const barres = tete.querySelectorAll(".outils");
   if (barres.length) barres[barres.length - 1].dataset.filtres = "";
   requestAnimationFrame(() => {
@@ -712,10 +610,7 @@ function figerTete(tete) {
   return tete;
 }
 
-// RGI_02044 : la carte d'un tableau se peint a partir du bas de la tete figee (--coupe), pour garder ses coins arrondis
-// et son ombre quand elle defile dessous ; --coupe-bordure, sa bordure telle que le navigateur l'arrondit (1,5 px
-// devient 1 px dans Chrome). Les mesures d'abord, les ecritures ensuite : une seule mise en page par image.
-var coupeEnAttente = false;   // var : figerTete peut l appeler avant cette ligne
+var coupeEnAttente = false;
 function poserCoupes() {
   coupeEnAttente = false;
   const cartes = [...document.querySelectorAll(".carte.gd-c, .carte.grp-c")];
@@ -731,7 +626,7 @@ function poserCoupes() {
 function demanderCoupes() { if (!coupeEnAttente) { coupeEnAttente = true; requestAnimationFrame(poserCoupes); } }
 addEventListener("scroll", demanderCoupes, { passive: true });
 addEventListener("resize", demanderCoupes);
-var observeContenu = null;   // un filtre change la hauteur des cartes sans defilement : la coupe se reprend
+var observeContenu = null;
 function suivreCoupes(zone) {
   if (!observeContenu && typeof ResizeObserver === "function") { observeContenu = new ResizeObserver(demanderCoupes); observeContenu.observe(zone); }
   demanderCoupes();
@@ -753,7 +648,6 @@ function montrerErreur(err) {
   $("contenu").replaceChildren(el("h1", null, document.title.split(" · ")[0]), p);
 }
 
-// Le demarrage de chaque page protegee : la session, puis `charger()`, qui affiche.
 async function demarrer(charger) {
   try {
     if (!(await session())) return;
@@ -764,21 +658,15 @@ async function demarrer(charger) {
   }
 }
 
-// ------------------------------------------------------------------ la fenetre de detail
-// Au centre de l'ecran, sur un voile, a la place du panneau de droite (Antoine, 2026-11-04, DEC_00520,
-// option 4A : tete claire, 760 px, pied de boutons). Le titre de la page (#panneau-titre) monte dans la
-// tete, une rangee d'actions (.r-act) descend dans le pied, a cote de « Fermer ». Elle se ferme comme le
-// panneau : la croix, « Fermer », un clic dehors (sur le voile), Echap ; la page derriere ne defile plus.
-
 let panneauMode = null;
 let declencheur = null;
-let auFermer = null;   // une page peut reagir a la fermeture (la fiche retire ?id de l'adresse)
+let auFermer = null;
 
 function ouvrirPanneau(mode, enfants, depuis) {
   const p = $("panneau");
   panneauMode = mode;
   declencheur = depuis || document.activeElement;
-  p.classList.toggle("fen-mail", mode === "envoi");   // la fenetre d'un email, plus grande (2026-11-11)
+  p.classList.toggle("fen-mail", mode === "envoi");
   const titre = enfants.find((x) => x && x.id === "panneau-titre");
   const actions = enfants.filter((x) => x && x.classList && x.classList.contains("r-act"));
   $("panneau-tete").replaceChildren(...(titre ? [titre] : []));
@@ -811,26 +699,17 @@ if ($("panneau")) {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") fermerPanneau(); });
   document.addEventListener("click", (e) => {
     const p = $("panneau");
-    // RET_01629 : un element que son propre clic vient de retirer de la page n'est plus « dans » le panneau ;
-    // ce clic ne vient pas du dehors, il ne ferme rien
     if (p.hidden || !e.target.isConnected || $("panneau-fen").contains(e.target)) return;
     if (e.target.closest && e.target.closest("[data-ouvre-panneau]")) return;
     fermerPanneau(false);
   });
 }
 
-// ------------------------------------------------------------------ la documentation d'une automatisation
-// dateLongue : definie plus bas, une seule fois (constat 28 de l'audit Fable : la premiere, ecrasee par la seconde, est partie)
-// La fenetre de la documentation est retiree (RGI_02707, DEC_02217) : le bouton mene a la page « Details ».
-// RGI_02707 (choix A d'Antoine a PCP049-1208-t, DEC_02217 : « 2 lien ↗ vers Détails ») : la Documentation d'une
-// automatisation est un lien, a la forme de Telecharger dans Rapports, la fleche ↗ devant, qui ouvre la page « Details »
-// (RGI_02606) dans un nouvel onglet ; plus de fenetre : Details porte la documentation, le schema, le journal et le
-// Dossier Excel. Sans page Details, le bouton reste eteint, « Pas encore disponible » au survol.
 function boutonDocumentation(a) {
   const d = a.documentation || {};
   const pieces = d.pieces || {};
   if (pieces.documentation || a.notice === "publiee") {
-    const l = el("a", "btn b-l");   // bleu, comme Télécharger dans Rapports (Antoine, à PCP049-1208-u)
+    const l = el("a", "btn b-l");
     l.append(ico("externe", 15), "Documentation");
     l.href = API + "/api/automatisations/" + encodeURIComponent(a.id) + "/documentation/documentation";
     l.target = "_blank";
@@ -847,11 +726,6 @@ function boutonDocumentation(a) {
   return b;
 }
 
-// ------------------------------------------------------------------ calculs partages
-
-// RGI_02022 (Antoine, depot du 2026-11-23 : « il faut fusionner l'onglet agents et automatisations » ; a PCP049-1123-ac,
-// le nom « Automatisations », les agents en violet avec un filtre « Agents IA ») : la vue des agents est un filtre de
-// l'onglet Automatisations, un lien entre les deux pages, qui gardent chacune leur adresse et leurs colonnes
 function filtreAgentsIA(n, actif) {
   const a = el("a", "gb-o ia");
   a.href = actif ? "automatisations.html" : "agents.html";
@@ -862,7 +736,7 @@ function filtreAgentsIA(n, actif) {
 
 function compter(autos) {
   const n = { ok: 0, panne: 0, construction: 0 };
-  for (const a of autos) n[a.statut in n ? a.statut : "panne"] += 1;   // un statut inconnu compte comme panne, jamais omis
+  for (const a of autos) n[a.statut in n ? a.statut : "panne"] += 1;
   return n;
 }
 
@@ -879,7 +753,6 @@ function parId(a, b) { return String(a.id).localeCompare(String(b.id), "fr", { n
 function carres(passages) {
   const h = el("span", "histo");
   for (const p of passages) {
-    // rouge : « échec », et « alerte », pour que le rate signale se voie (2026-10-09) ; vert : le reste
     const classe = p.resultat === "échec" || p.resultat === "alerte" ? "panne" : "ok";
     const c = el("span", "h " + classe);
     const mot = motPassage(p.resultat);
@@ -890,9 +763,6 @@ function carres(passages) {
   return h;
 }
 
-// ------------------------------------------------------------------ les anciennes adresses
-// Jusqu'au 2026-10-06, le portail tenait en une page a ancres (#rapports,
-// #automatisations/AUT_0019?sys=Even, #aide/etat). Un favori ancien mene a la bonne page.
 (function anciennesAncres() {
   if (pageCourante() !== "index.html" || !/^#(accueil|rapports|automatisations|parametres|aide)\b/.test(location.hash)) return;
   let h = location.hash.slice(1);
@@ -906,30 +776,16 @@ function carres(passages) {
   location.replace(cible + suite + (page === "aide" && sous ? "#" + sous : ""));
 })();
 
-// ------------------------------------------------------------------ faire une demande
-// Une demande, un retour ou une correction sur une automatisation ou l'un de ses rapports (DEC_00165,
-// Antoine, 2026-10-31) : l'API la depose en note chez la cellule qui porte l'automatisation.
-// ------------------------------------------------------------------ rafraichir une ligne
-// Le bouton « Rafraichir » d'une ligne, dans Rapports (DEC_00379 de PCP001, 2026-11-02) et dans Automatisations
-// (Antoine, 2026-11-10, PCP049-1110-p : « bouton rafraichir sur ligne onglet rapport ET automatisation ») ; les deux
-// deposent la meme demande, celle de l'automatisation. `cible.rafraichir` porte l'etat que l'API rend.
-
 const EN_COURS_RAF = ["en_file", "en_cours"];
 
-// L'etat d'un rafraichissement, sous la date : en file ou en cours le temps qu'il tourne ; refuse ou en echec,
-// son motif tel que le lanceur l'ecrit ; fait, rien (la date dit le nouveau passage).
 function montrerRafraichissement(cible, nom, date, avis, relire) {
   const e = cible.rafraichir && cible.rafraichir.etat;
-  // RGI_01947, 4B et 5A d'Antoine (PCP049-1122-e) : un recalcul a une date qui part par email ne se montre pas sur la
-  // ligne, pour personne ; son classeur, ou son echec, arrive par email a celui qui l'a demande
   if (recalculParEmail(cible)) return;
   const textes = { en_file: "Rafraîchissement demandé…", en_cours: "Rafraîchissement en cours…",
                    refuse: "Non rafraîchi", echec: "Rafraîchissement en échec" };
   if (!textes[e]) return;
-  // RGI_01887 : un recalcul a une date d'arrete choisie dit sa date
   const au = cible.rafraichir.arrete ? " (au " + dateLongue(cible.rafraichir.arrete) + ")" : "";
   const p = el("span", "rf-e" + (EN_COURS_RAF.includes(e) ? "" : " rf-k"), textes[e] + au);
-  // le motif d'un refus ou d'un echec, tel que le lanceur l'ecrit : a la demande, comme le resume
   if (cible.rafraichir.motif && !EN_COURS_RAF.includes(e)) {
     const v = bouton("lien-r rf-v", "voir pourquoi");
     v.setAttribute("aria-label", "Pourquoi « " + nom + " » n'a pas été rafraîchi");
@@ -961,17 +817,11 @@ function boutonRafraichir(cible, nom, chemin, date, avis, relire, titre) {
     cible.rafraichir = donnees;
     for (const s of date.querySelectorAll(".rf-e")) s.remove();
     montrerRafraichissement(cible, nom, date, avis, relire);
-    // la demande n'est pas reposee tant qu'un recalcul a une date tourne (l'API rend son etat)
     avis.textContent = recalculParEmail(cible) ? `« ${nom} » est en cours de calcul à une autre date ; réessayez dans quelques minutes.`
       : `« ${nom} » sera rafraîchi dans la minute ; la ligne se met à jour seule.`;
   });
   return b;
 }
-
-// ------------------------------------------------------------------ recalculer a une date d'arrete
-// RGI_01887 (Antoine, 2026-11-18, PCP074-1118-b : « date au choix au portail, second classeur ») : sur la ligne d'un
-// rapport que l'index marque, une date d'arrete ; le classeur du matin ne change pas, un second classeur au nom
-// constant est recalcule a cette date. La fenetre reprend celle d'une demande (memes classes, meme fermeture).
 
 const MOIS_LONGS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
                     "novembre", "décembre"];
@@ -984,11 +834,9 @@ function dateLongue(iso) {
 }
 
 function aujourdhuiParis() {
-  // la date du jour a Paris, au format du champ (AAAA-MM-JJ) ; l'API refuse de toute facon une date future
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 }
 
-// RGI_01947 : l'envoi par email est allume pour ce client (la ligne d'un rapport, ou le rapport d'une automatisation)
 function recalculParEmail(cible) {
   return !!(cible && (cible.arrete_par_email || (cible.arrete_au_choix && cible.arrete_au_choix.par_email)));
 }
@@ -997,7 +845,6 @@ function boutonArrete(cible, nom, chemin, date, avis, relire) {
   const b = bouton("dm-b rf-b");
   b.prepend(ico("calendrier", 15));
   const email = recalculParEmail(cible);
-  // 1A d'Antoine (PCP049-1122-e) : l'icone ne change pas, son infobulle dit l'email
   b.title = email ? "Recevoir ce rapport à une autre date, par email" : "Recalculer à une date";
   b.setAttribute("aria-label", (email ? "Recevoir « " + nom + " » à une autre date" : "Recalculer « " + nom + " » à une date"));
   b.addEventListener("click", (e) => {
@@ -1012,10 +859,6 @@ function boutonArrete(cible, nom, chemin, date, avis, relire) {
   return b;
 }
 
-// 2A et 3B d'Antoine (PCP049-1122-e) : la fenetre courte (le nom du rapport, la date, le delai, « Recevoir par
-// email ») ; apres le clic, elle confirme d'une coche verte et d'une phrase, et se ferme par « Fermer ».
-// mesures de PCP001 du 2026-11-22 : 1 min 30 pour le rapprochement bancaire ; pour le cadrage de la dette, 13 min, puis
-// 4 min 30 a 17h23 apres la correction des reprises de Finance Active (une mesure ; la charge du matin non mesuree)
 const DELAI_RECALCUL = "Délai de traitement : entre 1 et 10 minutes.";
 
 function ouvrirArreteEmail(cible, nom, chemin, date, avis, relire, depuis) {
@@ -1083,13 +926,11 @@ function ouvrirArreteEmail(cible, nom, chemin, date, avis, relire, depuis) {
     const fermer = bouton("btn btn-s", "Fermer");
     fermer.type = "button";
     fermer.addEventListener("click", fermerDemande);
-    fin.append(el("p", "message"), fermer);   // la place du message, pour que « Fermer » reste a droite
+    fin.append(el("p", "message"), fermer);
     fen.replaceChildren(x, titre, sur, fait, fin);
     fermer.focus();
   });
   voile.append(fen);
-  // RGI_02542 (Antoine, le 2026-12-04 : « il faut vraiment cliquer sur la croix fermer ») : un clic hors de la fenetre
-  // d'une demande ne la ferme pas ; seule sa croix la ferme, la saisie n'est jamais perdue
   voile.addEventListener("click", (e) => {
     e.stopPropagation();
   });
@@ -1164,8 +1005,6 @@ function ouvrirArrete(cible, nom, chemin, date, avis, relire, depuis) {
     x.focus();
   });
   voile.append(fen);
-  // RGI_02542 (Antoine, le 2026-12-04 : « il faut vraiment cliquer sur la croix fermer ») : un clic hors de la fenetre
-  // d'une demande ne la ferme pas ; seule sa croix la ferme, la saisie n'est jamais perdue
   voile.addEventListener("click", (e) => {
     e.stopPropagation();
   });
@@ -1175,10 +1014,8 @@ function ouvrirArrete(cible, nom, chemin, date, avis, relire, depuis) {
 }
 
 const NATURES_DEMANDE = [["demande", "Une demande"], ["retour", "Un retour"], ["correction", "Une correction"]];
-const TEXTE_DEMANDE_MAX = 4000;   // gardee a 4 000 (choix B d'Antoine a PCP049-1211-i) ; borner() le dit a la limite
+const TEXTE_DEMANDE_MAX = 4000;
 
-// RGI_02839 (PCP049-1211-i, choix B d'Antoine, 2026-12-11 : « garder 4 000 caractères et seulement dire la limite ») : un message
-// d'une demande ne se coupe plus sans le dire ; a la limite, la ligne du message le dit
 function borner(zone, message) {
   zone.maxLength = TEXTE_DEMANDE_MAX;
   zone.addEventListener("input", () => {
@@ -1194,8 +1031,6 @@ function borner(zone, message) {
   });
 }
 let fenetreDemande = null;
-// RGI_02542 (DEC_01985 de PCP051 : « ce qui a été tapé survit à la fermeture ») : ce qu'une fenetre d'ecriture porte reste dans
-// la page, par fenetre, jusqu'a son envoi ; la croix, Echap et un clic a cote n'en perdent rien
 const BROUILLONS = new Map();
 
 function fermerDemande() {
@@ -1206,9 +1041,6 @@ function fermerDemande() {
   if (depuis && document.contains(depuis)) depuis.focus();
 }
 
-// DEC_02274 (choix A d'Antoine a PCP049-1209-ad, apres la reunion avec Charles Picq : « un truc pour demander un accès ici ») :
-// un rapport ou une automatisation sans droit, grise, porte « Demander l'accès » sur sa ligne ; le clic depose une demande sur
-// l'automatisation (/api/demandes, nature demande, comme l'ecran sans acces, DEC_02267), que la cellule Tickets du client recoit
 function boutonAcces(cible, avis) {
   const quoi = cible.rapport ? `au rapport « ${cible.rapport} »` : `à l'automatisation « ${cible.nom} »`;
   const b = bouton("btn btn-s acces-b");
@@ -1290,7 +1122,7 @@ function ouvrirDemande(cible, depuis) {
   }
   fen.addEventListener("input", () => BROUILLONS.set(cleB, { texte: zone.value,
     nature: (fen.querySelector("input[name=nature]:checked") || {}).value || "demande" }));
-  const labZone = el("label", "dm-lab", "Votre message");   // un libelle au-dessus de chaque champ (DEC_00520, option 9B)
+  const labZone = el("label", "dm-lab", "Votre message");
   labZone.htmlFor = "dm-zone";
   fen.append(x, titre, sur, el("p", "dm-lab", "Nature"), choix, labZone, zone, pied);
   fen.addEventListener("submit", async (e) => {
@@ -1320,8 +1152,6 @@ function ouvrirDemande(cible, depuis) {
       : "Envoi impossible pour l'instant. Réessayez dans quelques minutes.";
   });
   voile.append(fen);
-  // RGI_02542 (Antoine, le 2026-12-04 : « il faut vraiment cliquer sur la croix fermer ») : un clic hors de la fenetre
-  // d'une demande ne la ferme pas ; sa croix et Echap la ferment, la saisie n'est jamais perdue
   voile.addEventListener("click", (e) => {
     e.stopPropagation();
   });
@@ -1330,7 +1160,6 @@ function ouvrirDemande(cible, depuis) {
   zone.focus();
 }
 
-// Echap ferme d'abord la fenetre de demande, et seulement elle
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && fenetreDemande) {
     e.stopImmediatePropagation();
@@ -1338,9 +1167,6 @@ document.addEventListener("keydown", (e) => {
   }
 }, true);
 
-// ---------------------------------------------------------------- la fenetre d'un passage
-// DEC_02088 (Antoine a PCP049-1206-l) : la meme fenetre dans le Journal et au clic sur une ligne de l'onglet Automatisations ;
-// deplacee telle quelle de journaux.js le 2026-12-06
 const RESULTAT = { ok: ["Réussi", "t-vert"], "écarts": ["Écarts trouvés", "t-ferme"], alerte: ["Alerte", "t-ambre"],
                    "à voir": ["À voir", "t-ambre"], "échec": ["Échec", "t-rouge"],
                    "base de test": ["Base de test", "t-ferme"] };
@@ -1358,13 +1184,9 @@ const duree = (s) => {
   return n < 60 ? `${n} s` : `${Math.floor(n / 60)} min ${String(n % 60).padStart(2, "0")}`;
 };
 
-// La fiche d'un passage, en recit (Antoine, 2026-11-11, DEC_00835, choix 4C, sur le modele d'une alerte de Sentry) : le
-// resultat et sa date, puis la description a la ligne (« faut juste un petit "entrée" avant ») ; depuis quand ; la
-// chronologie des sept jours ; les faits de l'automatisation, lus dans /api/automatisations. « Description », jamais
-// « Ce qui s'est passé » (DEC_00832).
 const COULEUR_FICHE = { "échec": "var(--rouge)", alerte: "var(--ambre)", "à voir": "var(--ambre)", ok: "var(--vert)" };
 const STATUT_FICHE = { ok: "Fonctionnelle", panne: "Interrompue", construction: "En construction" };
-let faitsAutos = null;   // les automatisations, lues une fois a la premiere fiche
+let faitsAutos = null;
 async function faitsDe(id) {
   if (!faitsAutos) {
     const { statut, donnees } = await appeler("GET", "/api/automatisations");
@@ -1390,8 +1212,6 @@ async function ouvrirPassage(p, d, depuis) {
   const a = await faitsDe(p.id);
   const hist = (d.passages || []).filter((x) => x.id === p.id);
   const inc = (d.incidents || []).filter((i) => i.id === p.id);
-  // le titre porte le numero et le flux sur sa ligne ; aucune redite dans la fiche : le dernier passage est le premier
-  // de la liste (Antoine, 2026-11-11 : « on arrête avec les redondance dans une meme fiche »)
   const titre = el("h2", "jx-titre");
   titre.id = "panneau-titre";
   titre.append(el("span", null, p.nom), el("span", "jx-ref", `${String(p.id).replace("AUT_", "")} · ${fluxLisibleJ(a.flux) || "—"}`));
@@ -1408,7 +1228,6 @@ async function ouvrirPassage(p, d, depuis) {
   const chrono = el("section", "jx-b jx-premier");
   chrono.append(ol);
   const faits = el("dl", "jx-dl");
-  // un libelle nomme la chose, jamais par un pronom (« Ce qu'elle fait », « Son état » : refuses le 2026-11-11)
   for (const [mot, v] of [["Objectif", a.objectif || "—"], ["Fréquence", a.jours ? `${joursLisibles(a.jours)}, à ${a.heure || "—"}` : "—"],
                           ["État", STATUT_FICHE[a.statut] || "—"], ["Version du code", p.version || "—"], ["Machine", p.machine || "—"]])
     faits.append(el("dt", null, mot), el("dd", null, v));
@@ -1416,5 +1235,5 @@ async function ouvrirPassage(p, d, depuis) {
   auto.append(el("h3", null, "L'automatisation"), faits);
   ouvrirPanneau("envoi", [titre, dep, chrono, auto].filter(Boolean), depuis);
   const voile = document.querySelector(".fen-voile");
-  if (voile) voile.classList.add("fen-mail");   // la fenetre large des emails : la chronologie s'y lit
+  if (voile) voile.classList.add("fen-mail");
 }

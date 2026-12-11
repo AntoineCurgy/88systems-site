@@ -1,13 +1,9 @@
-// La page des automatisations : la liste par systeme d'origine, la fiche dans le panneau.
-// L'adresse fait foi : `?id=AUT_0019` ouvre la fiche ; `?sys=Even` (les cartes de l'accueil) remplit la recherche. Ouvrir une
-// fiche ajoute une etape a l'historique (le bouton Retour la referme) ; filtrer, non.
 "use strict";
 
-const filtres = { statut: "", q: "", origine: { g: null } };   // l'etat, la recherche et le systeme de depart (DEC_02401)
+const filtres = { statut: "", q: "", origine: { g: null } };
 let donneesAutos = null;
 let lignesAutos = [];
 let rafraichirFiltres = () => {};
-// la ligne ou s'annonce un rafraichissement demande depuis une ligne (PCP049-1110-p), comme dans Rapports
 const avisAutos = el("p", "avis");
 avisAutos.setAttribute("aria-live", "polite");
 
@@ -27,7 +23,7 @@ function libelleGroupe(origine) {
 
 function vueAutomatisations([donnees, agD]) {
   donneesAutos = donnees;
-  journalAutos = null;   // RGI_02613 : le journal se relit avec la liste
+  journalAutos = null;
   majBandeau(donnees.maj);
   const autos = donnees.automatisations;
   if (!autos.length) {
@@ -37,19 +33,11 @@ function vueAutomatisations([donnees, agD]) {
   const n = compter(autos);
   const f = filtres;
 
-  // le sous-titre est retire (Antoine, 2026-11-04) : les comptes vivent sur les filtres d'etat
-
-  // le bloc des systemes connectes est retire (Antoine, 2026-11-11 : « tu peux aussi enlever ca dans l'onglet automatisation »)
-
-  // la recherche, comme dans l'onglet Rapports (Antoine, 2026-10-22)
   const lab = el("label", "cherche");
   lab.append(el("span", "sr", "Rechercher une automatisation"));
   const champ = el("input");
   champ.type = "search";
   champ.placeholder = "Rechercher";
-  // une carte de systeme de l'accueil arrive par `?sys=Even` : le systeme passe dans la recherche, qui lit aussi le flux
-  // (le filtre par systeme est retire le 2026-11-11), puis quitte l'adresse
-  // RGI_02022 : un filtre d'etat choisi depuis la vue des agents arrive par `?statut=`, puis quitte l'adresse
   const stAdresse = params().get("statut");
   if (stAdresse !== null) {
     if (["", "ok", "panne", "construction"].includes(stAdresse)) f.statut = stAdresse;
@@ -74,10 +62,7 @@ function vueAutomatisations([donnees, agD]) {
     b.addEventListener("click", () => { f.statut = v; rafraichirFiltres(); });
     barre.append(b);
   }
-  // RGI_02022 : le filtre violet « Agents IA » mene a la vue des agents, toujours, meme sans agent (PCP049-1031-c :
-  // « toujours montrer Agents IA », pour donner envie)
   barre.append(filtreAgentsIA(((agD && agD.agents) || []).filter((a) => a.etape > 0).length, false));
-  // groupes par systeme d'origine : les plus actifs d'abord
   const parOrigine = new Map();
   for (const a of autos) {
     const k = a.origine || "";
@@ -89,8 +74,7 @@ function vueAutomatisations([donnees, agD]) {
     const la = parOrigine.get(a), lb = parOrigine.get(b);
     return (lancees(lb) - lancees(la)) || (lb.length - la.length) || a.localeCompare(b, "fr");
   });
-  // DEC_02401 : les systemes de depart en menu, a gauche ; une seule liste, sans titre de groupe ni pastilles par logiciel
-  const SANS = "\u0000sans";   // une origine non renseignee a sa ligne du menu, distincte de « toutes »
+  const SANS = "\u0000sans";
   const origineDe = (a) => a.origine || SANS;
   const menu = menuGroupes(autos, origines.map((o) => [o || SANS, libelleGroupe(o)]), origineDe, f.origine,
                            { titre: "Systèmes de départ", tout: "Toutes les automatisations" }, () => rafraichirFiltres());
@@ -101,19 +85,13 @@ function vueAutomatisations([donnees, agD]) {
     lignesAutos.push([b, a]);
     sec.append(b);
   }
-  // l'en-tete des colonnes, une fois, au-dessus du premier groupe visible, sur la grille des lignes (DEC_00853, choix 1A)
   const enTete = el("div", "lb la-tete-l");
-  enTete.setAttribute("aria-hidden", "true");   // la liste n'est pas un tableau : chaque ligne se lit seule
+  enTete.setAttribute("aria-hidden", "true");
   const lt = el("span", "la la-tete");
-  // DEC_02062 (choix 1A d'Antoine a PCP049-1205-al) : les colonnes de Rapports, « Systèmes » et « État » a leur titre ; plus
-  // de pastille sans titre a gauche
   lt.append(el("span", null, "N°"), el("span"), el("span", null, "Automatisation"),
             el("span", "la-sys", "Systèmes"), el("span", null, "État"),
             el("span", "la-h", "Sept derniers passages"), el("span", "la-d", "Dernier passage"), el("span", "la-oh", "Documentation"));
-  // RGI_02707 (DEC_02217) : Documentation en derniere colonne, comme Telecharger dans Rapports
   enTete.append(lt);
-  // figee sous la tete de la page, comme l'en-tete des tableaux (Antoine, 2026-11-11 : « il faut figer entete colonne de
-  // l'onglet automatisation ») : hors des groupes, pour rester en haut sur toute la liste
   const enTeteW = el("div", "la-tete-w");
   enTeteW.append(enTete);
   const vide = el("p", "vide", "Aucune automatisation ne correspond.");
@@ -137,24 +115,17 @@ function vueAutomatisations([donnees, agD]) {
     enTeteW.hidden = sec.hidden = total === 0;
   };
   rafraichirFiltres();
-  // la tete figee comme dans Rapports, Retours, Emails et Journaux (Antoine, 2026-11-11 : « fixe la partie filtre de
-  // automatisation comme celle de rapport, retours, emails, journal […] que ca soit coéhrent et similaire, standardisé ») ;
-  // elle n'etait pas figee depuis le 2026-11-04, quand le bloc des systemes la precedait
   const outils = el("div", "outils ligne");
-  outils.append(barre, el("span", "rt-sp"), lab);   // la recherche a droite (DEC_00520, option 5C)
+  outils.append(barre, el("span", "rt-sp"), lab);
   avisAutos.textContent = "";
   const tete = el("div", "tete-fixe");
   tete.append(el("h1", null, "Automatisations"), outils, avisAutos);
   return [figerTete(tete), avecMenu(menu, enTeteW, sec, vide)];
 }
 
-// DEC_02062 : l'etat d'une automatisation, en pastille et en mot, comme la colonne « État » de Rapports
 const etatAuto = (st) => { const c = el("span", "la-et"); c.append(el("span", "tag " + ({ ok: "t-vert", panne: "t-rouge", construction: "t-ferme" })[st], STATUTS[st])); return c; };
 function ligneAuto(a) {
   const st = statutDe(a);
-  // La ligne est un bloc : le bouton du nom ouvre la fiche et couvre toute la ligne ; le bouton
-  // Documentation est la derniere colonne, apres les carres et le dernier passage (RGI_02707, DEC_02217 ;
-  // il etait a gauche des carres depuis le 2026-10-22).
   const b = el("div", "tiroir-l lb");
   b.dataset.auto = String(a.id);
   b.dataset.ouvrePanneau = "1";
@@ -172,42 +143,27 @@ function ligneAuto(a) {
   else if (a.dernier) {
     d.textContent = `${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)} · ${motPassage(a.dernier.resultat)}`
                     + (a.test && a.dernier.resultat !== TEST ? " · " + TEST : "") + (a.rodage ? " · " + RODAGE : "");
-    if (a.dernier.resultat === "alerte") d.classList.add("alerte");   // le rate signale se voit (2026-10-09)
+    if (a.dernier.resultat === "alerte") d.classList.add("alerte");
   } else d.append(el("span", "discret", "jamais lancée"));
   const outils = el("span", "la-o");
-  // DEC_02062 (Antoine : « licone ticket / commentaire disparait, on a un onglet ticket dédié à ca ») : plus de demande sur
-  // la ligne ; la fiche de l'automatisation la garde
-  // DEC_02274 : sans droit, la ligne est grisee comme celle d'un rapport ferme (cadenas, ni etat, ni passages, ni date) et porte
-  // « Demander l'accès » a la place de Documentation
   const ferme = a.acces === false;
   if (ferme) {
     b.classList.add("restreint");
     histo.replaceChildren();
     d.replaceChildren();
     outils.append(boutonAcces({ id: a.id, nom: a.nom }, avisAutos));
-  } else outils.append(boutonDocumentation(a));   // RGI_02707 : un lien ↗ vers la page Details
-  // DEC_02088 (Antoine, depot du 2026-12-06 a 10h25 : « Il ne devrait pas y avoir de petit bouton "calendrier" dans l'onglet
-  // automatisations, uniquement dans rapports ») : RGI_01936 retiree ; la date d'arrete reste sur la ligne du rapport
-  // rafraichir cette automatisation, comme la ligne de son rapport (Antoine, 2026-11-10, PCP049-1110-p) ; absent si
-  // le portail ne sait pas le demander, ou sans droit
-  // la fleche, dans sa colonne a gauche du nom, comme dans Rapports (Antoine, 2026-11-11, DEC_00835, choix 1A)
+  } else outils.append(boutonDocumentation(a));
   const action = colonneAction(ferme ? cadenas(14) : a.rafraichir ? boutonRafraichir(a, a.nom, "/api/automatisations/" + encodeURIComponent(a.id) + "/rafraichir",
                                                                 d, avisAutos, relireAutosBientot, "Rafraîchir cette automatisation") : null);
   la.append(el("span", "la-id mono", a.court || String(a.id).slice(-2)), action, nom,
-            el("span", "la-f la-sys", flux(a.flux)), ferme ? el("span", "la-et") : etatAuto(st), histo, d, outils);   // RGI_02707 : Documentation en dernier
+            el("span", "la-f la-sys", flux(a.flux)), ferme ? el("span", "la-et") : etatAuto(st), histo, d, outils);
   if (!ferme) montrerRafraichissement(a, a.nom, d, avisAutos, relireAutosBientot);
-  b.append(la);   // DEC_02088 : plus de fleche a droite de la ligne
+  b.append(la);
   ouvrir.addEventListener("click", async () => {
     const id = String(a.id);
-    // la ligne ouvre le journal de l'automatisation, sa fiche des sept derniers jours dans Journaux (Antoine,
-    // 2026-11-11 : « j'aimerais quand on clique sur la ligne en fait ca affiche le journal ») ; la page Details reste
-    // sur le bouton Documentation. Sans aucun passage, la fiche d'avant reste : rien ne disparait sans remplacant.
-    // RGI_02613 (DEC_02088, Antoine a PCP049-1206-l : « je comprends pas pourquoi on affiche pas exactement la meme fenetre
-    // popup que quand on clique sur une ligne dans le journal ? ») : la fenetre du Journal, ici, sur le dernier passage ; sans
-    // droit au journal (RGI_02020) ou sans passage, la suite d'avant
     if (a.dernier && await ouvrirDernierPassage(a, ouvrir)) return;
     if (a.notice === "publiee") {
-      window.open(API + "/api/automatisations/" + encodeURIComponent(id) + "/documentation/documentation", "_blank", "noopener");   // RGI_02606
+      window.open(API + "/api/automatisations/" + encodeURIComponent(id) + "/documentation/documentation", "_blank", "noopener");
       return;
     }
     if (params().get("id") !== id) history.pushState(null, "", adresseAvec((q) => q.set("id", id)));
@@ -216,7 +172,6 @@ function ligneAuto(a) {
   return b;
 }
 
-// RGI_02613 : le journal des sept derniers jours, lu une fois ; faux quand le portail le refuse (RGI_02020)
 let journalAutos = null;
 async function ouvrirDernierPassage(a, depuis) {
   if (journalAutos === null) {
@@ -235,7 +190,7 @@ function relireAutosBientot() {
   if (relectureAutos) return;
   relectureAutos = setTimeout(() => {
     relectureAutos = null;
-    suivre([SOURCES.autos, SOURCES.agents], (dd, premier) => {   // constat 15 de l'audit Fable : les deux sources, comme au demarrage
+    suivre([SOURCES.autos, SOURCES.agents], (dd, premier) => {
       const ouverte = panneauMode === "fiche";
       poser(vueAutomatisations(dd), premier);
       if (premier || ouverte) suivreAdresse();
@@ -243,21 +198,14 @@ function relireAutosBientot() {
   }, 15000);
 }
 
-// la documentation (le bouton et sa fenetre) vit dans commun.js : l'onglet Rapports l'ouvre aussi (Antoine, 2026-11-04)
-
 function section(titre, ...enfants) {
   const s = el("section", "fi-s");
   s.append(el("h3", null, titre), ...enfants);
   return s;
 }
 
-// L'automatisation dont la fiche est ouverte est en surbrillance (Antoine, 2026-11-10 : « quand on est sur un item, il
-// doit etre en surbrillance »), et seulement le temps de la fiche : rien ne reste selectionne apres (Antoine, 2026-11-11 :
-// « j'aime pas qu'un élément reste sélectionné »), ni pour une page ouverte dans un autre onglet.
-
 function ouvrirFiche(id) {
   if (!donneesAutos) return;
-  // un lien enregistre avant la bascule du 2026-10-15 porte l'ancien identifiant : il mene au nouveau
   const a = donneesAutos.automatisations.find((x) => String(x.id) === id || (x.anciens || []).includes(id));
   if (!a) return fermerPanneau(false);
   if (String(a.id) !== id) history.replaceState(null, "", adresseAvec((q) => q.set("id", String(a.id))));
@@ -302,7 +250,6 @@ function ouvrirFiche(id) {
   if (!produits.length) raps.append(el("li", "discret", "aucun rapport sur le portail"));
   for (const r of produits) {
     const li = el("li");
-    // le Statut fait autorite : une automatisation en construction montre ses rapports « en construction »
     const etatR = st === "construction" ? "construction" : (r.etat === "a_valider" ? "ok" : r.etat);
     const t = r.acces ? tag(etatR) : el("span", "tag t-ferme", "Accès restreint");
     li.append(el("span", null, r.sujet));
@@ -320,17 +267,15 @@ function ouvrirFiche(id) {
   if (rangee) rangee.scrollIntoView({ block: "nearest" });
 }
 
-// Fermer la fiche retire `?id` de l'adresse, sans ajouter d'etape a l'historique.
 auFermer = (mode) => {
   if (mode !== "fiche") return;
   for (const [r] of lignesAutos) {
-    r.classList.remove("ouverte");   // la fiche ferme, rien ne reste selectionne (2026-11-11)
+    r.classList.remove("ouverte");
     r.querySelector(".lb-o").setAttribute("aria-expanded", "false");
   }
   if (params().has("id")) history.replaceState(null, "", adresseAvec((q) => q.delete("id")));
 };
 
-// L'adresse fait foi : apres un rendu, et quand on revient en arriere ou en avant.
 function suivreAdresse() {
   rafraichirFiltres();
   const id = params().get("id");
@@ -342,6 +287,5 @@ window.addEventListener("popstate", suivreAdresse);
 demarrer(() => suivre([SOURCES.autos, SOURCES.agents], (d, premier) => {
   const ouverte = panneauMode === "fiche";
   poser(vueAutomatisations(d), premier);
-  // au premier rendu, ou si la fiche etait ouverte : la rouvrir sur les donnees fraiches
   if (premier || ouverte) suivreAdresse();
 }));

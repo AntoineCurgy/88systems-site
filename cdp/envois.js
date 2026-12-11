@@ -1,19 +1,11 @@
-// L'onglet « Emails » (ex « Courriels envoyes », renomme par Antoine le 2026-11-11 : « j'aime pas le mot courriel […]
-// juste l'appeler email ») (DEC_00598, DEC_00600 de PCP049) : tous les emails automatiques envoyes aux
-// equipes du client, lus dans le registre des envois (OUT_00399) par /api/envois : tous pour l'administrateur, et pour chaque autre utilisateur ceux qui lui sont
-// adresses (RGI_01900, DEC_01205). La forme
-// est la maquette A choisie par Antoine le 2026-11-06 (DEC_00606) : un tableau groupe par jour, la barre segmentee et
-// la recherche des autres onglets, le detail dans la fenetre centree du portail ; aucune phrase sous le titre.
 "use strict";
 
 const SOURCE_ENVOIS = { chemin: "/api/envois", verifier: (d) => Array.isArray(d.envois) };
 const RESULTATS = { parti: ["Parti", "t-vert"], partiel: ["Partiel", "t-ambre"], "en echec": ["En échec", "t-rouge"] };
 const estCode = (e) => /code de connexion$/.test(e.motif || "");
-// RGI_02108 : l'ancien objet d'un email d'etape et le nouveau, la meme forme que OBJET_ETAPE d'api.py
 const estSuivi = (e) => /^(\[Statut Ticket Portail des Rapports\]|(Tickets? \d+(?:, \d+)* (?:reçus?|qualifiés?|cadrés?|chiffrés?|acceptés?|en construction|livrés?, à vérifier|résolus?|en attente de votre retour|bloqués?|refusés?|mis à jour)|Demande (?:reçue|qualifiée|cadrée|chiffrée|acceptée|en construction|livrée, à vérifier|résolue|en attente de votre retour|bloquée|refusée|mise à jour))(?: · .+)?$)/i.test(e.objet || "");
 const GROUPES_ENVOI = [["", "Tous", () => true],
                        ["rapports", "Rapports", (e) => / ?rapport /.test(" " + (e.motif || ""))],
-                       // RGI_01882 : les emails de suivi d'une demande, a part (depot d'Antoine du 2026-11-19 : il ne les trouvait pas)
                        ["suivi", "Suivi des demandes", estSuivi],
                        ["codes", "Codes de connexion", estCode],
                        ["echecs", "En échec", (e) => e.resultat !== "parti"]];
@@ -24,7 +16,6 @@ function tagEnvoi(e) {
   return el("span", "tag " + classe, mot);
 }
 
-// le motif sans le client en tete (« cdp · rapport AUT_0003 · Stock » : le client est celui du portail)
 function motifSansClient(e) {
   const m = String(e.motif || "");
   return m.includes(" · ") && !/^(rapport|code)/.test(m) ? m.slice(m.indexOf(" · ") + 3) : m;
@@ -35,10 +26,9 @@ function pourquoi(e) {
   const r = m.match(/^rapport (\S+)/);
   if (r) {
     const td = el("td", null, "Rapport ");
-    td.append(el("span", "mono discret", r[1].replace(/^AUT_/, "")));   // le numero court, comme les autres listes (5A)
+    td.append(el("span", "mono discret", r[1].replace(/^AUT_/, "")));
     return td;
   }
-  // RGI_01882 : un email de suivi dit « Suivi de demande » et son ticket, jamais le motif interne du registre
   if (estSuivi(e)) {
     const t = String(e.objet || "").match(/Tickets? ([\d, ]+\d)/);
     return el("td", null, "Suivi de demande" + (t ? ` · Ticket ${t[1]}` : ""));
@@ -55,8 +45,6 @@ function aQui(e) {
   return a.length === 1 ? a[0].split("@")[0] : `${a.length} destinataires`;
 }
 
-// le jour et l'heure a Paris : le registre ecrit l'heure de la machine qui envoie (UTC sur le serveur), que l'API rend
-// en ISO strict ; lus tels quels, ils donnaient l'heure UTC (audit du 2026-11-11)
 const jourEnvoi = (e) => jourDe(e.le) || String(e.le || "").slice(0, 10);
 const heureEnvoi = (e) => { const p = parties(e.le); return p ? `${p.hour}:${p.minute}` : String(e.le || "").slice(11, 16); };
 
@@ -93,7 +81,7 @@ function vueEnvois(d) {
   champ.addEventListener("input", () => { filtresEnvois.q = champ.value.trim().toLowerCase(); filtrer(); });
   lab.append(champ);
   const outils = el("div", "outils ligne rt-outils");
-  outils.append(barre, el("span", "rt-sp"), lab);   // la recherche a droite, comme l'onglet Retours (DEC_00520, 5C)
+  outils.append(barre, el("span", "rt-sp"), lab);
 
   const carte = el("div", "carte gd-c");
   const table = el("table", "gd ev");
@@ -105,7 +93,6 @@ function vueEnvois(d) {
   }
   const thead = el("thead");
   const tr = el("tr");
-  // « Pourquoi » devient « Objet », l'objet du message « Email » (Antoine, 2026-11-11, DEC_00835, choix 5A)
   for (const texte of ["Heure", "Email", "Objet", "À qui", "Résultat"]) {
     const th = el("th", null, texte);
     th.scope = "col";
@@ -113,8 +100,8 @@ function vueEnvois(d) {
   }
   thead.append(tr);
   table.append(cg, thead);
-  colonnesAuContenu(table, 2, true);   // l'objet du message prend la place qui reste (DEC_00853)
-  repartirColonnes(table, "b");   // RGI_02289 : proportionnelle au contenu (DEC_01735)
+  colonnesAuContenu(table, 2, true);
+  repartirColonnes(table, "b");
   const groupes = [];
   for (const jour of [...new Set(liste.map(jourEnvoi))]) {
     const duJour = liste.filter((e) => jourEnvoi(e) === jour);
@@ -136,7 +123,6 @@ function vueEnvois(d) {
       r.append(tagEnvoi(e));
       l.append(el("td", "mono gd-date", heureEnvoi(e)), el("td", "rt-o", e.objet || "Sans objet"), pourquoi(e),
                el("td", null, aQui(e)), r);
-      // le clic ne remonte pas au document, qui fermerait aussitot la fenetre ouverte (commun.js)
       l.addEventListener("click", (ev) => { ev.stopPropagation(); ouvrirEnvoi(e, l); });
       l.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ouvrirEnvoi(e, l); } });
       tb.append(l);
@@ -174,11 +160,6 @@ function vueEnvois(d) {
   return [figerTete(tete), carte, vide];
 }
 
-// La fenetre d'un email, a la maniere du brouillon de la page de pilotage (Antoine, 2026-11-11 : « une fenetre pop-up un
-// peu plus grande […] Pas plein ecran, mais on va dire 50% de l'ecran » ; « il y a les adresses mail qui sont les unes
-// en dessous des autres ») : les champs en tete (De, A, Copie, Objet, Envoye), une ligne d'etat, puis le message ; son
-// HTML dans un cadre isole (sandbox sans script) quand le registre le garde, sinon l'apercu du texte. Le code de
-// connexion y est masque par le registre et par l'API.
 function ouvrirEnvoi(e, depuis) {
   const titre = el("h2", null, e.objet || "Sans objet");
   titre.id = "panneau-titre";
@@ -199,7 +180,7 @@ function ouvrirEnvoi(e, depuis) {
   corps.append(attente);
   ouvrirPanneau("envoi", [titre, champs, etat, corps], depuis);
   appeler("GET", "/api/envois/" + encodeURIComponent(e.id) + "/corps").then(({ statut, donnees }) => {
-    if (panneauMode !== "envoi" || !document.contains(attente)) return;   // fenetre fermee ou remplacee entre-temps
+    if (panneauMode !== "envoi" || !document.contains(attente)) return;
     if (statut === 401) return sessionPerdue();
     const html = statut === 200 && donnees && donnees.corps_html;
     if (html) {
@@ -211,7 +192,6 @@ function ouvrirEnvoi(e, depuis) {
       return;
     }
     const texte = el("div", "ml-texte", e.apercu || "—");
-    // tous les emails du registre ont leur corps depuis la reprise du 2026-11-11 (lignes jusqu'a 84) : ce cas ne vient plus que d'une absence imprevue
     attente.replaceWith(texte, el("p", "ml-n", "Seul le texte de cet email a été gardé, sans sa mise en forme."));
   });
 }

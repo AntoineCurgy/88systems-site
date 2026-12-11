@@ -1,20 +1,11 @@
-// Les droits des utilisateurs, regles au portail par l'administrateur (RGI_01949, RGI_01950 ; DEC_01353, DEC_01355,
-// DEC_01360) : l'interrupteur « Administrer » et le bouton « Utilisateurs » du bandeau ; la fenetre en trois onglets,
-// Utilisateurs, Groupes (les membres en pastilles sous un champ fixe, 2B) et Emails (1B), chacun avec ses filtres
-// (PCP049-1122-l : l'onglet Rapports retire) ; l'oeil et le nombre de
-// personnes sur chaque ligne de Rapports, l'oeil sur chaque ligne d'Automatisations et d'Agents. Chaque geste s'ecrit dans la
-// feuille des reglages par l'API (BRQ_00377), qui refuse ce qui casserait la lecture d'un client ; la page ne change
-// son etat qu'apres la reponse. Rien ne se montre si l'API ne sert pas les droits (cle droits_au_portail de la fiche du
-// client absente : 503), a un utilisateur qui n'est pas l'administrateur (403), ni sous « Voir comme » (403).
 "use strict";
 
 const DROITS = (() => {
   const CLE_ADMIN = PREFIXE + "administrer";
-  let M = null;              // le modele lu dans la feuille : groupes, personnes, droits, rapports, caches
-  let occupe = false;        // un geste a la fois : l'API ecrit sous verrou, la page attend sa reponse
-  const vues = new Set();    // les rendus a refaire apres un geste (fenetre, lignes)
+  let M = null;
+  let occupe = false;
+  const vues = new Set();
 
-  // ------------------------------------------------------------ le modele
   function charger(d) {
     const droits = {};
     for (const [k, v] of Object.entries(d.droits || {})) droits[k] = { groupes: new Set(v.groupes), personnes: new Set(v.personnes) };
@@ -27,13 +18,13 @@ const DROITS = (() => {
   const groupe = (nom) => M.groupes.find((g) => g.nom === nom);
   const personne = (ini) => M.personnes.find((p) => p.ini === ini);
   const parNom = (a, b) => a.nom.localeCompare(b.nom, "fr");
-  function qui(aut) {   // qui voit ce rapport : les membres de ses groupes, et les personnes cochees seules
+  function qui(aut) {
     const s = new Set(), x = dr(aut);
     for (const g of x.groupes) for (const i of (groupe(g) || { membres: [] }).membres) s.add(i);
     for (const i of x.personnes) s.add(i);
     return s;
   }
-  function parQuoi(aut, ini) {   // pourquoi cette personne voit ce rapport
+  function parQuoi(aut, ini) {
     const x = dr(aut), p = personne(ini), r = [];
     if (!p) return r;
     for (const g of p.groupes) if (x.groupes.has(g)) r.push(g);
@@ -42,9 +33,8 @@ const DROITS = (() => {
   }
   const nbRapports = (ini) => M.rapports.filter((r) => parQuoi(r.automatisation, ini).length).length;
 
-  // ------------------------------------------------------------ les gestes, ecrits par l'API
   let t0;
-  function note(texte, defaire) {   // la trace d'un geste en bas de l'ecran, et « Annuler »
+  function note(texte, defaire) {
     const n = $("dr-note") || document.body.appendChild(el("div", "dr-note"));
     n.id = "dr-note";
     n.setAttribute("role", "status");
@@ -58,7 +48,7 @@ const DROITS = (() => {
     clearTimeout(t0);
     t0 = setTimeout(() => n.classList.remove("on"), defaire ? 6000 : 3500);
   }
-  async function ecrire(geste) {   // le geste part ; null si refuse, la raison dite
+  async function ecrire(geste) {
     if (occupe) { note("Un réglage est en cours d'écriture : réessayez dans un instant."); return null; }
     occupe = true;
     document.body.classList.add("dr-occupe");
@@ -75,16 +65,13 @@ const DROITS = (() => {
       document.body.classList.remove("dr-occupe");
     }
   }
-  function exporter() {   // le modele sous la forme de l'API, pour le garder dans le navigateur
+  function exporter() {
     const droits = {};
     for (const [k, v] of Object.entries(M.droits)) droits[k] = { groupes: Array.from(v.groupes), personnes: Array.from(v.personnes) };
     return { groupes: M.groupes, personnes: M.personnes, droits, rapports: M.rapports, applications: M.applications,
              caches_par_l_oeil: Array.from(M.caches), courriels: M.courriels, passages: M.passages };
   }
   const garder = () => { if (M && typeof moi !== "undefined" && moi) stocker(moi.adresse + ":/api/admin/droits", exporter()); };
-  // Antoine, 2026-12-09 17h03 (NTE_19854 de PCP056) : « a chaque fois que je clique sur [...] une case à cocher, ca me
-  // renvoie en haut » : chaque vue recree ses listes ; l'ecran se rend a sa place : la position de chaque zone qui defile
-  // dans la fenetre est relevee avant, par son chemin dans la fenetre, et remise apres (comme la page de pilotage de PCP056)
   const chemin = (e) => {
     const p = [];
     for (let x = e; x && x.parentElement && !x.classList.contains("doc-voile"); x = x.parentElement)
@@ -98,13 +85,9 @@ const DROITS = (() => {
     for (const f of vues) f();
     if (pos.size) for (const e of document.querySelectorAll(".doc-voile *")) { const t = pos.get(chemin(e)); if (t) e.scrollTop = t; }
   };
-  // RGI_02739 (DEC_02259, choix A d'Antoine a PCP049-1209-m : « Ok pour A, mais sans le N changmeents ») : une case
-  // cochee change l'ecran tout de suite, sans rien ecrire ; « Enregistrer » envoie toutes les cases ensemble (une lecture
-  // et une ecriture de la feuille), « Annuler les changements » les defait ; une case refusee revient seule, avec sa
-  // raison ; quitter la page avec des cases en attente le signale
   const attente = [];
   const cleGeste = (g) => [g.geste, g.automatisation || "", g.colonne || g.groupe || "", g.initiales || ""].join("|");
-  function poserLocal(g) {   // le geste sur le modele de la page, sans ecrire
+  function poserLocal(g) {
     if (g.geste === "membre") {
       const p = personne(g.initiales), x = groupe(g.groupe);
       if (p && x) {
@@ -131,7 +114,7 @@ const DROITS = (() => {
     }
     b.classList.toggle("on", attente.length > 0);
   }
-  function mettre(g) {   // une case cochee : elle attend « Enregistrer » ; recochee, elle sort de l'attente
+  function mettre(g) {
     const k = cleGeste(g), i = attente.findIndex((x) => cleGeste(x) === k);
     if (i >= 0) attente.splice(i, 1); else attente.push(g);
     poserLocal(g);
@@ -179,15 +162,14 @@ const DROITS = (() => {
     return r.groupe;
   }
 
-  // ------------------------------------------------------------ les pieces
   const SVG = {
     oeil: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     barre: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
     gens: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.2 4 1.9 4.5 4.4"/></svg>',
     plus: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   };
-  function svg(n) { const s = el("span", "dr-ico"); s.innerHTML = SVG[n]; return s; }   // balisage constant, jamais une donnee
-  function oeil(aut, classe) {   // affiche pour tous, ou masque pour tous (« Affiché dans portail »)
+  function svg(n) { const s = el("span", "dr-ico"); s.innerHTML = SVG[n]; return s; }
+  function oeil(aut, classe) {
     const b = bouton("dr-oeil" + (classe ? " " + classe : ""));
     const m = M.caches.has(aut);
     b.innerHTML = m ? SVG.barre : SVG.oeil;
@@ -198,7 +180,7 @@ const DROITS = (() => {
     b.addEventListener("click", (e) => { e.stopPropagation(); affichage(aut, M.caches.has(aut)); });
     return b;
   }
-  function cherche(texte, quand) {   // le champ de recherche des listes du portail
+  function cherche(texte, quand) {
     const l = el("label", "cherche"), i = el("input");
     i.type = "search";
     i.placeholder = texte;
@@ -206,7 +188,7 @@ const DROITS = (() => {
     i.addEventListener("input", () => quand(i.value.trim().toLowerCase()));
     return l;
   }
-  function filtres(defs, quand) {   // les filtres rapides, dans chacun des trois onglets (PCP049-1122-l)
+  function filtres(defs, quand) {
     const fb = el("div", "gb-barre dr-fb");
     for (const [v, nom] of defs) {
       const b = bouton("gb-o", nom);
@@ -225,7 +207,6 @@ const DROITS = (() => {
   }
   const trie = () => M.rapports.slice().sort((a, b) => a.sujet.localeCompare(b.sujet, "fr"));
 
-  // ------------------------------------------------------------ la fenetre, en trois onglets
   let fen = null;
   function fermer() {
     if (!fen) return;
@@ -278,7 +259,6 @@ const DROITS = (() => {
     x.focus();
   }
 
-  // l'onglet Utilisateurs : la liste a gauche, la fiche a droite (ses groupes, ses rapports)
   function annuaire(ini) {
     const [cadre, gauche, droite] = deuxVolets();
     const ul = el("div", "d-l");
@@ -307,7 +287,6 @@ const DROITS = (() => {
         gs.append(b);
       }
       droite.append(gs);
-      // une case par automatisation, la meme pour un rapport et pour une application : elle coche le droit dans Gouvernance
       const ligneDroit = (aut, libelle) => {
         const raisons = parQuoi(aut, p.ini), x = dr(aut);
         const perso = x.personnes.has(p.ini), parGroupe = raisons.filter((y) => y !== "à titre personnel");
@@ -320,7 +299,6 @@ const DROITS = (() => {
         l.append(i, el("span", null, libelle), el("span", "dr-c-s", parGroupe.length ? "par " + parGroupe.join(", ") : (perso ? "à titre personnel" : "")));
         return l;
       };
-      // DEC_02267 (choix 1A d'Antoine a PCP049-1209-s) : les applications au-dessus des rapports, a la meme forme
       const apps = M.applications || [];
       if (apps.length) {
         const n = apps.filter((a) => parQuoi(a.automatisation, p.ini).length).length;
@@ -361,7 +339,6 @@ const DROITS = (() => {
     return { el: cadre, action: ["Nouvel utilisateur", nouveau], rendre: () => { liste(); fiche(); } };
   }
 
-  // l'onglet Groupes, en miroir : ses membres en pastilles sous le choix « + membre » (2B), ses rapports
   function groupes() {
     const [cadre, gauche, droite] = deuxVolets();
     const ul = el("div", "d-l");
@@ -427,8 +404,6 @@ const DROITS = (() => {
     return { el: cadre, action: ["Nouveau groupe", nouveau], rendre: () => { liste(); fiche(); } };
   }
 
-  // l'onglet Emails (1B, PCP049-1122-l) : ce que chacun recoit par email, rapport par rapport, et ses jours ;
-  // l'administrateur coche a sa place (geste « courriel » de BRQ_00377, Parametres rapports)
   const JOURS = [["lun", "LU"], ["mar", "MA"], ["mer", "ME"], ["jeu", "JE"], ["ven", "VE"], ["sam", "SA"], ["dim", "DI"]];
   const OUVRES = ["lun", "mar", "mer", "jeu", "ven"];
   const joursDe = (aut, ini) => (M.courriels[aut] || {})[ini] || [];
@@ -500,8 +475,7 @@ const DROITS = (() => {
     return { el: cadre, action: null, rendre: () => { liste(); fiche(); } };
   }
 
-  // ------------------------------------------------------------ le bandeau, et les lignes des listes
-  const administre = () => localStorage.getItem(CLE_ADMIN) !== "0";   // allume par defaut, garde d'une page a l'autre
+  const administre = () => localStorage.getItem(CLE_ADMIN) !== "0";
   function poserBandeau() {
     const av = $("avatar");
     if (!av || document.querySelector(".dr-sw")) return;
@@ -522,7 +496,7 @@ const DROITS = (() => {
     document.body.classList.add("dr-on");
     document.body.classList.toggle("dr-admin", administre());
   }
-  function compte(aut, sujet) {   // le nombre de personnes qui voient un rapport, et la fenetre de qui
+  function compte(aut, sujet) {
     const n = bouton("d-n");
     const poser = () => { n.textContent = qui(aut).size + " pers."; };
     poser();
@@ -576,11 +550,6 @@ const DROITS = (() => {
     }
   }
 
-  // ------------------------------------------------------------ l'allumage
-  // Comme le reste du portail (commun.js, « le cache ») : le modele garde dans le navigateur s'affiche tout de suite,
-  // puis se revalide en reseau et ne se redessine que s'il a change. Sans lui, le bandeau attendait la reponse a
-  // chaque onglet (Antoine, le 2026-11-23 : « un délai de quelques ms avant que la partie admin s'affiche »).
-  // Efface a la deconnexion avec tout le cache du client (viderCache).
   let demande = false, allume = false;
   function allumer(d) {
     charger(d);
@@ -596,12 +565,11 @@ const DROITS = (() => {
     const cle = moi.adresse + ":/api/admin/droits", garde = relire(cle);
     if (garde && Array.isArray(garde.personnes)) allumer(garde);
     const r = await appeler("GET", "/api/admin/droits");
-    if (r.statut !== 200 || !r.donnees || !Array.isArray(r.donnees.personnes)) {   // non branche, ou pas l'administrateur
-      if (garde && (r.statut === 403 || r.statut === 503)) { oublier(cle); location.reload(); }   // le droit retire ne survit pas au cache
+    if (r.statut !== 200 || !r.donnees || !Array.isArray(r.donnees.personnes)) {
+      if (garde && (r.statut === 403 || r.statut === 503)) { oublier(cle); location.reload(); }
       return;
     }
     stocker(cle, r.donnees);
-    // RGI_02739 : des cases en attente d'« Enregistrer » ne se perdent pas sous la feuille relue
     if (occupe || attente.length || (garde && JSON.stringify(garde) === JSON.stringify(r.donnees))) return;
     allumer(r.donnees);
   }

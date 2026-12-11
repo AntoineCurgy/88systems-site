@@ -1,33 +1,19 @@
-// L'onglet « Retours » (DEC_00457 de PCP009, DEC_00506 de PCP049) : les retours de l'utilisateur et leur etat,
-// lus dans la liste que publie OUT_00382 depuis les RET_ des cellules. La forme est celle qu'Antoine a choisie le
-// 2026-11-04 sur maquettes : le tableau (option D), la barre segmentee de la page Rapports (barre 1), et un panneau
-// de detail et d'historique au clic sur une ligne. La page ne decide de rien : l'API filtre par les droits.
 "use strict";
 
-// la date d'un retour en « 04/11 », comme les autres listes (Antoine, 2026-11-11, DEC_00835, choix 5A)
 const jourCourtRetour = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}` : (iso || ""); };
 
 const ETATS_RETOUR = { recu: ["Reçu", "t-ferme"], en_cours: ["En cours", "t-ambre"], corrige: ["Traité", "t-vert"],
-                       referme: ["Sans suite", "t-ferme"] };   // les mots choisis par Antoine le 2026-11-11 (PCP049-1111-x, A)
-// Les mots de la fenetre « Nouveau retour » (depot d'Antoine du 2026-11-05, recommandations de PCP049-1105-c). Un nouveau
-// besoin ne porte sur rien d'existant : il part sans liste. Un retour passe classe « demande » porte sur une
-// automatisation existante : il se lit « Amelioration ».
-// RGI_01913 (DEC_01211, Antoine a PCP049-1118-af : « un "onglet" autre a cote de Nouveau besoin [...] texte libre, tout
-// simplement ») : « Autre » part comme un nouveau besoin, sans rapport
+                       referme: ["Sans suite", "t-ferme"] };
 const TYPES_RETOUR = [["anomalie", "Anomalie"], ["amelioration", "Amélioration"], ["demande", "Nouveau besoin"], ["autre", "Autre"]];
 const SANS_RAPPORT = ["demande", "autre"];
-// RGI_01879 : le type montre vient du verdict de l'equipe (DEC_01164) ; sans verdict, « À qualifier »
 const MOT_TYPE = { anomalie: "Anomalie", amelioration: "Amélioration", besoin: "Nouveau besoin", question: "Question",
                    a_qualifier: "À qualifier" };
 const EXEMPLES = { anomalie: "Dans le rapport de ce matin, la ligne… affiche… alors que…",
                    amelioration: "J'aimerais ajouter dans le rapport une colonne…",
                    demande: "J'aimerais recevoir chaque semaine un contrôle sur…",
                    autre: "Votre demande, en quelques lignes…" };
-// la barre : Tous, Ouverts (recu et en cours), Traites, Sans suite
 const GROUPES = [["", "Tous", () => true], ["ouverts", "Ouverts", (r) => r.etat === "recu" || r.etat === "en_cours"],
                  ["corriges", "Traités", (r) => r.etat === "corrige"], ["refermes", "Sans suite", (r) => r.etat === "referme"]];
-// Les pieces jointes d'un retour (depot d'Antoine du 2026-11-12 : « un fichier ou des screenshots », RGI_01678) : les memes
-// bornes que l'API, dites avant l'envoi ; une capture se colle aussi dans la fenetre (Ctrl+V)
 const PIECES_MAX = 5;
 const PIECE_MO = 5;
 const PIECES_MO = 10;
@@ -44,7 +30,6 @@ function tagRetour(etat) {
 function vueRetours([rets, autos]) {
   majBandeau(rets.genere_le);
   const liste = rets.retours;
-  // le sous-titre est retire (Antoine, 2026-11-04) : le compte vit sur « Tous »
   const avis = el("p", "avis");
   avis.setAttribute("aria-live", "polite");
 
@@ -69,7 +54,7 @@ function vueRetours([rets, autos]) {
   const nouveau = bouton("btn rt-n", "＋ Nouveau ticket");
   nouveau.addEventListener("click", () => ouvrirNouveau(autos.automatisations, nouveau));
   const outils = el("div", "outils ligne rt-outils");
-  outils.append(barre, el("span", "rt-sp"), lab, nouveau);   // la recherche a droite (DEC_00520, option 5C)
+  outils.append(barre, el("span", "rt-sp"), lab, nouveau);
 
   if (!liste.length) {
     return [el("h1", null, "Tickets"), outils, vueVide("Aucun ticket pour l'instant",
@@ -78,7 +63,6 @@ function vueRetours([rets, autos]) {
 
   const carte = el("div", "carte gd-c");
   const table = el("table", "gd rt");
-  // RGI_01902 (DEC_01207) : le numero de ticket, celui de la demande sans son prefixe interne (le prefixe et les zeros de tete retires)
   const cg = el("colgroup");
   for (const w of ["5.5rem", "7.5rem", "7rem", "8rem", "13rem", "", "9rem"]) {
     const c = el("col");
@@ -100,27 +84,24 @@ function vueRetours([rets, autos]) {
     l.setAttribute("aria-label", `${r.objet}, ${(ETATS_RETOUR[r.etat] || ETATS_RETOUR.recu)[0]} : voir le détail`);
     const e = el("td");
     e.append(tagRetour(r.etat));
-    // DEC_01223 (Antoine, le 2026-11-19 : « il clique sur le numéro du ticket ») : le numero se voit cliquable, et ouvre
-    // la fenetre du ticket, son historique et « Repondre », comme la ligne
     const num = el("td", "mono");
     if (numeroTicket(r.id)) {
       const lien = bouton("lien rt-num", numeroTicket(r.id));
       lien.type = "button";
-      lien.tabIndex = -1;   // la ligne porte deja le clavier
+      lien.tabIndex = -1;
       lien.setAttribute("aria-label", `Ouvrir le ticket ${numeroTicket(r.id)}`);
       num.append(lien);
     }
     l.append(num, el("td", "mono gd-date", jourCourtRetour(r.date)), e, el("td", null, MOT_TYPE[r.type] || "À qualifier"),
              el("td", null, r.nom), el("td", "rt-o", r.objet), el("td", "discret", r.de || ""));
-    // le clic ne remonte pas au document, qui fermerait aussitot le panneau ouvert (commun.js)
     l.addEventListener("click", (ev) => { ev.stopPropagation(); ouvrirDetail(r, l); });
     l.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ouvrirDetail(r, l); } });
     tb.append(l);
     return [l, r];
   });
   table.append(cg, thead, tb);
-  colonnesAuContenu(table, 6, true);   // l'objet du retour prend la place qui reste (DEC_00853)
-  repartirColonnes(table, "c");   // RGI_02289 : une largeur fixe par nature de colonne (DEC_01735)
+  colonnesAuContenu(table, 6, true);
+  repartirColonnes(table, "c");
   carte.append(table);
   const vide = el("p", "vide", "Aucun ticket ne correspond.");
   vide.hidden = true;
@@ -144,32 +125,25 @@ function vueRetours([rets, autos]) {
   return [figerTete(tete), carte, vide];
 }
 
-// RGI_01902 : le numero sans prefixe ni zeros de tete ; une autre forme ne donne rien
 function numeroTicket(ident) {
   const m = /^[A-Z]{3}_0*(\d+)$/.exec(String(ident || ""));
   return m ? m[1] : "";
 }
 
-// RGI_01914 : les mots des etapes, ceux des emails d'etape
 const MOT_ETAPE = { recue: "Reçue", qualifiee: "Qualifiée", cadree: "Cadrée", chiffree: "Chiffrée", acceptee: "Acceptée",
                     en_construction: "En construction", livree: "Livrée, à vérifier", resolue: "Résolue",
                     en_attente_retour: "En attente de votre retour", bloquee: "Bloquée", refusee: "Refusée" };
 const MOT_CANAL = { portail: "par le portail", email: "par email", reunion: "en réunion", antoine: "à Antoine" };
-// « 2026-11-18T14:30:21+01:00 » ou « 2026-11-18 14:33 » en « 18/11 14:30 » ; un jour seul en « 18/11 »
 const quandCourt = (s) => {
   const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
   return m ? `${m[3]}/${m[2]}${m[4] ? ` ${m[4]}:${m[5]}` : ""}` : String(s || "");
 };
 
-// constat 14 de l'audit Fable : l'heure d'un email arrive en UTC (« +00:00 ») ; elle passe a l'heure de Paris
-// (parties() de commun.js, comme l'onglet Emails) avant d'etre rangee et lue ; une heure sans fuseau reste telle quelle
 const aParis = (iso) => {
   const p = /[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/.test(String(iso || "")) && parties(iso);
   return p ? `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}` : iso;
 };
 
-// RGI_01914 (DEC_01207) : le fil d'une demande, dans l'ordre : sa reception, ses etapes, les emails qui lui sont partis,
-// les reponses du demandeur et chaque version publiee qui la cite ; emails et reponses, pour le demandeur seul
 function filDe(r) {
   const fil = [];
   for (const h of r.historique || []) {
@@ -179,11 +153,10 @@ function filDe(r) {
   for (const e of r.etapes || []) fil.push([e.le, `Étape : ${MOT_ETAPE[e.etape] || e.etape}`]);
   for (const m of r.emails || []) fil.push([aParis(m.le), `Email envoyé : ${m.objet}`]);
   for (const x of r.reponses || []) fil.push([x.le, `Réponse ${MOT_CANAL[x.canal] || ""} : ${x.texte}`.replace("  ", " ")]);
-  const cle = (q) => String(q || "").replace("T", " ");   // « 2026-11-18T14:30 » et « 2026-11-18 15:02 » se trient ensemble
+  const cle = (q) => String(q || "").replace("T", " ");
   return fil.sort((a, b) => cle(a[0]).localeCompare(cle(b[0])));
 }
 
-// Le panneau d'un retour : son detail, puis son fil, et « Repondre » sur son ticket ouvert (RGI_01915).
 function ouvrirDetail(r, depuis) {
   const titre = el("h2", null, r.objet);
   titre.id = "panneau-titre";
@@ -205,7 +178,7 @@ function ouvrirDetail(r, depuis) {
   if (r.etat === "referme") ol.append(el("li", "discret", "L'équipe n'y donne pas suite."));
   histo.append(el("h3", null, "Historique"), ol);
   const blocs = [titre, tete, dl, demande, histo];
-  if (r.repondre) {   // RGI_01915 : seulement le demandeur, sur son ticket ouvert
+  if (r.repondre) {
     const rep = bouton("btn", "Répondre");
     rep.type = "button";
     rep.addEventListener("click", () => ouvrirNouveau([], rep, null, r));
@@ -216,8 +189,6 @@ function ouvrirDetail(r, depuis) {
   ouvrirPanneau("retour", blocs, depuis);
 }
 
-// La fenetre « Nouveau retour » : sur quoi, le type, le texte ; elle part par note a l'equipe qui suit
-// l'automatisation (`POST /api/demandes`), ou au pilote du client pour un besoin general.
 function ouvrirNouveau(autos, depuis, choisi, ticket) {
   fermerDemande();
   const voile = el("div", "doc-voile");
@@ -234,12 +205,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   const labSur = el("label", "rt-sur");
   labSur.append(el("span", null, "Sélectionner le rapport"));
   const sur = el("select");
-  // seulement ce que l'utilisateur a le droit de voir (Antoine, 2026-11-05 : « borné à ce qui est visible par utilisateur »)
-  const permises = autos.filter((a) => a.acces !== false);   // une API pas encore deployee ne dit rien : la liste reste entiere
-  // RGI_02483 (DEC_01931, RET_01731 de PCP074, Christopher Boavista, 2026-12-03 : « je n'avais pas accès [...] dans la liste déroulante ») : la
-  // liste ne montre que les rapports, sous le nom que l'utilisateur lit (« Cadrage Even vs Sage - Quittancement »), une
-  // ligne par rapport, jamais une automatisation (Antoine a PCP049-1203-b : « La liste ne doit afficher que les rapports,
-  // pas les "automatisations". »). Le rapport choisi part avec la demande.
+  const permises = autos.filter((a) => a.acces !== false);
   const lignes = [];
   for (const a of permises) {
     for (const r of (a.rapports || []).filter((x) => x.acces !== false && x.sujet)) {
@@ -264,7 +230,6 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
     r.type = "radio";
     r.name = "nature";
     r.value = cle;
-    // sans droit sur l'automatisation du lien, ou sans aucune, il reste le nouveau besoin
     r.checked = cle === ((choisi && !connue) || !lignes.length ? "demande" : "anomalie");
     l.append(r, mot);
     choix.append(l);
@@ -272,8 +237,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   const zone = el("textarea", "dm-t");
   zone.rows = 10;
   zone.setAttribute("aria-label", "Votre demande");
-  // les pieces : un bouton qui ouvre le choix des fichiers, la liste de ce qui partira, chaque piece retirable
-  const cleB = ticket ? "reponse|" + ticket.id : "ticket";   // RGI_02542 : le texte, les pieces et le choix survivent a la fermeture
+  const cleB = ticket ? "reponse|" + ticket.id : "ticket";
   const garde = BROUILLONS.get(cleB);
   const jointes = garde ? garde.jointes : [];
   const fichier = el("input");
@@ -308,7 +272,6 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
     }
     montrerPieces();
   };
-  // jamais grise (la charte, « Le bouton qui attend, et jamais grisé ») : plein, il dit pourquoi au lieu de s'eteindre
   ajouter.addEventListener("click", () => {
     if (jointes.length >= PIECES_MAX) {
       message.className = "message erreur";
@@ -339,18 +302,17 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   const envoyer = bouton("btn", "Envoyer");
   envoyer.type = "submit";
   pied.append(message, envoyer);
-  borner(zone, message);   // PCP049-1211-i
+  borner(zone, message);
   zone.id = "dm-zone";
-  const labZone = el("label", "dm-lab", ticket ? "Votre réponse" : "Décrivez ici");   // un libelle au-dessus de chaque champ (DEC_00520, option 9B)
+  const labZone = el("label", "dm-lab", ticket ? "Votre réponse" : "Décrivez ici");
   labZone.htmlFor = "dm-zone";
-  // l'ordre suit le geste : le type d'abord, puis le rapport s'il en faut un, puis le texte
   const natureChoisie = () => (fen.querySelector("input[name=nature]:checked") || {}).value || "demande";
   const accorder = () => {
     const n = natureChoisie();
     labSur.hidden = SANS_RAPPORT.includes(n);
     zone.placeholder = EXEMPLES[n];
   };
-  if (ticket) {   // RGI_01915 : la meme fenetre, sans type ni rapport : la reponse va au fil du ticket
+  if (ticket) {
     fen.append(x, titre, el("p", "dm-sujet", ticket.objet), labZone, zone, blocPieces, pied);
     zone.placeholder = "Votre réponse à l'équipe…";
   } else {
@@ -416,10 +378,6 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
       : "Envoi impossible pour l'instant. Réessayez dans quelques minutes.";
   });
   voile.append(fen);
-  // RET_01629 : « Retirer » une piece redessine la liste, et son bouton, sorti de la page, n'etait plus « dans » la
-  // fenetre : elle se fermait et la saisie etait perdue ; depuis RGI_02542, aucun clic dehors ne la ferme
-  // RGI_02542 (Antoine, le 2026-12-04 : « il faut vraiment cliquer sur la croix fermer ») : un clic hors de la fenetre
-  // d'une demande ne la ferme pas ; sa croix et Echap la ferment, la saisie n'est jamais perdue
   voile.addEventListener("click", (e) => {
     e.stopPropagation();
   });
@@ -428,9 +386,6 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   (ticket ? zone : sur).focus();
 }
 
-// Le bouton des courriels de rapport ouvre `retours.html?nouveau=<AUT_…>` : la fenetre « Nouveau retour » sur cette
-// automatisation, apres la connexion s'il le faut (Antoine, 2026-11-05 : « Donnons le lien directement de l'onglet
-// faire une demande », note de PCP001). Le parametre part de l'adresse : un rechargement ne rouvre rien.
 function ouvrirDepuisLien(autos) {
   const q = new URLSearchParams(location.search);
   const cible = q.get("nouveau");

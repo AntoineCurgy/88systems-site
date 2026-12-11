@@ -1,15 +1,9 @@
-// L'onglet « Journaux » (Antoine, 2026-11-11, DEC_00817 : « je préfère A, mais visible par tous, filtré par gouvernance
-// par accès aux automatisations / rapports bien sur ») : la forme A de la planche du 2026-11-10, le fil des passages des
-// sept derniers jours groupe par jour, sur le modele de l'onglet Emails ; la barre segmentee et la recherche, le detail
-// dans la fenetre centree. L'API ne rend que les automatisations ou « Gouvernance » donne un droit a la personne.
 "use strict";
 
 const SOURCE_JOURNAUX = { chemin: "/api/journaux", verifier: (d) => Array.isArray(d.passages) };
-// RESULTAT, la fenetre d'un passage et ce qu'elle lit vivent dans commun.js : l'onglet Automatisations l'ouvre aussi (DEC_02088, Antoine a PCP049-1206-l : « je comprends pas pourquoi on affiche pas exactement la meme fenetre popup que quand on clique sur une ligne dans le journal ? »)
 const GROUPES_JOURNAUX = [["", "Tous", () => true], ["echec", "Échecs", (p) => p.resultat === "échec"],
                           ["alerte", "Alertes", (p) => p.resultat === "alerte"], ["ecarts", "Écarts", (p) => p.resultat === "écarts"]];
 const filtresJournaux = { g: "", q: "" };
-
 
 function vue(d) {
   const titre = el("h1", null, "Journal");
@@ -38,7 +32,7 @@ function vue(d) {
   champ.addEventListener("input", () => { filtresJournaux.q = champ.value.trim().toLowerCase(); filtrer(); });
   lab.append(champ);
   const outils = el("div", "outils ligne rt-outils");
-  outils.append(barre, el("span", "rt-sp"), lab);   // la recherche a droite, comme les onglets Retours et Emails
+  outils.append(barre, el("span", "rt-sp"), lab);
 
   const carte = el("div", "carte gd-c");
   const table = el("table", "gd ev");
@@ -49,7 +43,7 @@ function vue(d) {
   for (const t of ["Heure", "Automatisation", "Résultat", "Durée", "Description"]) tr.append(el("th", null, t));
   thead.append(tr);
   table.append(cg, thead);
-  colonnesAuContenu(table, 5, true);   // la description prend la place qui reste (DEC_00853)
+  colonnesAuContenu(table, 5, true);
   const groupes = [];
   for (const jour of [...new Set(passages.map((p) => p.date))]) {
     const du = passages.filter((p) => p.date === jour);
@@ -94,8 +88,6 @@ function vue(d) {
     }
   }
   filtrer();
-  // arrivee depuis une ligne d'Automatisations (journaux.html?auto=AUT_…) : la fiche de son dernier passage s'ouvre,
-  // une fois ; l'adresse perd ?auto pour qu'une relecture ne la rouvre pas (Antoine, 2026-11-11)
   const auto = new URLSearchParams(location.search).get("auto");
   if (auto) {
     history.replaceState(null, "", location.pathname);
@@ -107,8 +99,6 @@ function vue(d) {
   return [figerTete(tete), carte];
 }
 
-// RGI_02020 (Antoine, depot du 2026-11-23 : « il faut masquer le journal pour tous sauf pour admin ») : l'onglet est a
-// l'administrateur seul ; une autre adresse qui ouvre la page par son lien ne lit rien, l'API le lui refuse aussi.
 demarrer(async () => {
   if (!moi.onglet_journaux) {
     poser([el("h1", null, "Journal"), vueVide("Journal réservé", "Le journal des automatisations est réservé à l'administrateur du portail.")], true);

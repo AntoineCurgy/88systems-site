@@ -1,6 +1,3 @@
-// La page de connexion, publique : l'adresse, puis le code recu par courriel.
-// Deja connecte, on part tout de suite vers la page demandee. `retour` ne peut nommer
-// qu'une page du portail : jamais une adresse exterieure.
 "use strict";
 
 const demande = new URLSearchParams(location.search);
@@ -15,9 +12,6 @@ function retour() {
   return PAGES.includes(page) ? page + (requete ? "?" + requete : "") : "index.html";
 }
 
-// RGI_01870 : le lien direct de la carte (choix A d'Antoine, PCP057-1116-a, 2026-11-17) ramene, apres le code, a la
-// page seule de la carte, sans le menu du portail, sur l'adresse de l'API du client (jamais une adresse recue) ;
-// l'ancre et la vue gardent leurs seuls caracteres sans danger.
 function pageCarte(q) {
   const carte = q.get("carte") || "", vue = q.get("vue") || "";
   return API + "/api/cartographie/page"
@@ -25,16 +19,11 @@ function pageCarte(q) {
     + (/^[A-Za-z0-9_-]{1,80}$/.test(carte) ? "#" + carte : "");
 }
 
-// RGI_01998 : le lien direct d'un ecran de travail (la page des comptables fournisseurs de CDP, la premiere) ramene,
-// apres le code, a cet ecran, sur l'adresse de l'API du client ; l'identifiant garde ses seuls caracteres sans danger.
 function pageEcran(q) {
   const aut = q.get("aut") || "";
   return /^[A-Za-z0-9_]{1,40}$/.test(aut) ? API + "/api/automatisations/" + aut + "/page" : "index.html";
 }
 
-// RGI_02076 : une page reservee (le plan d'action de Terres & Eaux) ramene, apres le code, a son adresse du site, a cote
-// de cette page ; le nom garde ses seuls caracteres sans danger
-// RGI_02116 : l'onglet demande (#etapes) traverse la connexion, ses seuls caracteres sans danger
 function pageReservee(q) {
   const nom = q.get("nom") || "", ancre = q.get("ancre") || "";
   if (!(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(nom) && nom.length <= 40)) return "index.html";
@@ -49,7 +38,6 @@ function direConnexion(texte, erreur = false, contact = null) {
   m.replaceChildren();
   m.className = "message" + (erreur ? " erreur" : "");
   if (contact) {
-    // « Cette adresse n'a pas encore de compte. Écrivez à <contact> pour que l'administrateur vous ajoute. »
     const a = el("a", null, contact);
     a.href = "mailto:" + contact;
     m.append("Cette adresse n'a pas encore de compte. Écrivez à ", a, " pour que l'administrateur vous ajoute.");
@@ -79,15 +67,12 @@ $("f-adresse").addEventListener("submit", async (e) => {
   const { statut, donnees } = await appeler("POST", "/api/connexion", { adresse: adresseSaisie });
   if (statut !== 200 || !donnees) return direConnexion(PANNE_SERVICE, true);
   if (donnees.inconnue) {
-    // Decision d'Antoine du 2026-10-04 : une adresse sans compte ne recoit pas de code,
-    // on reste a l'etape 1 et on lui dit a qui ecrire.
     champ.setAttribute("aria-invalid", "true");
     return direConnexion("", true, String(donnees.contact || CONTACT));
   }
   if (donnees.ok !== true) return direConnexion(String(donnees.message || PANNE_SERVICE), true);
   $("adresse-envoyee").textContent = adresseSaisie;
   for (const c of cases()) c.value = "";
-  // constat 12 de l'audit Fable : trop de codes demandes en un quart d'heure, aucun ne part ; le dernier recu vaut
   direConnexion(donnees.deja ? "Trop de codes demandés : aucun nouveau code n’est parti. Saisissez le dernier code reçu, il reste valable." : "");
   etape(2);
 });
@@ -105,7 +90,7 @@ $("f-code").addEventListener("submit", async (e) => {
   }
   if (statut === 429) return direConnexion("Trop d'essais. Attendez un quart d'heure, puis demandez un nouveau code.", true);
   if (statut !== 200) return direConnexion(PANNE_SERVICE, true);
-  viderCache();   // un nouveau compte ne voit jamais le cache d'un autre
+  viderCache();
   location.replace(retour());
 });
 
@@ -115,7 +100,7 @@ cases().forEach((x, i, toutes) => {
   x.addEventListener("focus", () => x.select());
   x.addEventListener("input", () => {
     const chiffres = x.value.replace(/\D/g, "");
-    if (chiffres.length > 1) return repartir(chiffres, i);   // remplissage automatique du code entier
+    if (chiffres.length > 1) return repartir(chiffres, i);
     x.value = chiffres;
     if (chiffres && toutes[i + 1]) toutes[i + 1].focus();
   });
@@ -134,18 +119,17 @@ cases().forEach((x, i, toutes) => {
 
 function repartir(chiffres, depuis) {
   const toutes = cases();
-  const debut = chiffres.length >= 6 ? 0 : depuis;   // un code complet colle remplit tout
+  const debut = chiffres.length >= 6 ? 0 : depuis;
   chiffres.slice(0, 6 - debut).split("").forEach((d, j) => { toutes[debut + j].value = d; });
   const suivant = Math.min(debut + chiffres.length, 5);
   toutes[suivant].focus();
 }
 
-// Deja connecte (cookie valide) : on ne redemande rien.
 (async () => {
   const motif = MOTIFS[demande.get("motif")];
   direConnexion(motif || "");
   etape(1);
-  if (motif) return;   // arrive ici parce que la session a pris fin : ne pas repartir tout seul
+  if (motif) return;
   const { statut } = await appeler("GET", "/api/moi");
   if (statut === 200) location.replace(retour());
 })();

@@ -1,6 +1,3 @@
-// La page Cartographie : la carte du systeme d'information du client, telle que la publie sa
-// cellule de cartographie (DEC_00181, Antoine, 2026-10-31). Une page a part, dans un nouvel
-// onglet ; « cartographie en cours » tant qu'elle n'est pas publiee. Le reste vit dans commun.js.
 "use strict";
 
 function dateCarte(iso) {
@@ -23,7 +20,7 @@ function vueCartographie([d]) {
     lien.setAttribute("aria-label", "Ouvrir la cartographie (nouvel onglet)");
     const gestes = el("div", "ca-g");
     gestes.append(lien);
-    if (d.pdf) {   // RGI_01751 : le PDF de la carte, une vue par page (DEC_00961)
+    if (d.pdf) {
       const pdf = el("a", "btn btn-s ca-b");
       pdf.append(ico("telecharger", 15), "Télécharger en PDF");
       pdf.href = API + "/api/cartographie/pdf";
@@ -38,8 +35,6 @@ function vueCartographie([d]) {
   return [el("h1", null, "Cartographie"), sous, carte];
 }
 
-// Le lien direct vers une vue (Antoine, 2026-11-12) : cartographie.html?carte=<ancre>&vue=<vue> ouvre la carte sur
-// cette vue, une fois connecte ; une seule fois par minute, pour ne jamais boucler si la carte refusait la session.
 function lienVue() {
   const q = new URLSearchParams(location.search);
   const carte = q.get("carte") || "", vue = q.get("vue") || "";

@@ -5,23 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Les rapports des automatisations de l'Entreprise de démonstration, et l'état de ces automatisations.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="kcp-parti-de" content="kcp-app de PCP056 (une page par écran), puis la maquette v14 validée par Antoine le 2026-10-04 ; référence du profil portail du standard des pages">
 <title>Aide · Portail des rapports</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231c2b4a'/%3E%3Ctext x='50' y='68' font-size='52' font-family='Georgia,serif' fill='%23faf8f3' text-anchor='middle'%3E88%3C/text%3E%3C/svg%3E">
-<!--
-  Le portail des rapports de l'Entreprise de démonstration, d'apres la maquette v14 validee
-  par Antoine le 2026-10-04. Une page par ecran, sur le modele de l'app web KCP
-  (2026-10-06) : commun.js porte ce qui est partage, chaque page a son script. Le bandeau,
-  le rail et le pied sont recopies dans chaque page ; seul change aria-current.
-  Aucun secret ici : tout ce qui est servi au navigateur est public. La session vit dans
-  un cookie HttpOnly pose par l'API. logo-demo.css est pose a la publication.
--->
 <script>(function(){try{var m=JSON.parse(localStorage.getItem("portail:demo:moi")||"null");if(m&&m.adresse){var c=document.documentElement.classList;c.toggle("sans-retours",!m.onglet_retours);c.toggle("sans-envois",!m.onglet_envois);c.toggle("sans-journaux",!m.onglet_journaux);c.toggle("sans-contrats",!m.onglet_contrats)}}catch(e){}})();</script>
-<link rel="stylesheet" href="portail.css?v=edd5e70edf">
+<link rel="stylesheet" href="portail.css?v=8b259d9d6c">
 <link rel="stylesheet" href="logo-demo.css?v=155fbdc213">
-<script defer src="commun.js?v=a092c1859f"></script>
-<script defer src="aide.js?v=b25ec71bce"></script>
-<script defer src="droits.js?v=2aba7af4c3"></script>
+<script defer src="commun.js?v=e72e5cb3c7"></script>
+<script defer src="aide.js?v=864782a177"></script>
+<script defer src="droits.js?v=5d382ac52a"></script>
 </head>
 <body>
 <a class="evitement" href="#contenu">Aller au contenu</a>
@@ -59,9 +50,7 @@
   </aside>
   <div class="droite">
     <main class="contenu" id="contenu" tabindex="-1">
-  <!-- DEC_02066 (choix 1A d'Antoine a PCP049-1205-as) : l'aide reecrite onglet par onglet, le texte verifie contre le code
-       des onglets ; le titre, la phrase et le sommaire restent fixes (« Reste 100% fixe ») -->
-  <div class="tete-fixe tete-aide"><h1 tabindex="-1">Aide</h1>
+    <div class="tete-fixe tete-aide"><h1 tabindex="-1">Aide</h1>
   <p class="sous-titre">Le portail en cinq minutes.</p></div>
   <div class="aide">
     <nav class="aide-som carte" aria-label="Sommaire de l'aide"><a href="#portail">Le portail</a><a href="#connexion">Se connecter</a><a href="#accueil">Accueil</a><a href="#rapports">Rapports</a><a href="#applications">Applications</a><a href="#automatisations">Automatisations</a><a href="#etat">Comment lire l'état</a><a href="#cartographie">Cartographie</a><a href="#tickets">Tickets</a><a href="#emails">Emails</a><a href="#journal">Journal</a><a href="#parametres">Paramètres</a><a href="#contact">Une question</a></nav>

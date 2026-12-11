@@ -1,9 +1,3 @@
-// L'onglet « Contrats » (DEC_02115 de PCP009, DEC_02119, DEC_02123, DEC_02126 de PCP049) : les pieces commerciales entre
-// 88Systems et le client, lues par /api/contrats dans le registre des pieces (BRQ_00435) : devis, contrats, ordres de
-// mission, avenants, proces-verbaux, factures et avoirs, en attente de signature, signes, emis. La forme est la maquette v4
-// (+TEMP-CLAUDE/2026-12-07-onglet-commercial/v4/) : la liste et ses filtres dans la tete figee, la ligne des en-tetes figee,
-// un panneau fige a droite, une ligne par champ (1A), le statut en pastille (2A) ; aucune phrase sous le titre, aucun
-// bouton de lien a copier (DEC_02123). Les cas : +MEMOIRE-DE-TRAVAIL/CONCEPTION-CAS-ECRAN-CONTRATS.md.
 "use strict";
 
 const SOURCE_CONTRATS = { chemin: "/api/contrats", verifier: (d) => Array.isArray(d.pieces) };
@@ -18,7 +12,6 @@ const STATUTS_CONTRAT = { attente: ["En attente de signature", "t-bleu"], signe:
   bloquante: ["Réserve bloquante", "t-rouge"], tacite: ["Réputé reçu", "t-vert"], a_payer: ["À payer", "t-bleu"],
   echue: ["Échue", "t-ambre"], payee: ["Payée", "t-vert"], partielle: ["Payée en partie", "t-ambre"],
   annulee: ["Annulée par avoir", "t-ferme"], avoir: ["Émis", "t-ferme"] };
-// une piece close sans suite (refusee, expiree) reste visible comme les autres, a sa date (choix 1A d'Antoine a PCP049-1207-s)
 const filtresContrats = { t: "", q: "" };
 let choisieContrat = null;
 
@@ -63,7 +56,6 @@ function panneauContrat(pan, p) {
   if (p.pdf) {
     const act = el("div", "co-act");
     const a = el("a", "btn plein");
-    // l'adresse du PDF est celle de l'API ; relative, elle partait vers la page publiee et tombait en 404 (Antoine, le 2026-12-07 a 19h21)
     a.href = API + p.pdf;
     a.target = "_blank";
     a.rel = "noopener";
@@ -161,7 +153,6 @@ function vueContrats(d) {
 }
 
 demarrer(async () => {
-  // DEC_02132 : hors des groupes que nomme la fiche du client, l'onglet n'existe pas : l'adresse ramene a l'accueil
   if (!moi.onglet_contrats) {
     location.replace("index.html");
     return;

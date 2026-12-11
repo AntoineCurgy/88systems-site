@@ -1,7 +1,3 @@
-// L'onglet Agents IA (Antoine, 2026-11-12, DEC_00892 : « 1A ok mais sans la partie "imaginés" ») : le tableau a lignes
-// de l'onglet Automatisations, un groupe par etape, l'en-tete des colonnes fige, la barre de filtres par etape, la fiche
-// dans la fenetre centree. Les agents viennent de /api/agents, la liste publiee par la cellule qui les construit ;
-// l'etat des automatisations dont ils se servent, de /api/automatisations. Visible par toute personne connectee.
 "use strict";
 
 let autosParId = new Map();
@@ -11,7 +7,6 @@ const GROUPES_AG = { 1: "Agents en essai", 2: "Agents en recette", 3: "Agents en
 
 function params() { return new URLSearchParams(location.search); }
 
-// une automatisation dont l'agent se sert : son numero court, son nom, la pastille de son etat reel
 function puceAuto(id) {
   const auto = autosParId.get(id);
   const st = auto ? statutDe(auto) : "construction";
@@ -109,8 +104,6 @@ function ouvrirFiche(id) {
   ouvrirPanneau("fiche", ficheAgent(a), depuis);
 }
 
-// RGI_02022 : la vue des agents est un filtre de l'onglet Automatisations : sa barre d'etat d'abord, chaque filtre menant
-// a la liste des automatisations, puis « Agents IA », choisi ; la barre des etapes des agents reste, a droite
 function barreVue(autosD, nAgents) {
   const nA = compter(autosD.automatisations);
   const barreA = el("div", "gb-barre");
@@ -130,7 +123,7 @@ function barreVue(autosD, nAgents) {
 function vueAgents([autosD, agD]) {
   majBandeau(agD.maj || autosD.maj);
   autosParId = new Map(autosD.automatisations.map((x) => [String(x.id), x]));
-  agentsVus = agD.agents.filter((a) => a.etape > 0);   // les agents imagines ne se montrent pas (DEC_00892)
+  agentsVus = agD.agents.filter((a) => a.etape > 0);
   if (!agentsVus.length) {
     const vide = el("div", "outils ligne");
     vide.append(barreVue(autosD, 0));

@@ -1,10 +1,7 @@
-// La page des rapports : la liste par domaine. RGI_02288 (depot d'Antoine du 2026-11-29 a 12h52 : « on peut enlever la colonne
-// résumé de l'onglet rapports. c'est inutile, on peut désactiver et archiver complètement cette fonction du portail ») : plus de
-// résumé, ni colonne, ni panneau, ni route ; il vit dans l'historique Git (avant le commit de RGI_02288).
 "use strict";
 
 const ORDRE_DOMAINES = ["Contrôles de cohérence", "Flux entre systèmes", "Lettrages", "Grands livres", "Référentiels"];
-const filtres = { e: "", q: "", domaine: { g: null } };   // gardes d'un rendu a l'autre : la revalidation ne les perd pas
+const filtres = { e: "", q: "", domaine: { g: null } };
 
 function ordreDomaines(raps) {
   const vus = [...new Set(raps.map((r) => r.domaine || "Autres"))];
@@ -32,14 +29,11 @@ function vueRapports([donnees, autos]) {
   const avis = el("p", "avis");
   avis.setAttribute("aria-live", "polite");
 
-  // le sous-titre est retire (Antoine, 2026-11-04) : le compte vit sur « Tous » ; seul le compte des acces restreints, qu'aucun
-  // filtre ne porte, reste, et seulement s'il y en a
   const sous = restreints ? el("p", "sous-titre") : null;
   if (sous) sous.append(cadenas(14), `${restreints} en accès restreint`);
 
   const domaines = ordreDomaines(raps);
 
-  // recherche et etats
   const ligne = el("div", "outils ligne");
   const lab = el("label", "cherche");
   lab.append(el("span", "sr", "Rechercher un rapport"));
@@ -49,7 +43,7 @@ function vueRapports([donnees, autos]) {
   champ.value = f.q;
   champ.addEventListener("input", () => { f.q = champ.value.trim().toLowerCase(); filtrer(); });
   lab.append(champ);
-  const pe = el("div", "gb-barre");   // le meme composant que les filtres des autres onglets (2026-11-11)
+  const pe = el("div", "gb-barre");
   pe.setAttribute("role", "group");
   pe.setAttribute("aria-label", "État");
   for (const [v, texte] of [["", "Tous"], ["ok", "Fonctionnels"], ["interrompu", "Interrompus"], ["construction", "En construction"]]) {
@@ -59,29 +53,22 @@ function vueRapports([donnees, autos]) {
     b.addEventListener("click", () => { f.e = v; filtrer(); });
     pe.append(b);
   }
-  // les groupes de filtres sur une ligne, la recherche a droite (Antoine, 2026-11-04, DEC_00520, option 5C)
   ligne.append(pe, el("span", "rt-sp"), lab);
   const outils = ligne;
-  // DEC_02401 : les domaines en menu, a gauche ; la ligne des pastilles par logiciel (RGI_02706) et les bandes sont retirees
   const domaineDe = (r) => r.domaine || "Autres";
   const menu = menuGroupes(raps, domaines.map((g) => [g, g]), domaineDe, f.domaine,
                            { titre: "Domaines", tout: "Tous les rapports" }, () => filtrer());
 
-  // le tableau
   const carte = el("div", "carte gd-c");
   const table = el("table", "gd");
   const cg = el("colgroup");
-  for (const w of ["", "8.5rem", "8rem", "8rem", "9.5rem"]) {   // cinq colonnes : Documentation retiree (RGI_02707, DEC_02217)
-    // Documentation tient son bouton (2026-11-04)
+  for (const w of ["", "8.5rem", "8rem", "8rem", "9.5rem"]) {
     const c = el("col");
     if (w) c.style.width = w;
     cg.append(c);
   }
   const thead = el("thead");
   const tr = el("tr");
-  // RGI_02278 : chaque colonne porte un titre visible (Antoine, 2026-11-29 : « toute colonne a un entete visible tout simplement »)
-  // DEC_02051 (choix A d'Antoine a PCP049-1205-v) : le contenu s'aligne selon la nature de la colonne, et le titre comme lui :
-  // le texte a gauche (Rapport, Systèmes, État, Date), un bouton au centre (Documentation, Télécharger)
   for (const [texte, classe] of [["Rapport"], ["Systèmes"], ["État"], ["Date"], ["Télécharger", "c"]]) {
     const th = el("th", classe);
     th.scope = "col";
@@ -90,10 +77,10 @@ function vueRapports([donnees, autos]) {
   }
   thead.append(tr);
   table.append(cg, thead);
-  colonnesAuContenu(table, 1, true);   // le nom du rapport prend la place qui reste (DEC_00853 ; le résumé est retiré, RGI_02288)
-  repartirColonnes(table, "b");   // RGI_02289 : proportionnelle au contenu (DEC_01735)
+  colonnesAuContenu(table, 1, true);
+  repartirColonnes(table, "b");
   const lignes = [];
-  const tb = el("tbody");   // une seule liste, sans bande par domaine (DEC_02401)
+  const tb = el("tbody");
   for (const r of raps) {
     const l = ligneRapport(r, avis, autosParId.get(String(r.automatisation)));
     lignes.push([l, r]);
@@ -127,46 +114,32 @@ function vueRapports([donnees, autos]) {
 function ligneRapport(r, avis, auto) {
   const tr = el("tr");
   tr.dataset.r = "1";
-  tr.dataset.aut = String(r.automatisation || "");   // RGI_01949 : l'oeil et le compte des droits de l'administrateur (droits.js)
+  tr.dataset.aut = String(r.automatisation || "");
   const nom = el("th");
   nom.scope = "row";
   const f = el("td", "td-f", flux(r.flux));
   const etat = el("td");
-  const date = el("td", "la-d mono gd-date");   // le style de la date des automatisations, sur une ligne
+  const date = el("td", "la-d mono gd-date");
   const action = el("td", "act");
   if (!r.acces) {
     tr.className = "restreint";
     nom.append(colonneAction(cadenas(14)), String(r.sujet));
-    // DEC_02274 : « Demander l'accès » a la place de « Accès restreint », qui ne faisait que renvoyer a l'administrateur
     action.append(boutonAcces({ id: r.automatisation, nom: r.sujet, rapport: String(r.sujet) }, avis));
   } else {
     nom.append(colonneAction(null), String(r.sujet));
-    // une demande sur ce rapport, chez la cellule qui porte son automatisation (DEC_00165, 2026-10-31)
-    // les boutons d'une ligne restent ensemble, meme quand le nom passe a la ligne
     const outilsL = el("span", "dm-g");
     outilsL.append(boutonDemande({ id: r.automatisation, nom: r.sujet, rapport: String(r.sujet) }, "dm-b"));
-    // RGI_01887 : recalculer a une date d'arrete, a cote de la demande, pour un rapport que l'index marque
     if (r.arrete_au_choix) outilsL.append(boutonArrete(r, String(r.sujet), "/api/rapports/" + encodeURIComponent(r.id) + "/rafraichir",
                                                        date, avis, relireBientot));
-    // rafraichir ce seul rapport (Antoine, 2026-11-02, DEC_00379 de PCP001 : « un bouton par ligne, quand on clique
-    // sur un bouton ca raffraichit uniquement ce rapport ») ; absent si le portail ne sait pas le demander
-    // la fleche, dans sa colonne a gauche du nom (Antoine, 2026-11-11, DEC_00835, choix 1A)
     if (r.rafraichir) nom.firstChild.append(boutonRafraichir(r, r.sujet, "/api/rapports/" + encodeURIComponent(r.id) + "/rafraichir",
                                                              date, avis, relireBientot, "Rafraîchir ce rapport"));
     nom.append(outilsL);
     const t = tag(etatAffiche(r));
     if (t) etat.append(t);
-    // la date et l'heure du dernier passage, a Paris (demande des metiers, 2026-10-08)
     const h = heureDe(r.produit_le);
     date.textContent = (r.fige ? FIGE : jourCourt(r.jour) + (h ? " à " + h : "")) + (r.test ? " · " + TEST : "") + (r.rodage ? " · " + RODAGE : "");
     montrerRafraichissement(r, r.sujet, date, avis, relireBientot);
-    // « Notice » devient « Documentation » : le bouton et la fenetre de l'onglet Automatisations, la notice
-    // y est la quatrieme piece (Antoine, 2026-11-04) ; la couleur de Notice (2026-10-30) tombe avec lui.
-    // RGI_02707 (DEC_02217) : plus de colonne Documentation ici ; elle est celle de l'automatisation, dans son onglet
     if (r.livrable === "interface" || r.construction) {
-      // Decisions d'Antoine : une interface depose dans un autre systeme (2026-10-04) ; un
-      // rapport d'une automatisation en construction ne se telecharge pas (2026-10-08).
-      // On voit leur etat et leur resume, jamais de bouton de telechargement.
     } else if (r.telechargeable) {
       const a = el("a", "btn b-l");
       a.append(ico("telecharger", 15), "Télécharger");
@@ -174,8 +147,6 @@ function ligneRapport(r, avis, auto) {
       a.setAttribute("aria-label", "Télécharger " + r.sujet);
       action.append(a);
     } else {
-      // Decision d'Antoine du 2026-10-03 : un passage interrompu ne se telecharge pas,
-      // et l'utilisateur qui essaie recoit une explication, pas une erreur.
       const b = bouton("btn b-l eteint");
       b.append(ico("telecharger", 15), "Télécharger");
       b.setAttribute("aria-disabled", "true");
@@ -186,12 +157,9 @@ function ligneRapport(r, avis, auto) {
       action.append(b);
     }
   }
-  tr.append(nom, f, etat, date, action);   // sans « Système d'origine », redondant avec Systèmes (Antoine, 2026-11-11)
+  tr.append(nom, f, etat, date, action);
   return tr;
 }
-
-// ------------------------------------------------------------------ rafraichir une ligne
-// le bouton et son etat vivent dans commun.js : l'onglet Automatisations les pose aussi (PCP049-1110-p, 2026-11-10)
 
 let relectureRaf = null;
 function relireBientot() {
