@@ -595,6 +595,7 @@ if ($("deconnexion")) {
 let observeTete = null;
 function figerTete(tete) {
   if (observeTete) observeTete.disconnect();
+  titreAuBandeau();
   const poserHauteur = () => document.documentElement.style.setProperty("--tete", tete.getBoundingClientRect().height + "px");
   if (typeof ResizeObserver === "function") { observeTete = new ResizeObserver(poserHauteur); observeTete.observe(tete); }
   requestAnimationFrame(poserHauteur);
@@ -632,9 +633,21 @@ function suivreCoupes(zone) {
   demanderCoupes();
 }
 
+function titreAuBandeau() {
+  const h1 = document.querySelector("#contenu > h1, #contenu > .tete-fixe > h1, .tete-aide > h1");
+  const bin = document.querySelector(".haut .b-in");
+  if (!bin) return;
+  let t = bin.querySelector(".b-titre");
+  if (!h1) { if (t) t.remove(); return; }
+  if (!t) { t = el("span", "b-titre"); t.setAttribute("aria-hidden", "true"); bin.append(t); }
+  t.textContent = h1.textContent.trim();
+  h1.classList.add("au-bandeau");
+}
+
 function poser(noeuds, premier) {
   const zone = $("contenu");
   zone.replaceChildren(...noeuds);
+  titreAuBandeau();
   suivreCoupes(zone);
   if (premier) {
     const h1 = zone.querySelector("h1");
@@ -646,6 +659,7 @@ function montrerErreur(err) {
   const p = el("p", "erreur", (err && err.message) || PANNE_SERVICE);
   p.setAttribute("role", "alert");
   $("contenu").replaceChildren(el("h1", null, document.title.split(" · ")[0]), p);
+  titreAuBandeau();
 }
 
 async function demarrer(charger) {

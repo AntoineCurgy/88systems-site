@@ -118,6 +118,13 @@ html.sans-journaux a[data-page="journaux"], html.sans-contrats a[data-page="cont
 .b-op { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--t-meta); opacity: .9; }
 .b-barre { width: 1px; height: 1.6rem; background-color: var(--sur-marque); }
 .b-m { opacity: .8; font-size: var(--t-meta); }
+
+.b-in { position: relative; }
+.b-titre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding-bottom: var(--s1); border-bottom: 2px solid var(--rail-on); color: var(--surface); font-size: var(--t-chiffre); font-weight: 500; letter-spacing: .01em; line-height: 1; white-space: nowrap; pointer-events: none; }
+@media (min-width: 64.01rem) { .au-bandeau { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+@media (max-width: 64rem) { .b-titre { display: none; } }
+
+.appli:not(:has(.rail a[data-page="accueil"][aria-current="page"])) .bas { display: none; }
 .avatar { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: var(--r-rond); background-color: var(--surface); color: var(--marque); font-weight: 500; font-size: var(--t-meta); flex: none; }
 
 .appli {
