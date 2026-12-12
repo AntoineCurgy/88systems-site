@@ -639,8 +639,8 @@ function titreAuBandeau() {
   if (!bin) return;
   let t = bin.querySelector(".b-titre");
   if (!h1) { if (t) t.remove(); return; }
-  if (!t) { t = el("span", "b-titre"); t.setAttribute("aria-hidden", "true"); bin.append(t); }
-  t.textContent = h1.textContent.trim();
+  if (!t) { t = el("span", "b-titre"); t.setAttribute("aria-hidden", "true"); t.append(el("span")); const t2 = bin.querySelector(".b-t2"); if (t2) t2.after(t); else bin.append(t); }
+  t.firstChild.textContent = h1.textContent.trim();
   h1.classList.add("au-bandeau");
 }
 
