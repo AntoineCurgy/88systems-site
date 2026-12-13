@@ -491,8 +491,8 @@ const DROITS = (() => {
     const u = bouton("comme-o dr-haut dr-adm");
     u.append(svg("gens"), "Utilisateurs");
     u.addEventListener("click", () => ouvrir("u"));
-    const o = document.querySelector(".comme-o");
-    (o || av).before(sw, u);
+    const outils = $("plus-outils"), o = document.querySelector(".comme-o");
+    if (outils) outils.append(u, sw); else (o || av).before(sw, u);
     document.body.classList.add("dr-on");
     document.body.classList.toggle("dr-admin", administre());
   }

@@ -37,8 +37,10 @@ const ICONES = {
   "livre": "<path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/>",
   "machine": "<rect x=\"2\" y=\"2\" width=\"20\" height=\"8\" rx=\"2\" ry=\"2\"/><rect x=\"2\" y=\"14\" width=\"20\" height=\"8\" rx=\"2\" ry=\"2\"/><line x1=\"6\" y1=\"6\" x2=\"6.01\" y2=\"6\"/><line x1=\"6\" y1=\"18\" x2=\"6.01\" y2=\"18\"/>",
   "menu": "<line x1=\"3\" y1=\"6\" x2=\"21\" y2=\"6\"/><line x1=\"3\" y1=\"12\" x2=\"21\" y2=\"12\"/><line x1=\"3\" y1=\"18\" x2=\"21\" y2=\"18\"/>",
+  "oeil": "<path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
   "parametres": "<line x1=\"4\" y1=\"21\" x2=\"4\" y2=\"14\"/><line x1=\"4\" y1=\"10\" x2=\"4\" y2=\"3\"/><line x1=\"12\" y1=\"21\" x2=\"12\" y2=\"12\"/><line x1=\"12\" y1=\"8\" x2=\"12\" y2=\"3\"/><line x1=\"20\" y1=\"21\" x2=\"20\" y2=\"16\"/><line x1=\"20\" y1=\"12\" x2=\"20\" y2=\"3\"/><line x1=\"1\" y1=\"14\" x2=\"7\" y2=\"14\"/><line x1=\"9\" y1=\"8\" x2=\"15\" y2=\"8\"/><line x1=\"17\" y1=\"16\" x2=\"23\" y2=\"16\"/>",
   "piece-jointe": "<path d=\"M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48\"/>",
+  "points": "<circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/>",
   "prospection": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>",
   "rafraichir": "<g class=\"net\" stroke-width=\"1.5\"><polyline points=\"23 4 23 10 17 10\"/><polyline points=\"1 20 1 14 7 14\"/><path d=\"M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15\"/></g>",
   "rapports": "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/><line x1=\"16\" y1=\"13\" x2=\"8\" y2=\"13\"/><line x1=\"16\" y1=\"17\" x2=\"8\" y2=\"17\"/>",
@@ -437,7 +439,8 @@ function poserComme() {
     av.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrirComme(); } });
     const o = bouton("comme-o", "Voir comme…");
     o.addEventListener("click", ouvrirComme);
-    av.before(o);
+    const outils = $("plus-outils");
+    if (outils) { o.prepend(ico("oeil", 16)); outils.append(o); } else av.before(o);
   }
   let b = $("bandeau-comme");
   if (!moi.comme) { if (b) b.remove(); return; }
@@ -523,6 +526,26 @@ function ouvrirComme() {
     });
   });
 }
+
+function menuPlus() {
+  const b = $("r-plus"), p = $("plus");
+  if (!b || !p || b.dataset.pret) return;
+  b.dataset.pret = "1";
+  const fermer = () => { p.hidden = true; b.setAttribute("aria-expanded", "false"); };
+  b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!p.hidden) { fermer(); return; }
+    p.hidden = false;
+    const r = b.getBoundingClientRect();
+    p.style.left = Math.round(r.right + 8) + "px";
+    p.style.top = Math.round(Math.max(8, Math.min(r.top, innerHeight - p.offsetHeight - 8))) + "px";
+    b.setAttribute("aria-expanded", "true");
+  });
+  p.addEventListener("click", (e) => { if (e.target.closest("button")) fermer(); });
+  document.addEventListener("click", (e) => { if (!p.hidden && !p.contains(e.target) && !b.contains(e.target)) fermer(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !p.hidden) { fermer(); b.focus(); } });
+}
+menuPlus();
 
 function ongletsDuRail(m) {
   const c = document.documentElement.classList;
@@ -1072,7 +1095,10 @@ function boutonAcces(cible, avis) {
     }
     b.disabled = false;
     if (r.statut === 401) { sessionPerdue(); return; }
-    if (avis) avis.textContent = "Demande impossible pour l'instant. Réessayez dans quelques minutes.";
+    const lecture = r.statut === 403 && moi && moi.comme;
+    const texte = lecture ? "Lecture seule : vous voyez le portail comme un autre utilisateur ; revenez à vous pour demander un accès."
+                          : "Demande impossible pour l'instant. Réessayez dans quelques minutes.";
+    if (avis) avis.textContent = texte; else b.title = texte;
   });
   return b;
 }

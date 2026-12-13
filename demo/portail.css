@@ -151,6 +151,27 @@ html.sans-journaux a[data-page="journaux"], html.sans-contrats a[data-page="cont
 .rail a[aria-current="page"] { color: var(--marque); font-weight: 500; }
 .rail a[aria-current="page"] .ico { background-color: var(--rail-on); color: var(--marque); }
 
+.rail .r-plus[aria-expanded="true"] .ico, .rail:has(.plus a[aria-current="page"]) .r-plus .ico { background-color: var(--rail-on); color: var(--marque); }
+.rail:has(.plus a[aria-current="page"]) .r-plus { color: var(--marque); }
+.plus { position: fixed; z-index: 30; width: 15.5rem; padding: var(--s2); background-color: var(--surface); border: 1.5px solid var(--bord); border-radius: var(--r-carte); box-shadow: var(--ombre-fen); }
+.plus[hidden] { display: none; }
+
+.rail:has(.plus:not([hidden])) { z-index: 35; }
+.plus .pl-t { margin: var(--s1) var(--s2) var(--s00); font-size: var(--t-meta); color: var(--discret); text-transform: uppercase; letter-spacing: .06em; }
+.plus > .pl-t:first-child { margin-top: 0; }
+.rail .plus a, .rail .plus button, .rail .plus .dr-sw { flex-direction: row; justify-content: flex-start; align-items: center; gap: var(--s2); width: 100%; box-sizing: border-box;
+  margin: 0; padding: var(--s1) var(--s2); border: 0; border-radius: var(--r-bouton); background-color: transparent; color: var(--encre); font-size: var(--t-corps); font-weight: 400; text-align: left; }
+.rail .plus .ico, .rail .plus .dr-ico { flex: none; width: 16px; height: 16px; padding: 0; background-color: transparent !important; }
+.rail .plus a:hover, .rail .plus button:hover, .rail .plus .dr-sw:hover { background-color: var(--rail-on); }
+.rail .plus a[aria-current="page"] { color: var(--marque); font-weight: 500; background-color: var(--rail-on); }
+.pl-adm { margin-top: var(--s1); padding-top: var(--s1); border-top: 1px solid var(--bord); }
+html.sans-journaux .pl-adm:not(:has(.pl-outils > *)) { display: none; }
+.pl-outils { display: flex; flex-direction: column; }
+.pl-outils .comme-o { order: 2; } .pl-outils .dr-adm { order: 1; } .pl-outils .dr-sw { order: 3; }
+.rail .plus .dr-ico { display: inline-flex; margin: 0; } .rail .plus .dr-ico svg { width: 16px; height: 16px; }
+.rail .plus .dr-sw { flex-direction: row-reverse; justify-content: space-between; display: flex; }
+.plus .dr-sw i { background-color: var(--bord); }
+
 .droite { display: flex; flex-direction: column; min-width: 0; min-height: calc(100vh - var(--hb)); }
 .droite > main { flex: 1; }
 

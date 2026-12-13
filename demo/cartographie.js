@@ -6,7 +6,6 @@ function dateCarte(iso) {
 }
 
 function vueCartographie([d]) {
-  const sous = el("p", "sous-titre", "Les applications de votre système d'information, les flux qui les relient et les processus qu'elles servent.");
   const carte = el("div", "carte ca");
   if (d.publiee) {
     const date = dateCarte(d.date);
@@ -32,7 +31,7 @@ function vueCartographie([d]) {
     carte.append(el("p", "ca-t", "Cartographie en cours"),
       el("p", "discret", "La carte de votre système d'information sera ici dès qu'elle est publiée."));
   }
-  return [el("h1", null, "Cartographie"), sous, carte];
+  return [el("h1", null, "Cartographie"), carte];
 }
 
 function lienVue() {
