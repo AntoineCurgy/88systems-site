@@ -27,7 +27,7 @@ function vueAutomatisations([donnees, agD]) {
   majBandeau(donnees.maj);
   const autos = donnees.automatisations;
   if (!autos.length) {
-    return [el("h1", null, "Automatisations"), vueVide("Aucune automatisation déployée",
+    return [el("h1", null, "Documentation"), vueVide("Aucune automatisation déployée",
       "Une automatisation fait chaque jour, seule, un travail répétitif entre vos logiciels, et vous en rend compte ici.")];
   }
   const n = compter(autos);
@@ -119,7 +119,7 @@ function vueAutomatisations([donnees, agD]) {
   outils.append(barre, el("span", "rt-sp"), lab);
   avisAutos.textContent = "";
   const tete = el("div", "tete-fixe");
-  tete.append(el("h1", null, "Automatisations"), outils, avisAutos);
+  tete.append(el("h1", null, "Documentation"), outils, avisAutos);
   return [figerTete(tete), avecMenu(menu, enTeteW, sec, vide)];
 }
 
@@ -198,18 +198,11 @@ function relireAutosBientot() {
   }, 15000);
 }
 
-function section(titre, ...enfants) {
-  const s = el("section", "fi-s");
-  s.append(el("h3", null, titre), ...enfants);
-  return s;
-}
-
 function ouvrirFiche(id) {
   if (!donneesAutos) return;
   const a = donneesAutos.automatisations.find((x) => String(x.id) === id || (x.anciens || []).includes(id));
   if (!a) return fermerPanneau(false);
   if (String(a.id) !== id) history.replaceState(null, "", adresseAvec((q) => q.set("id", String(a.id))));
-  const st = statutDe(a);
   const ligne = lignesAutos.find(([, x]) => x === a);
   const rangee = ligne ? ligne[0] : null;
   const depuis = rangee ? rangee.querySelector(".lb-o") : null;
@@ -218,52 +211,7 @@ function ouvrirFiche(id) {
     r.querySelector(".lb-o").setAttribute("aria-expanded", String(r === rangee));
   }
 
-  const etiquette = el("p", "fi-st " + st);
-  etiquette.append(pastille(st), STATUTS[st]);
-  const nom = el("h2", "fi-nom", a.nom);
-  nom.id = "panneau-titre";
-  const fl = el("p", "fi-flux", flux(a.flux));
-  fl.append(" ", el("span", "mono", a.id));
-
-  const objectif = a.objectif ? el("p", null, a.objectif) : el("p", "discret", "Objectif à écrire dans la feuille des réglages.");
-  const quand = el("p", null, [a.jours, a.heure].filter(Boolean).join(" à ") || "Non renseigné.");
-
-  let dernier;
-  if (a.fige) {
-    dernier = [el("p", null, FIGE)];
-  } else if (a.dernier) {
-    const p = el("p");
-    p.append(el("strong", null, `${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)}`), " · " + motPassage(a.dernier.resultat));
-    if (a.dernier.resultat === "alerte") p.classList.add("alerte");
-    dernier = [p];
-    if (a.dernier.detail) dernier.push(el("p", "fi-box mono", a.dernier.detail));
-  } else {
-    dernier = [el("p", "discret", "Jamais lancée : aucun passage au journal.")];
-  }
-
-  const passages = Array.isArray(a.passages) ? a.passages.slice(-7) : [];
-  const huit = el("p");
-  if (passages.length) huit.append(carres(passages)); else huit.append(el("span", "discret", "aucun passage au journal"));
-
-  const raps = el("ul", "fi-r");
-  const produits = Array.isArray(a.rapports) ? a.rapports : [];
-  if (!produits.length) raps.append(el("li", "discret", "aucun rapport sur le portail"));
-  for (const r of produits) {
-    const li = el("li");
-    const etatR = st === "construction" ? "construction" : (r.etat === "a_valider" ? "ok" : r.etat);
-    const t = r.acces ? tag(etatR) : el("span", "tag t-ferme", "Accès restreint");
-    li.append(el("span", null, r.sujet));
-    if (t) li.append(t);
-    raps.append(li);
-  }
-
-  ouvrirPanneau("fiche", [etiquette, nom, fl,
-    section("Rôle", objectif),
-    section("Planification", quand),
-    section("Dernier passage", ...dernier),
-    section("Huit derniers passages", huit),
-    section("Rapports produits", raps),
-    section("Une demande, un retour, une correction ?", boutonDemande({ id: a.id, nom: a.nom }, "btn dm-f", "Faire une demande"))], depuis);
+  ouvrirPanneau("fiche", ficheAutomatisation(a), depuis);
   if (rangee) rangee.scrollIntoView({ block: "nearest" });
 }
 

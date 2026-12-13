@@ -127,7 +127,7 @@ function vueAgents([autosD, agD]) {
   if (!agentsVus.length) {
     const vide = el("div", "outils ligne");
     vide.append(barreVue(autosD, 0));
-    return [el("h1", null, "Automatisations"), vide, vueVide(agD.source === "absente" ? "Aucun agent IA publié" : agD.source === "illisible" ? "Liste des agents illisible" : "Aucun agent IA en essai",
+    return [el("h1", null, "Documentation"), vide, vueVide(agD.source === "absente" ? "Aucun agent IA publié" : agD.source === "illisible" ? "Liste des agents illisible" : "Aucun agent IA en essai",
       "Un agent IA s'appuie sur vos automatisations pour traiter une tâche de bout en bout. Ceux en essai apparaîtront ici.")];
   }
   const n = (e) => agentsVus.filter((a) => a.etape === e).length;
@@ -144,7 +144,7 @@ function vueAgents([autosD, agD]) {
   const outils = el("div", "outils ligne");
   outils.append(barreVue(autosD, agentsVus.length), el("span", "rt-sp"), barre);
   const tete = el("div", "tete-fixe");
-  tete.append(el("h1", null, "Automatisations"), outils);
+  tete.append(el("h1", null, "Documentation"), outils);
   const groupes = [];
   for (const e of [3, 2, 1, 4]) {
     const liste = agentsVus.filter((a) => a.etape === e);

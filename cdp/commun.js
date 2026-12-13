@@ -213,7 +213,7 @@ function flux(f) { return (f || "").replace(/<>/g, "↔").replace(/>/g, "→"); 
 function menuGroupes(items, groupes, groupeDe, choix, libelles, quandChoisi) {
   const menu = el("nav", "carte mg");
   menu.setAttribute("aria-label", libelles.titre);
-  if (choix.g === null || (choix.g && !groupes.some(([g]) => g === choix.g))) choix.g = groupes.length ? groupes[0][0] : "";
+  if (choix.g === null || (choix.g && !groupes.some(([g]) => g === choix.g))) choix.g = "";
   const boutons = [["", libelles.tout], ...groupes].map(([g, texte]) => {
     const b = bouton("mg-o");
     const n = el("span", "mg-n");
@@ -761,6 +761,74 @@ function boutonDocumentation(a) {
   b.title = "Pas encore disponible";
   b.addEventListener("click", (e) => e.stopPropagation());
   return b;
+}
+
+function sectionFiche(titre, ...enfants) {
+  const s = el("section", "fi-s");
+  s.append(el("h3", null, titre), ...enfants);
+  return s;
+}
+
+function ficheAutomatisation(a) {
+  const st = statutDe(a);
+  const etiquette = el("p", "fi-st " + st);
+  etiquette.append(pastille(st), STATUTS[st]);
+  const nom = el("h2", "fi-nom", a.nom);
+  nom.id = "panneau-titre";
+  const fl = el("p", "fi-flux", flux(a.flux));
+  fl.append(" ", el("span", "mono", a.id));
+
+  const objectif = a.objectif ? el("p", null, a.objectif) : el("p", "discret", "Objectif à écrire dans la feuille des réglages.");
+  const quand = el("p", null, [a.jours, a.heure].filter(Boolean).join(" à ") || "Non renseigné.");
+
+  let dernier;
+  if (a.fige) {
+    dernier = [el("p", null, FIGE)];
+  } else if (a.dernier) {
+    const p = el("p");
+    p.append(el("strong", null, `${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)}`), " · " + motPassage(a.dernier.resultat));
+    if (a.dernier.resultat === "alerte") p.classList.add("alerte");
+    dernier = [p];
+    if (a.dernier.detail) dernier.push(el("p", "fi-box mono", a.dernier.detail));
+  } else {
+    dernier = [el("p", "discret", "Jamais lancée : aucun passage au journal.")];
+  }
+
+  const passages = Array.isArray(a.passages) ? a.passages.slice(-7) : [];
+  const huit = el("p");
+  if (passages.length) huit.append(carres(passages)); else huit.append(el("span", "discret", "aucun passage au journal"));
+
+  const raps = el("ul", "fi-r");
+  const produits = Array.isArray(a.rapports) ? a.rapports : [];
+  if (!produits.length) raps.append(el("li", "discret", "aucun rapport sur le portail"));
+  for (const r of produits) {
+    const li = el("li");
+    const etatR = st === "construction" ? "construction" : (r.etat === "a_valider" ? "ok" : r.etat);
+    const t = r.acces ? tag(etatR) : el("span", "tag t-ferme", "Accès restreint");
+    li.append(el("span", null, r.sujet));
+    if (t) li.append(t);
+    raps.append(li);
+  }
+
+  const actions = el("div", "r-act");
+  if (a.acces !== false) actions.append(boutonDocumentation(a));
+  return [etiquette, nom, fl,
+    sectionFiche("Rôle", objectif),
+    sectionFiche("Planification", quand),
+    sectionFiche("Dernier passage", ...dernier),
+    sectionFiche("Huit derniers passages", huit),
+    sectionFiche("Rapports produits", raps),
+    sectionFiche("Une demande, un retour, une correction ?", boutonDemande({ id: a.id, nom: a.nom }, "btn dm-f", "Faire une demande")),
+    ...(actions.childElementCount ? [actions] : [])];
+}
+
+function ouvrirFicheSurPlace(lien, a) {
+  lien.dataset.ouvrePanneau = "1";
+  lien.addEventListener("click", (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    ouvrirPanneau("fiche", ficheAutomatisation(a), lien);
+  });
 }
 
 function filtreAgentsIA(n, actif) {

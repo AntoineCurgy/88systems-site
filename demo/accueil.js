@@ -1,12 +1,31 @@
 "use strict";
 
-function jumeau(lien, anneau, sur, titre, sous) {
-  const c = el("a", "ke ac-j");
-  c.href = lien;
-  const t = el("div", "ke-t");
-  t.append(el("p", "ac-sur", sur), el("p", "ke-titre", titre), el("p", "ke-s", sous));
+const deplie = { autos: false, agents: false };
+
+function jumeau(cle, anneau, sur, titre, sous) {
+  const c = bouton("ke ac-j");
+  c.setAttribute("aria-expanded", String(deplie[cle]));
+  c.setAttribute("aria-controls", "ac-d-" + cle);
+  const t = el("span", "ke-t");
+  t.append(el("span", "ac-sur", sur), el("span", "ke-titre", titre), el("span", "ke-s", sous), el("span", "ac-plus", "Cliquer pour plus de détails"));
   c.append(anneau, t);
+  c.addEventListener("click", () => {
+    deplie[cle] = !deplie[cle];
+    c.setAttribute("aria-expanded", String(deplie[cle]));
+    document.getElementById("ac-d-" + cle).hidden = !deplie[cle];
+  });
   return c;
+}
+
+function depli(cle, titre, legende, grille) {
+  const s = el("section", "carte ac-d");
+  s.id = "ac-d-" + cle;
+  s.hidden = !deplie[cle];
+  s.setAttribute("aria-label", titre);
+  const ch = el("div", "c-h");
+  ch.append(el("h2", null, titre), ...(legende ? [legende] : []));
+  s.append(ch, grille);
+  return s;
 }
 
 function anneau(classe, fort, total) {
@@ -24,7 +43,7 @@ function carteAutos(autos) {
   const pct = total ? Math.round(n.ok / total * 100) : 0;
   const a = anneau("", n.ok, total);
   a.style.setProperty("--p", String(pct));
-  return jumeau("automatisations.html", a, "Automatisations", pct + " % des automatisations fonctionnent",
+  return jumeau("autos", a, "Automatisations", pct + " % des automatisations fonctionnent",
     `${n.ok} fonctionnelle${n.ok > 1 ? "s" : ""} sur ${total} · ${n.panne} interrompue${n.panne > 1 ? "s" : ""} · ${n.construction} en construction`);
 }
 
@@ -36,7 +55,7 @@ function carteAgents(agents) {
   a.style.setProperty("--r", String(Math.round((k(3) + k(2)) / t * 100)));
   a.style.setProperty("--e", String(Math.round((k(3) + k(2) + k(1)) / t * 100)));
   const titre = agents.length ? pluriel(k(1), "agent IA en essai", "agents IA en essai") : "Aucun agent IA publié";
-  return jumeau("agents.html", a, "Agents IA", titre, `${k(3)} en service · ${k(2)} en recette · ${k(1)} en essai` + (k(4) ? ` · ${k(4)} arrêté${k(4) > 1 ? "s" : ""}` : ""));
+  return jumeau("agents", a, "Agents IA", titre, `${k(3)} en service · ${k(2)} en recette · ${k(1)} en essai` + (k(4) ? ` · ${k(4)} arrêté${k(4) > 1 ? "s" : ""}` : ""));
 }
 
 function caseAuto(a) {
@@ -51,6 +70,7 @@ function caseAuto(a) {
   const num = el("span", null, a.court || String(a.id).slice(-2));
   num.setAttribute("aria-hidden", "true");
   lien.append(pt, num, el("span", "sr", `${a.court || a.id} · ${a.nom} · ${flux(a.flux)} : ${STATUTS[st]}`));
+  ouvrirFicheSurPlace(lien, a);
   li.append(lien);
   return li;
 }
@@ -174,13 +194,14 @@ function cfDetail(titre, autos, cible, agents = [], lienListe = "") {
     const lien = el("a");
     lien.href = "automatisations.html?" + new URLSearchParams({ id: String(a.id) });
     lien.append(pastille(statutDe(a)), el("span", "cf-num", a.court || a.id), el("span", null, a.nom), el("span", "cf-fl", flux(a.flux)));
+    ouvrirFicheSurPlace(lien, a);
     const li = el("li");
     li.append(lien);
     ul.append(li);
   }
   cible.replaceChildren(el("p", "cf-dt", titre), ul);
   if (lienListe) {
-    const tout = el("a", "cf-tout", "Voir dans Automatisations");
+    const tout = el("a", "cf-tout", "Voir dans Documentation");
     tout.href = lienListe;
     cible.append(tout);
   }
@@ -324,28 +345,21 @@ function vueAccueil([autosD, rapsD, agD]) {
   const deux = el("div", "ac-deux");
   deux.append(carteAutos(autos), carteAgents(agents));
 
-  const etat = el("section", "carte");
-  etat.setAttribute("aria-labelledby", "titre-etat");
-  const ch = el("div", "c-h");
-  const h2 = el("h2", null, "Automatisations");
-  h2.id = "titre-etat";
   const leg = el("p", "legende");
   for (const [s, texte] of [["ok", "fonctionnelle"], ["panne", "interrompue"], ["construction", "en construction"]]) {
     const x = el("span");
     x.append(pastille(s), texte);
     leg.append(x);
   }
-  ch.append(h2, leg);
   const grille = el("ul", "grille");
   grille.append(...[...autos].sort(parId).map(caseAuto));
-  const ia = el("div", "ia-ligne");
-  ia.append(el("p", "ia-titre", "Agents IA"));
   const gIA = el("ul", "grille grille-ia");
   gIA.append(...[...agents].sort((x, y) => Number(x.court) - Number(y.court)).map(caseAgent));
-  ia.append(gIA);
-  etat.append(ch, grille, ...(agents.length ? [ia] : []));
 
-  return [el("h1", null, "Tableau de bord"), deux, etat, carteDesFlux(autosD, agents)];
+  return [el("h1", null, "Tableau de bord"), deux,
+    depli("autos", "Automatisations", leg, grille),
+    depli("agents", "Agents IA", null, agents.length ? gIA : el("p", "discret", "Aucun agent IA publié.")),
+    carteDesFlux(autosD, agents)];
 }
 
 demarrer(() => suivre([SOURCES.autos, SOURCES.rapports, SOURCES.agents], (d, premier) => poser(vueAccueil(d), premier)));
