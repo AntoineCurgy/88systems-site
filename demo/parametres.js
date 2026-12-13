@@ -112,8 +112,10 @@ function vueParametres([donnees]) {
     m.textContent = `Non enregistré pour : ${echecs.join(", ")}. Vos choix sont conservés : cliquez de nouveau sur Enregistrer dans un instant.`;
   });
   enr.append(b, m);
-  return [el("h1", null, "Paramètres"),
-    el("p", "sous-titre", "Définissez ici les jours où vous souhaitez recevoir les rapports par email."), carte, enr];
+  const tete = el("div", "tete-fixe");
+  tete.append(el("h1", null, "Paramètres"),
+    el("p", "sous-titre", "Définissez ici les jours où vous souhaitez recevoir les rapports par email."));
+  return [figerTete(tete), carte, enr];
 }
 
 function garderDansLeCache(lignes) {
