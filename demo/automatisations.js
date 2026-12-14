@@ -25,7 +25,7 @@ function vueAutomatisations([donnees, agD]) {
   donneesAutos = donnees;
   journalPortail = null;
   majBandeau(donnees.maj);
-  const autos = donnees.automatisations;
+  const autos = donnees.automatisations.filter((a) => !a.a_venir);
   if (!autos.length) {
     return [el("h1", null, "Documentation"), vueVide("Aucune automatisation déployée",
       "Une automatisation fait chaque jour, seule, un travail répétitif entre vos logiciels, et vous en rend compte ici.")];
@@ -55,7 +55,8 @@ function vueAutomatisations([donnees, agD]) {
   const barre = el("div", "gb-barre");
   barre.setAttribute("role", "group");
   barre.setAttribute("aria-label", "État");
-  for (const [v, texte, k] of [["", "Toutes", autos.length], ["ok", "Fonctionnelles", n.ok], ["panne", "Interrompues", n.panne], ["construction", "En construction", n.construction]]) {
+  for (const [v, texte, k] of [["", "Toutes", autos.length], ["ok", "Fonctionnelles", n.ok], ["panne", "Interrompues", n.panne],
+                               ...(n.construction ? [["construction", "En construction", n.construction]] : [])]) {
     const b = bouton("gb-o", texte);
     b.append(" ", el("span", null, k));
     b.dataset.v = v;

@@ -360,12 +360,12 @@ function carteDesOutils(eco, autosD) {
   eco.outils.forEach((o, i) => { const c = i === 0, t = -Math.PI / 2 + (2 * Math.PI * (i - 1)) / Math.max(1, eco.outils.length - 1);
     N.set(o, { nom: o, grand: c, x: c ? L / 2 : L / 2 + 390 * Math.cos(t), y: c ? H / 2 : H / 2 + 165 * Math.sin(t) }); });
   const paire = (a, b) => [a, b].sort().join("|"), trouver = (s) => [...N.values()].find((n) => norme(n.nom) === norme(s));
-  const enService = new Set(autosD.automatisations.filter((a) => statutDe(a) === "ok" && !a.rodage).map((a) => a.id));
+  const enService = new Set(autosD.automatisations.filter((a) => statutDe(a) !== "construction").map((a) => a.id));
   const P = new Map();
   for (const l of eco.liaisons) P.set(paire(l.a, l.b), { a: l.a, b: l.b, sens: l.sens, auj: l.existant || "", autos: l.autos || [],
     avenir: (l.a_venir || []).filter((e) => !(e.automatisations || []).some((id) => enService.has(id))) });
   for (const a of eco.parFlux ? [] : autosD.automatisations) {
-    if (statutDe(a) === "construction" || a.rodage) continue;
+    if (statutDe(a) === "construction") continue;
     const s = (a.systemes || []).map(trouver).filter(Boolean);
     const q = s.length >= 2 ? s : s.length && N.get("Portail") ? [s[0], N.get("Portail")] : null;
     if (!q || q[0] === q[1]) continue;
@@ -450,6 +450,7 @@ function carteDesOutils(eco, autosD) {
     }
     for (const n of N.values()) {
       const t = liens.filter((l) => (l.a === n.nom || l.b === n.nom) && vu(l));
+      n.el.classList.toggle("bleu", Boolean(v.avenir) && t.some((l) => l.el.dataset.e === "venir"));
       n.el.dataset.e = t.some((l) => l.el.dataset.e === "vif") ? "vif" : !t.length ? "seul" : t.every((l) => l.el.dataset.e === "venir") && !t.some((l) => l.auj) ? "venir" : "auj";
     }
     resume = () => {
@@ -478,8 +479,9 @@ function carteDesOutils(eco, autosD) {
   return sec;
 }
 
-function vueAccueil([autosD, rapsD, agD]) {
-  majBandeau(rapsD.maj || autosD.maj);
+function vueAccueil([autosD0, rapsD, agD]) {
+  majBandeau(rapsD.maj || autosD0.maj);
+  const autosD = { ...autosD0, automatisations: autosD0.automatisations.map((a) => a.publiee === false ? { ...a, statut: "construction" } : a) };
   const autos = autosD.automatisations;
   const agents = agD.agents.filter((a) => a.etape > 0);
 
