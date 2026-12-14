@@ -46,9 +46,10 @@ function vueRapports([donnees, autos]) {
   const pe = el("div", "gb-barre");
   pe.setAttribute("role", "group");
   pe.setAttribute("aria-label", "État");
-  for (const [v, texte] of [["", "Tous"], ["ok", "Fonctionnels"], ["interrompu", "Interrompus"], ["construction", "En construction"]]) {
+  const dansFiltre = (r, v) => !v || (v === "acces" ? Boolean(r.acces) : etatAffiche(r) === v);
+  for (const [v, texte] of [["", "Tous"], ["ok", "Fonctionnels"], ["interrompu", "Interrompus"], ["construction", "En construction"], ["acces", "Mes accès"]]) {
     const b = bouton("gb-o", texte);
-    b.append(" ", el("span", null, v ? raps.filter((r) => etatAffiche(r) === v).length : raps.length));
+    b.append(" ", el("span", null, raps.filter((r) => dansFiltre(r, v)).length));
     b.dataset.v = v;
     b.addEventListener("click", () => { f.e = v; filtrer(); });
     pe.append(b);
@@ -94,7 +95,7 @@ function vueRapports([donnees, autos]) {
   function filtrer() {
     for (const b of pe.children) b.setAttribute("aria-pressed", String(b.dataset.v === f.e));
     let total = 0;
-    const autres = (r) => (!f.e || etatAffiche(r) === f.e) && (!f.q || String(r.sujet).toLowerCase().includes(f.q));
+    const autres = (r) => dansFiltre(r, f.e) && (!f.q || String(r.sujet).toLowerCase().includes(f.q));
     menu.poser(autres, Boolean(f.q));
     for (const [l, r] of lignes) {
       const ok = autres(r) && menu.dans(r);
