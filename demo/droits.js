@@ -163,6 +163,18 @@ const DROITS = (() => {
     note("Groupe " + r.groupe + " créé");
     return r.groupe;
   }
+  async function changerGroupe(ancien, nouveau) {
+    const r = await ecrire(nouveau ? { geste: "groupe", ancien, nouveau } : { geste: "groupe", nom: ancien, retirer: true });
+    if (!r) return null;
+    const bouger = (s) => { if (s.has(ancien)) { s.delete(ancien); if (nouveau) s.add(nouveau); } };
+    for (const d of Object.values(M.droits)) bouger(d.groupes);
+    for (const p of M.personnes) p.groupes = [...new Set(p.groupes.map((x) => x === ancien ? nouveau : x).filter(Boolean))];
+    for (const o of Object.values(M.courrielsG)) if (ancien in o) { if (nouveau) o[nouveau] = o[ancien]; delete o[ancien]; }
+    if (nouveau) groupe(ancien).nom = nouveau; else M.groupes = M.groupes.filter((g) => g.nom !== ancien);
+    redessiner();
+    note(nouveau ? "Groupe " + ancien + " renommé " + nouveau : "Groupe " + ancien + " supprimé");
+    return nouveau || "";
+  }
 
   const SVG = {
     oeil: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -358,7 +370,27 @@ const DROITS = (() => {
       const g = groupe(choisi);
       droite.replaceChildren();
       if (!g) return;
-      droite.append(el("h3", "d-t", g.nom), el("h3", "dr-h", "Membres · " + g.membres.length));
+      const gestes = el("div", "dr-gg"), ren = bouton("btn btn-s", "Renommer"), sup = bouton("btn btn-s", "Supprimer");
+      gestes.append(ren, sup);
+      ren.addEventListener("click", () => {
+        const f = el("form", "dr-ng"), n = el("input"), ok = bouton("btn btn-s", "Enregistrer"), non = bouton("btn btn-s", "Annuler");
+        n.value = g.nom; n.required = true; n.autocomplete = "off"; n.setAttribute("aria-label", "Nouveau nom du groupe"); ok.type = "submit";
+        f.append(n, ok, non); gestes.replaceWith(f); n.focus(); n.select();
+        non.addEventListener("click", (e) => { e.preventDefault(); fiche(); });
+        f.addEventListener("submit", async (e) => { e.preventDefault(); const v = n.value.trim();
+          if (!v || v === g.nom) return fiche();
+          const r = await changerGroupe(g.nom, v); if (r) { choisi = r; liste(); fiche(); } });
+      });
+      sup.addEventListener("click", () => {
+        const b = el("div", "dr-ng"), oui = bouton("btn btn-s", "Supprimer le groupe"), non = bouton("btn btn-s", "Annuler");
+        const n = g.membres.length;
+        b.append(el("p", "dr-c-s", "Supprimer « " + g.nom + " » ? " + (n ? (n > 1 ? "Ses " + n + " membres le quittent" : "Son membre le quitte")
+          + " et ne gardent que les rapports ouverts par un autre groupe ou à titre personnel." : "Il n'a aucun membre.")), oui, non);
+        gestes.replaceWith(b); non.focus();
+        non.addEventListener("click", () => fiche());
+        oui.addEventListener("click", async () => { const r = await changerGroupe(g.nom, ""); if (r !== null) { choisi = (M.groupes[0] || {}).nom; liste(); fiche(); } });
+      });
+      droite.append(el("h3", "d-t", g.nom), gestes, el("h3", "dr-h", "Membres · " + g.membres.length));
       const s = el("select", "dr-add");
       s.setAttribute("aria-label", "Ajouter un membre à " + g.nom);
       s.append(new Option("+ membre", ""));

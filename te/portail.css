@@ -830,6 +830,8 @@ tr.dr-masque > th, tr.dr-masque > td { color: var(--pale); background-color: var
 .dr-nv { display: grid; gap: var(--s1); max-width: 26rem; }
 .dr-nv .btn { justify-self: start; }
 .dr-ng { display: flex; gap: var(--s2); }
+.dr-gg { display: flex; gap: var(--s2); margin: 0 0 var(--s3); }
+div.dr-ng { flex-wrap: wrap; align-items: center; margin: 0 0 var(--s3); } div.dr-ng .dr-c-s { flex-basis: 100%; margin: 0; }
 .d-r { display: grid; align-content: start; overflow-y: auto; }
 .d-rl { display: grid; grid-template-columns: var(--s4) 1fr auto; gap: var(--s2); align-items: center; padding: var(--s0) var(--s1); font-size: var(--t-petit); border-bottom: 1px solid var(--filet); }
 .d-rl.non { color: var(--pale); }
