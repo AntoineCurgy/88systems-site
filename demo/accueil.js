@@ -498,7 +498,7 @@ function vueAccueil([autosD, rapsD, agD]) {
   gIA.append(...[...agents].sort((x, y) => Number(x.court) - Number(y.court)).map(caseAgent));
 
   return [el("h1", null, "Tableau de bord"), deux,
-    depli("autos", "Automatisations", leg, grille),
+    depli("autos", "Automatisations", leg, autos.length ? grille : el("p", "discret", "Aucune automatisation publiée.")),
     depli("agents", "Agents IA", null, agents.length ? gIA : el("p", "discret", "Aucun agent IA publié.")),
     carteDuSI(autosD, agents)];
 }
