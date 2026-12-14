@@ -338,6 +338,23 @@ function carteDesFlux(autosD, agents) {
 }
 
 let ECO_OUTILS = null;
+function ecoDesFlux(autosD, agents) {
+  const g = grapheFlux(autosD), centre = cfPlacer(g);
+  if (!centre) return null;
+  const outils = [centre.nom, ...cfOrdre(g.noeuds.filter((n) => n !== centre)).map((n) => n.nom)];
+  const liaisons = g.liens.map((l) => ({ a: l.a, b: l.b, sens: l.controle ? "↔" : l.dirige.has(l.b + ">" + l.a) && !l.dirige.has(l.a + ">" + l.b) ? "←" : "→",
+    existant: "", autos: l.autos.filter((a) => statutDe(a) !== "construction"),
+    a_venir: l.autos.filter((a) => statutDe(a) === "construction").map((a) => ({ quoi: a.nom, automatisations: [] })) }));
+  const propres = new Map();
+  for (const n of g.noeuds) {
+    const relies = new Set(g.liens.filter((l) => l.a === n.nom || l.b === n.nom).flatMap((l) => l.autos.map((a) => a.id)));
+    const as = n.autos.filter((a) => !relies.has(a.id) && statutDe(a) !== "construction");
+    const ia = (agents || []).filter((a) => { const p = iaPlace(a); return p && p.type === "systeme" && p.sys === n.nom; });
+    if (as.length || ia.length) propres.set(n.nom, { autos: as, agents: ia });
+  }
+  return { outils, liaisons, parFlux: true, propres };
+}
+
 function carteDesOutils(eco, autosD) {
   const L = CF_L, H = CF_H, N = new Map(), norme = (x) => sansAccents(x).replace(/[^a-z0-9]/g, "");
   eco.outils.forEach((o, i) => { const c = i === 0, t = -Math.PI / 2 + (2 * Math.PI * (i - 1)) / Math.max(1, eco.outils.length - 1);
@@ -345,9 +362,9 @@ function carteDesOutils(eco, autosD) {
   const paire = (a, b) => [a, b].sort().join("|"), trouver = (s) => [...N.values()].find((n) => norme(n.nom) === norme(s));
   const enService = new Set(autosD.automatisations.filter((a) => statutDe(a) === "ok" && !a.rodage).map((a) => a.id));
   const P = new Map();
-  for (const l of eco.liaisons) P.set(paire(l.a, l.b), { a: l.a, b: l.b, sens: l.sens, auj: l.existant || "", autos: [],
+  for (const l of eco.liaisons) P.set(paire(l.a, l.b), { a: l.a, b: l.b, sens: l.sens, auj: l.existant || "", autos: l.autos || [],
     avenir: (l.a_venir || []).filter((e) => !(e.automatisations || []).some((id) => enService.has(id))) });
-  for (const a of autosD.automatisations) {
+  for (const a of eco.parFlux ? [] : autosD.automatisations) {
     if (statutDe(a) === "construction" || a.rodage) continue;
     const s = (a.systemes || []).map(trouver).filter(Boolean);
     const q = s.length >= 2 ? s : s.length && N.get("Portail") ? [s[0], N.get("Portail")] : null;
@@ -358,7 +375,7 @@ function carteDesOutils(eco, autosD) {
   }
   const liens = [...P.values()];
   const sec = el("section", "carte cf eco f-b t-b"), ch = el("div", "c-h"), leg = el("p", "legende");
-  const h2 = el("h2", null, "La carte de vos outils");
+  const h2 = el("h2", null, "La carte de votre système d'information");
   h2.id = "titre-cf";
   sec.setAttribute("aria-labelledby", "titre-cf");
   ch.append(h2);
@@ -374,7 +391,7 @@ function carteDesOutils(eco, autosD) {
     ouvrirFicheSurPlace(x, a); li.append(x); u.append(li); } return u; };
   const aVenir = (xs) => { const u = el("ul", "p-l p-v"); for (const x of xs) u.append(el("li", null, x)); return u; };
   const un = (l) => {
-    const as = l.autos.filter((a) => l.vis.has(a.id)), av = vue.avenir ? l.avenir.map((e) => e.quoi) : [];
+    const as = l.autos.filter((a) => l.vis.has(a.id)), av = l.avenir.map((e) => e.quoi);
     const T = el("p", "p-t"); T.append(el("span", null, l.a), el("span", "p-s", l.sens), el("span", null, l.b));
     const blocs = [];
     if (as.length) blocs.push(["vif", "En service", as.length, liste(as)]);
@@ -407,16 +424,19 @@ function carteDesOutils(eco, autosD) {
     const w = cfLargeur(n), h = cfHauteur(n);
     n.el = sv("g", { class: "n" + (n.grand ? " g" : "") }, g3);
     sv("rect", { x: n.x - w / 2, y: n.y - h / 2, width: w, height: h, rx: h / 2 }, n.el);
-    sv("text", { x: n.x, y: n.y + 4.5 }, n.el).textContent = n.nom;
+    sv("text", { x: n.x, y: n.y + 4.5 }, n.el).textContent = cfNom(n.nom);
     n.el.addEventListener("click", (e) => {
       e.stopPropagation();
       const t = liens.filter((l) => (l.a === n.nom || l.b === n.nom) && vu(l)); allumer(t, [n.nom]);
       const e0 = el("div", "p-tete"), T = el("p", "p-t"), z = el("div", "p-z"), u = el("ul", "p-l p-c");
-      T.append(el("span", null, n.nom), el("span", "p-s", t.length ? pluriel(t.length, "connexion", "connexions") : "aucun échange")); e0.append(T);
+      T.append(el("span", null, cfNom(n.nom)), el("span", "p-s", t.length ? pluriel(t.length, "connexion", "connexions") : "aucun échange")); e0.append(T);
       for (const l of t) { const li = el("li"), b = bouton("p-co");
-        b.append(el("i", { vif: "pt-v", auj: "pt-a", venir: "pt-b" }[l.el.dataset.e]), el("span", null, l.a === n.nom ? l.b : l.a));
+        b.append(el("i", { vif: "pt-v", auj: "pt-a", venir: "pt-b" }[l.el.dataset.e]), el("span", null, cfNom(l.a === n.nom ? l.b : l.a)));
         b.addEventListener("click", (ev) => { ev.stopPropagation(); allumer([l]); detail.replaceChildren(...un(l)); }); li.append(b); u.append(li); }
-      z.append(u); detail.replaceChildren(e0, z);
+      z.append(u);
+      const pr = eco.propres && eco.propres.get(n.nom);
+      if (pr) { const d = el("div"); cfDetail("Sur " + cfNom(n.nom) + " seul", pr.autos, d, pr.agents); z.append(d); }
+      detail.replaceChildren(e0, z);
     });
   }
   svg.addEventListener("click", () => { allumer(null); resume(); });
@@ -435,14 +455,14 @@ function carteDesOutils(eco, autosD) {
     resume = () => {
       const vus = new Map();
       for (const l of liens) for (const a of l.autos) if (l.vis.has(a.id)) vus.set(a.id, a);
-      const av = v.avenir ? [...new Set(liens.flatMap((l) => l.avenir.map((e) => e.quoi)))] : [];
-      const T = el("p", "p-t"); T.append(el("span", null, "Toute la carte"), el("span", "p-s", v.titre.toLowerCase()));
+      const av = [...new Set(liens.flatMap((l) => l.avenir.map((e) => e.quoi)))];
+      const T = el("p", "p-t"); T.append(el("span", null, "Tout le SI"));
       const blocs = [];
       if (vus.size) blocs.push(["vif", "En service", vus.size, liste([...vus.values()])]);
       if (av.length) blocs.push(["venir", "À venir", av.length, aVenir(av)]);
-      if (!blocs.length) { detail.replaceChildren(T, el("p", "cf-aide", "Cliquez sur un outil ou une ligne pour le détail.")); return; }
+      if (!blocs.length) { detail.replaceChildren(T, el("p", "cf-aide", CF_AIDE)); return; }
       const [e0, z] = onglets(T, blocs);
-      z.append(el("p", "cf-aide", "Cliquez sur un outil ou une ligne pour le détail."));
+      z.append(el("p", "cf-aide", CF_AIDE));
       detail.replaceChildren(e0, z);
     };
     resume();
@@ -480,7 +500,15 @@ function vueAccueil([autosD, rapsD, agD]) {
   return [el("h1", null, "Tableau de bord"), deux,
     depli("autos", "Automatisations", leg, grille),
     depli("agents", "Agents IA", null, agents.length ? gIA : el("p", "discret", "Aucun agent IA publié.")),
-    ECO_OUTILS ? carteDesOutils(ECO_OUTILS, autosD) : carteDesFlux(autosD, agents)];
+    carteDuSI(autosD, agents)];
+}
+
+function carteDuSI(autosD, agents) {
+  const eco = ECO_OUTILS || ecoDesFlux(autosD, agents);
+  if (eco) return carteDesOutils(eco, autosD);
+  const sec = el("section", "carte cf"), ch = el("div", "c-h"), h2 = el("h2", null, "La carte de votre système d'information");
+  ch.append(h2); sec.append(ch, el("p", "cf-sous", "Aucun système n'est encore relié par une automatisation."));
+  return sec;
 }
 
 demarrer(async () => {

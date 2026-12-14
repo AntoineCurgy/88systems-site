@@ -829,7 +829,7 @@ function journalAutomatisation(id, d) {
               el("span", "jx-m", n > 0 && x.detail === hist[n - 1].detail ? "même description que la veille" : (x.detail || "—")));
     ol.append(li);
   });
-  sec.append(ol, el("p", "jx-code", `Code ${hist[0].version || "—"} · machine ${hist[0].machine || "—"}`));
+  sec.append(ol, el("p", "jx-code", `Code ${hist[0].version || "—"}`));
   return sec;
 }
 
