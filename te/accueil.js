@@ -105,7 +105,7 @@ function statutNoeud(autos, nom) {
   if (autos.some((a) => injoignable(a, nom))) return "panne";
   return autos.some((a) => statutDe(a) !== "construction") ? "ok" : "construction";
 }
-const CARTE_FLUX = {"masquer": [], "centre": ""};
+const CARTE_FLUX = {"masquer": [], "centre": "", "outils": true};
 const CF_MASQUES = new Set(CARTE_FLUX.masquer || []);
 const cfNom = (s) => (CARTE_FLUX.noms && CARTE_FLUX.noms[s]) || s;
 
@@ -337,6 +337,122 @@ function carteDesFlux(autosD, agents) {
   return sec;
 }
 
+let ECO_OUTILS = null;
+function carteDesOutils(eco, autosD) {
+  const L = CF_L, H = CF_H, N = new Map(), norme = (x) => sansAccents(x).replace(/[^a-z0-9]/g, "");
+  eco.outils.forEach((o, i) => { const c = i === 0, t = -Math.PI / 2 + (2 * Math.PI * (i - 1)) / Math.max(1, eco.outils.length - 1);
+    N.set(o, { nom: o, grand: c, x: c ? L / 2 : L / 2 + 390 * Math.cos(t), y: c ? H / 2 : H / 2 + 165 * Math.sin(t) }); });
+  const paire = (a, b) => [a, b].sort().join("|"), trouver = (s) => [...N.values()].find((n) => norme(n.nom) === norme(s));
+  const enService = new Set(autosD.automatisations.filter((a) => statutDe(a) === "ok" && !a.rodage).map((a) => a.id));
+  const P = new Map();
+  for (const l of eco.liaisons) P.set(paire(l.a, l.b), { a: l.a, b: l.b, sens: l.sens, auj: l.existant || "", autos: [],
+    avenir: (l.a_venir || []).filter((e) => !(e.automatisations || []).some((id) => enService.has(id))) });
+  for (const a of autosD.automatisations) {
+    if (statutDe(a) === "construction" || a.rodage) continue;
+    const s = (a.systemes || []).map(trouver).filter(Boolean);
+    const q = s.length >= 2 ? s : s.length && N.get("Portail") ? [s[0], N.get("Portail")] : null;
+    if (!q || q[0] === q[1]) continue;
+    const k = paire(q[0].nom, q[1].nom);
+    if (!P.has(k)) P.set(k, { a: q[0].nom, b: q[1].nom, sens: "→", auj: "", avenir: [], autos: [] });
+    P.get(k).autos.push(a);
+  }
+  const liens = [...P.values()];
+  const sec = el("section", "carte cf eco f-b t-b"), ch = el("div", "c-h"), leg = el("p", "legende");
+  const h2 = el("h2", null, "La carte de vos outils");
+  h2.id = "titre-cf";
+  sec.setAttribute("aria-labelledby", "titre-cf");
+  ch.append(h2);
+  for (const [c, texte] of [["pt-v", "relié par nos automatisations"], ["pt-a", "échange existant"], ["pt-b", "à venir"]]) {
+    const x = el("span", "cf-lg"); x.append(el("i", c), texte); leg.append(x);
+  }
+  const svg = sv("svg", { viewBox: `0 0 ${L} ${H}`, role: "img", "aria-label": "Les outils et leurs connexions" });
+  const g2 = sv("g", {}, svg), g3 = sv("g", {}, svg), detail = el("div", "cf-d");
+  let vue = null, resume = () => {};
+  const vu = (l) => l.el.dataset.e !== "rien";
+  const liste = (as) => { const u = el("ul", "p-l"); for (const a of as) { const li = el("li"), x = el("a");
+    x.href = "automatisations.html?" + new URLSearchParams({ id: String(a.id) }); x.append(pastille(statutDe(a)), el("span", null, a.nom));
+    ouvrirFicheSurPlace(x, a); li.append(x); u.append(li); } return u; };
+  const aVenir = (xs) => { const u = el("ul", "p-l p-v"); for (const x of xs) u.append(el("li", null, x)); return u; };
+  const un = (l) => {
+    const as = l.autos.filter((a) => l.vis.has(a.id)), av = vue.avenir ? l.avenir.map((e) => e.quoi) : [];
+    const T = el("p", "p-t"); T.append(el("span", null, l.a), el("span", "p-s", l.sens), el("span", null, l.b));
+    const blocs = [];
+    if (as.length) blocs.push(["vif", "En service", as.length, liste(as)]);
+    if (l.auj) blocs.push(["auj", "Existant", 0, el("p", "p-x", l.auj[0].toUpperCase() + l.auj.slice(1) + ".")]);
+    if (av.length) blocs.push(["venir", "À venir", av.length, aVenir(av)]);
+    const bar = el("div", "p-o"), z = el("div", "p-z");
+    blocs.forEach(([c, texte, k, corps], i) => {
+      const b = bouton("p-ob " + c); b.append(el("span", "p-ot", texte), el("span", "p-on", k ? String(k) : ""));
+      const ouvrir = () => { [...bar.children].forEach((y) => y.setAttribute("aria-pressed", String(y === b))); z.replaceChildren(corps); z.scrollTop = 0; };
+      b.addEventListener("click", ouvrir); bar.append(b); if (!i) ouvrir();
+    });
+    const entete = el("div", "p-tete"); entete.append(T, bar);
+    return [entete, z];
+  };
+  const allumer = (ls, ns) => {
+    svg.classList.toggle("focus", Boolean(ls)); svg.querySelectorAll(".on").forEach((e) => e.classList.remove("on"));
+    if (!ls) return;
+    const noms = new Set(ns); for (const l of ls) { l.el.classList.add("on"); noms.add(l.a); noms.add(l.b); }
+    for (const x of noms) N.get(x).el.classList.add("on");
+  };
+  for (const l of liens) {
+    const A = N.get(l.a), B = N.get(l.b), d = cfChemin(A, B, A.grand || B.grand);
+    l.el = sv("path", { d, class: "lien" }, g2); l.z = sv("path", { d, class: "cf-z" }, g2);
+    l.z.addEventListener("click", (e) => { e.stopPropagation(); if (!vu(l)) return; allumer([l]); detail.replaceChildren(...un(l)); });
+  }
+  for (const n of N.values()) {
+    const w = cfLargeur(n), h = cfHauteur(n);
+    n.el = sv("g", { class: "n" + (n.grand ? " g" : "") }, g3);
+    sv("rect", { x: n.x - w / 2, y: n.y - h / 2, width: w, height: h, rx: h / 2 }, n.el);
+    sv("text", { x: n.x, y: n.y + 4.5 }, n.el).textContent = n.nom;
+    n.el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const t = liens.filter((l) => (l.a === n.nom || l.b === n.nom) && vu(l)); allumer(t, [n.nom]);
+      const e0 = el("div", "p-tete"), T = el("p", "p-t"), z = el("div", "p-z"), u = el("ul", "p-l p-c");
+      T.append(el("span", null, n.nom), el("span", "p-s", t.length ? pluriel(t.length, "connexion", "connexions") : "aucun échange")); e0.append(T);
+      for (const l of t) { const li = el("li"), b = bouton("p-co");
+        b.append(el("i", { vif: "pt-v", auj: "pt-a", venir: "pt-b" }[l.el.dataset.e]), el("span", null, l.a === n.nom ? l.b : l.a));
+        b.addEventListener("click", (ev) => { ev.stopPropagation(); allumer([l]); detail.replaceChildren(...un(l)); }); li.append(b); u.append(li); }
+      z.append(u); detail.replaceChildren(e0, z);
+    });
+  }
+  svg.addEventListener("click", () => { allumer(null); resume(); });
+  const poser = (v) => {
+    vue = v; allumer(null);
+    for (const l of liens) {
+      l.vis = new Set(l.autos.filter(v.autos).map((a) => a.id));
+      const vient = Boolean(v.avenir) && l.avenir.length > 0;
+      l.el.dataset.e = l.vis.size ? "vif" : vient ? "venir" : l.auj ? "auj" : "rien";
+      l.z.style.pointerEvents = vu(l) ? "" : "none";
+    }
+    for (const n of N.values()) {
+      const t = liens.filter((l) => (l.a === n.nom || l.b === n.nom) && vu(l));
+      n.el.dataset.e = t.some((l) => l.el.dataset.e === "vif") ? "vif" : !t.length ? "seul" : t.every((l) => l.el.dataset.e === "venir") && !t.some((l) => l.auj) ? "venir" : "auj";
+    }
+    const nb = (e) => liens.filter((l) => l.el.dataset.e === e).length, na = new Set(liens.flatMap((l) => [...l.vis])).size;
+    resume = () => {
+      const f = [el("p", "cf-dt", v.titre)], u = el("ul", "l nb");
+      for (const [e, texte] of [["vif", "reliée%s par nos automatisations"], ["auj", "existante%s"], ["venir", "à venir"]]) if (nb(e)) {
+        const li = el("li"); li.append(el("b", e, String(nb(e))), " connexion" + (nb(e) > 1 ? "s " : " ") + texte.replace("%s", nb(e) > 1 ? "s" : "")); u.append(li); }
+      f.push(u);
+      if (na) f.push(el("p", null, pluriel(na, "automatisation en service", "automatisations en service") + "."));
+      f.push(el("p", "cf-aide", "Cliquez sur un outil ou une ligne pour le détail."));
+      detail.replaceChildren(...f);
+    };
+    resume();
+  };
+  const tous = () => true, rien = () => false;
+  const vues = [["Avant", { titre: "Avant nos automatisations", autos: rien }], ["Aujourd'hui", { titre: "Aujourd'hui", autos: tous }],
+                ["Demain", { titre: "Demain", autos: tous, avenir: true }]];
+  const barre = el("div", "gb-barre ch");
+  vues.forEach(([texte, v], i) => { const x = bouton("gb-o", texte);
+    x.addEventListener("click", () => { [...barre.children].forEach((y) => y.setAttribute("aria-pressed", String(y === x))); poser(v); });
+    x.setAttribute("aria-pressed", String(i === 1)); barre.append(x); });
+  const corps = el("div", "cf-corps"), gauche = el("div", "cf-g");
+  gauche.append(ch, barre, svg, leg); corps.append(gauche, detail); sec.append(corps); poser(vues[1][1]);
+  return sec;
+}
+
 function vueAccueil([autosD, rapsD, agD]) {
   majBandeau(rapsD.maj || autosD.maj);
   const autos = autosD.automatisations;
@@ -359,7 +475,13 @@ function vueAccueil([autosD, rapsD, agD]) {
   return [el("h1", null, "Tableau de bord"), deux,
     depli("autos", "Automatisations", leg, grille),
     depli("agents", "Agents IA", null, agents.length ? gIA : el("p", "discret", "Aucun agent IA publié.")),
-    carteDesFlux(autosD, agents)];
+    ECO_OUTILS ? carteDesOutils(ECO_OUTILS, autosD) : carteDesFlux(autosD, agents)];
 }
 
-demarrer(() => suivre([SOURCES.autos, SOURCES.rapports, SOURCES.agents], (d, premier) => poser(vueAccueil(d), premier)));
+demarrer(async () => {
+  if (CARTE_FLUX.outils) {
+    const { statut, donnees } = await appeler("GET", "/api/cartographie/outils");
+    if (statut === 200 && donnees && Array.isArray(donnees.outils) && Array.isArray(donnees.liaisons)) ECO_OUTILS = donnees;
+  }
+  return suivre([SOURCES.autos, SOURCES.rapports, SOURCES.agents], (d, premier) => poser(vueAccueil(d), premier));
+});

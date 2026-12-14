@@ -981,3 +981,56 @@ input[type="search"]::-webkit-search-cancel-button:hover { background-color: var
   .mg-l .la:not(.ag-la) { grid-template-columns: 2.8rem 1.8rem minmax(10rem, 1fr) 8.5rem 8.5rem 9.5rem 12.5rem 9.5rem; column-gap: var(--s3); }
   .mg-l .la:not(.ag-la) > .la-sys { display: block; }
 }
+
+.eco .lien { fill: none; stroke-linecap: round; stroke-width: 1.8; stroke: var(--bord); transition: opacity .15s, stroke .25s; }
+.eco .lien[data-e="vif"] { stroke: var(--vert); stroke-width: 3.5; }
+.eco .lien[data-e="venir"] { stroke: var(--marque); stroke-width: 2; stroke-dasharray: 2 7; }
+.eco .lien[data-e="rien"] { opacity: 0; }
+.eco .n rect { fill: var(--surface); stroke: var(--bord); stroke-width: 1.6; transition: stroke .25s; }
+.eco .n { cursor: pointer; transition: opacity .15s; }
+.eco .n text { font-size: var(--t-petit); font-weight: 500; fill: var(--encre); text-anchor: middle; }
+.eco .n.g text { font-size: var(--t-titre-carte); }
+.eco .n[data-e="vif"] rect { stroke: var(--vert); }
+.eco .n[data-e="venir"] rect { stroke: var(--marque); stroke-dasharray: 2 5; }
+.eco .n[data-e="seul"] { opacity: .35; }
+.eco svg.focus .lien:not(.on), .eco svg.focus .n:not(.on) { opacity: .12; }
+.eco .ch { margin: 0 0 var(--s2); }
+.eco .cf-d p { margin: 0 0 var(--s1); font-size: var(--t-petit); }
+.eco .cf-d ul.l { margin: 0 0 var(--s1); padding-left: 1.1rem; font-size: var(--t-petit); }
+.eco .cf-d ul.nb { list-style: none; padding: 0; }
+.eco .nb li { position: relative; padding-left: 1.6rem; }
+.eco .nb b { position: absolute; left: 0; display: inline-block; min-width: 1.4rem; font-weight: 600; }
+.eco .nb b.vif { color: var(--vert); }
+.eco .nb b.venir { color: var(--marque); }
+.eco .cf-corps { grid-template-columns: minmax(0, 1fr) 20rem; gap: 0; align-items: stretch; }
+.eco .cf-d { padding: 0; overflow: hidden; display: flex; flex-direction: column; min-height: 0; max-height: none; align-self: stretch; }
+.eco .p-z { flex: 1 1 0; min-height: 0; overflow: auto; padding: var(--s1) var(--s3) var(--s2); }
+.eco .p-tete { flex: none; padding: var(--s3) var(--s3) 0; }
+.eco .cf-d .p-t { display: flex; align-items: center; justify-content: center; gap: var(--s2); margin: 0; font-size: var(--t-corps); font-weight: 600; flex: none; }
+.eco .p-s { color: var(--discret); font-weight: 400; }
+.eco .p-o { display: flex; flex: none; }
+.eco .p-ob { flex: 1 1 0; font: inherit; font-size: var(--t-petit); border: 0; background: none; color: var(--encre2); cursor: pointer; display: flex; justify-content: center; align-items: center; gap: var(--s1); min-height: 2.3rem; }
+.eco .p-on { font-variant-numeric: tabular-nums; }
+.eco .p-on:empty { display: none; }
+.eco .cf-d > .cf-dt, .eco .cf-d > ul, .eco .cf-d > p { margin-left: var(--s3); margin-right: var(--s3); }
+.eco .cf-d > .cf-dt { margin-top: var(--s3); font-weight: 600; }
+.eco .p-co { font: inherit; color: inherit; background: none; border: 0; padding: 0; width: 100%; text-align: left; display: flex; gap: var(--s1); align-items: center; cursor: pointer; }
+.eco .p-co:hover { color: var(--marque); text-decoration: underline; }
+.eco .p-l { list-style: none; margin: 0; padding: 0; font-size: var(--t-petit); line-height: 1.35; }
+.eco .p-l li { border-bottom: 1px solid var(--bord); padding: .42rem 0; }
+.eco .p-l li:last-child { border-bottom: 0; }
+.eco .p-l a { display: grid; grid-template-columns: auto 1fr; gap: .5rem; align-items: center; color: inherit; text-decoration: none; }
+.eco .p-l a:hover { color: var(--marque); text-decoration: underline; }
+.eco .cf-d .p-x { margin: var(--s1) 0 0; }
+.eco .cf-g { display: flex; flex-direction: column; min-width: 0; padding-right: var(--s3); }
+.eco .cf-g > svg { flex: 1 1 auto; }
+.eco .cf-g .legende { margin: var(--s2) 0 0; justify-content: flex-start; }
+.eco .pt-v, .eco .pt-a, .eco .pt-b { display: inline-block; width: 20px; border-top: 4px solid var(--vert); vertical-align: middle; }
+.eco .pt-a { border-top: 2px solid var(--bord); }
+.eco .pt-b { border-top: 2px dashed var(--marque); }
+
+.eco.f-b .cf-d { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--r-carte); box-shadow: var(--ombre-app); }
+
+.eco.t-b .p-o { margin: var(--s2) calc(-1 * var(--s3)) 0; border-bottom: 1px solid var(--bord); }
+.eco.t-b .p-ob { border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.eco.t-b .p-ob[aria-pressed="true"] { color: var(--marque); font-weight: 600; border-bottom-color: var(--marque); }
