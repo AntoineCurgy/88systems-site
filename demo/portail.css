@@ -839,6 +839,7 @@ tr.dr-masque > th, tr.dr-masque > td { color: var(--pale); background-color: var
 
 .dr-el { display: grid; grid-template-columns: var(--s6) 1fr auto; gap: var(--s2); align-items: center; padding: var(--s0) var(--s1); font-size: var(--t-petit); border-bottom: 1px solid var(--filet); }
 .dr-el.non .dr-en { color: var(--pale); }
+.dr-en .dr-or { display: flex; width: max-content; margin-top: 2px; font-size: var(--t-meta); }
 .dr-sw2 { position: relative; display: inline-flex; cursor: pointer; }
 .dr-sw2 input { position: absolute; opacity: 0; }
 .dr-sw2 i { position: relative; width: var(--s5); height: var(--s3); background-color: var(--bord-champ); border-radius: var(--r-pilule); }
