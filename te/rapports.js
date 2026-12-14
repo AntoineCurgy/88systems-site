@@ -47,7 +47,9 @@ function vueRapports([donnees, autos]) {
   pe.setAttribute("role", "group");
   pe.setAttribute("aria-label", "État");
   const dansFiltre = (r, v) => !v || (v === "acces" ? Boolean(r.acces) : etatAffiche(r) === v);
-  for (const [v, texte] of [["", "Tous"], ["ok", "Fonctionnels"], ["interrompu", "Interrompus"], ["construction", "En construction"], ["acces", "Mes accès"]]) {
+  const avecConstruction = raps.some((r) => dansFiltre(r, "construction"));
+  for (const [v, texte] of [["", "Tous"], ["ok", "Fonctionnels"], ["interrompu", "Interrompus"],
+                            ...(avecConstruction ? [["construction", "En construction"]] : []), ["acces", "Mes accès"]]) {
     const b = bouton("gb-o", texte);
     b.append(" ", el("span", null, raps.filter((r) => dansFiltre(r, v)).length));
     b.dataset.v = v;
