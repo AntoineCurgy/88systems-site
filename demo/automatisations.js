@@ -146,18 +146,12 @@ function ligneAuto(a) {
     if (a.dernier.resultat === "alerte") d.classList.add("alerte");
   } else d.append(el("span", "discret", "jamais lancée"));
   const outils = el("span", "la-o");
-  const ferme = a.acces === false;
-  if (ferme) {
-    b.classList.add("restreint");
-    histo.replaceChildren();
-    d.replaceChildren();
-    outils.append(boutonAcces({ id: a.id, nom: a.nom }, avisAutos));
-  } else outils.append(boutonDocumentation(a));
-  const action = colonneAction(ferme ? cadenas(14) : a.rafraichir ? boutonRafraichir(a, a.nom, "/api/automatisations/" + encodeURIComponent(a.id) + "/rafraichir",
+  outils.append(boutonDocumentation(a));
+  const action = colonneAction(a.rafraichir ? boutonRafraichir(a, a.nom, "/api/automatisations/" + encodeURIComponent(a.id) + "/rafraichir",
                                                                 d, avisAutos, relireAutosBientot, "Rafraîchir cette automatisation") : null);
   la.append(el("span", "la-id mono", a.court || String(a.id).slice(-2)), action, nom,
-            el("span", "la-f la-sys", flux(a.flux)), ferme ? el("span", "la-et") : etatAuto(st), histo, d, outils);
-  if (!ferme) montrerRafraichissement(a, a.nom, d, avisAutos, relireAutosBientot);
+            el("span", "la-f la-sys", flux(a.flux)), etatAuto(st), histo, d, outils);
+  montrerRafraichissement(a, a.nom, d, avisAutos, relireAutosBientot);
   b.append(la);
   ouvrir.addEventListener("click", () => {
     const id = String(a.id);

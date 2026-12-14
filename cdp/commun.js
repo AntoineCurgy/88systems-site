@@ -800,7 +800,7 @@ function ficheAutomatisation(a) {
   }
 
   const actions = el("div", "r-act");
-  if (a.acces !== false) actions.append(boutonDocumentation(a));
+  actions.append(boutonDocumentation(a));
   return [nom,
     sectionFiche("Statut", statut),
     sectionFiche("Rôle", objectif),
