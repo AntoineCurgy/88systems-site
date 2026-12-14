@@ -771,32 +771,21 @@ function sectionFiche(titre, ...enfants) {
 
 function ficheAutomatisation(a) {
   const st = statutDe(a);
-  const etiquette = el("p", "fi-st " + st);
-  etiquette.append(pastille(st), STATUTS[st]);
   const nom = el("h2", "fi-nom", a.nom);
   nom.id = "panneau-titre";
-  const fl = el("p", "fi-flux", flux(a.flux));
-  fl.append(" ", el("span", "mono", a.id));
-
+  const statut = el("p", "fi-st " + st);
+  statut.append(pastille(st), STATUTS[st]);
   const objectif = a.objectif ? el("p", null, a.objectif) : el("p", "discret", "Objectif à écrire dans la feuille des réglages.");
+  const sys = Array.isArray(a.systemes) && a.systemes.length ? a.systemes.join(", ") : flux(a.flux);
   const quand = el("p", null, [a.jours, a.heure].filter(Boolean).join(" à ") || "Non renseigné.");
-
-  let dernier;
-  if (a.fige) {
-    dernier = [el("p", null, FIGE)];
-  } else if (a.dernier) {
-    const p = el("p");
-    p.append(el("strong", null, `${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)}`), " · " + motPassage(a.dernier.resultat));
-    if (a.dernier.resultat === "alerte") p.classList.add("alerte");
-    dernier = [p];
-    if (a.dernier.detail) dernier.push(el("p", "fi-box mono", a.dernier.detail));
-  } else {
-    dernier = [el("p", "discret", "Jamais lancée : aucun passage au journal.")];
-  }
-
-  const passages = Array.isArray(a.passages) ? a.passages.slice(-7) : [];
-  const huit = el("p");
-  if (passages.length) huit.append(carres(passages)); else huit.append(el("span", "discret", "aucun passage au journal"));
+  const dernier = a.fige ? el("p", null, FIGE)
+    : a.dernier ? el("p", null, `${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)}`)
+    : el("p", "discret", "Jamais exécutée.");
+  const doc = a.documentation || {};
+  const ens = doc.en_service;
+  const version = ens && ens.version ? el("p", null, `Version ${ens.version}` + (ens.date ? ` · modifiée le ${dateLongue(ens.date)}` : ""))
+    : el("p", "discret", "Pas encore publiée.");
+  const parution = doc.parution ? el("p", null, dateLongue(doc.parution)) : el("p", "discret", "Pas encore publiée.");
 
   const raps = el("ul", "fi-r");
   const produits = Array.isArray(a.rapports) ? a.rapports : [];
@@ -812,14 +801,76 @@ function ficheAutomatisation(a) {
 
   const actions = el("div", "r-act");
   if (a.acces !== false) actions.append(boutonDocumentation(a));
-  return [etiquette, nom, fl,
+  return [nom,
+    sectionFiche("Statut", statut),
     sectionFiche("Rôle", objectif),
+    sectionFiche("Systèmes connectés", el("p", null, sys || "—")),
     sectionFiche("Planification", quand),
-    sectionFiche("Dernier passage", ...dernier),
-    sectionFiche("Huit derniers passages", huit),
+    sectionFiche("Dernière exécution", dernier),
     sectionFiche("Rapports produits", raps),
+    sectionFiche("Version", version),
+    sectionFiche("Date de parution", parution),
     sectionFiche("Une demande, un retour, une correction ?", boutonDemande({ id: a.id, nom: a.nom }, "btn dm-f", "Faire une demande")),
     ...(actions.childElementCount ? [actions] : [])];
+}
+
+function journalAutomatisation(id, d) {
+  const hist = (d.passages || []).filter((x) => x.id === id);
+  const inc = (d.incidents || []).filter((i) => i.id === id);
+  const sec = el("section", "jx-b jx-premier");
+  if (!hist.length) { sec.append(el("p", "discret", "Aucune exécution ces sept derniers jours.")); return sec; }
+  if (inc.length) sec.append(el("p", "jx-depuis", `Incident ouvert depuis le ${depuisLeJ(inc[0])} : ${inc[0].passages} exécutions au même résultat.`));
+  const ol = el("ol", "jx-ch");
+  hist.forEach((x, n) => {
+    const li = el("li");
+    li.style.setProperty("--c", COULEUR_FICHE[x.resultat] || "var(--pale)");
+    li.append(el("span", "jx-q", `${jourLisibleJ(x.date)} à ${heureJ(x)}`), " · ", tagPassage(x.resultat), " · ",
+              el("span", "jx-m", duree(x.duree)), el("br"),
+              el("span", "jx-m", n > 0 && x.detail === hist[n - 1].detail ? "même description que la veille" : (x.detail || "—")));
+    ol.append(li);
+  });
+  sec.append(ol, el("p", "jx-code", `Code ${hist[0].version || "—"} · machine ${hist[0].machine || "—"}`));
+  return sec;
+}
+
+let journalPortail = null;
+let ongletAuto = "fiche";
+async function journalSiPermis() {
+  if (!(moi && moi.onglet_journaux)) return false;
+  if (journalPortail === null) {
+    const { statut, donnees } = await appeler("GET", "/api/journaux");
+    if (statut === 401) { sessionPerdue(); return false; }
+    journalPortail = statut === 200 && donnees && Array.isArray(donnees.passages) ? donnees : false;
+  }
+  return journalPortail;
+}
+
+function ouvrirAutomatisation(a, onglet, d, depuis) {
+  const enfants = ficheAutomatisation(a);
+  const titre = enfants[0];
+  const actions = enfants.filter((x) => x.classList && x.classList.contains("r-act"));
+  if (!d) { ouvrirPanneau("fiche", enfants, depuis); return; }
+  const pf = el("div", "fi-pan"), pj = el("div", "fi-pan");
+  pf.append(...enfants.filter((x) => x !== titre && !actions.includes(x)));
+  pj.append(journalAutomatisation(String(a.id), d));
+  const barre = el("div", "gb-barre fi-onglets");
+  barre.setAttribute("role", "group");
+  barre.setAttribute("aria-label", "Vue de l'automatisation");
+  const montrer = (k) => {
+    pf.hidden = k !== "fiche";
+    pj.hidden = k !== "journal";
+    for (const b of barre.children) b.setAttribute("aria-pressed", String(b.dataset.v === k));
+    ongletAuto = k;
+    $("panneau-corps").scrollTop = 0;
+  };
+  for (const [k, texte] of [["fiche", "Fiche"], ["journal", "Journal"]]) {
+    const b = bouton("gb-o", texte);
+    b.dataset.v = k;
+    b.addEventListener("click", () => montrer(k));
+    barre.append(b);
+  }
+  ouvrirPanneau("fiche", [titre, barre, pf, pj, ...actions], depuis);
+  montrer(onglet === "journal" ? "journal" : "fiche");
 }
 
 function ouvrirFicheSurPlace(lien, a) {
@@ -827,7 +878,7 @@ function ouvrirFicheSurPlace(lien, a) {
   lien.addEventListener("click", (e) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    ouvrirPanneau("fiche", ficheAutomatisation(a), lien);
+    journalSiPermis().then((d) => ouvrirAutomatisation(a, "fiche", d, lien));
   });
 }
 
@@ -891,7 +942,8 @@ function montrerRafraichissement(cible, nom, date, avis, relire) {
   if (!textes[e]) return;
   const au = cible.rafraichir.arrete ? " (au " + dateLongue(cible.rafraichir.arrete) + ")" : "";
   const p = el("span", "rf-e" + (EN_COURS_RAF.includes(e) ? "" : " rf-k"), textes[e] + au);
-  if (cible.rafraichir.motif && !EN_COURS_RAF.includes(e)) {
+  if (cible.rafraichir.motif && e === "refuse") p.append(" : " + cible.rafraichir.motif);
+  else if (cible.rafraichir.motif && !EN_COURS_RAF.includes(e)) {
     const v = bouton("lien-r rf-v", "voir pourquoi");
     v.setAttribute("aria-label", "Pourquoi « " + nom + " » n'a pas été rafraîchi");
     v.addEventListener("click", (ev) => { ev.stopPropagation(); avis.textContent = `« ${nom} » : ${cible.rafraichir.motif}`; });
@@ -1293,7 +1345,6 @@ const duree = (s) => {
 };
 
 const COULEUR_FICHE = { "échec": "var(--rouge)", alerte: "var(--ambre)", "à voir": "var(--ambre)", ok: "var(--vert)" };
-const STATUT_FICHE = { ok: "Fonctionnelle", panne: "Interrompue", construction: "En construction" };
 let faitsAutos = null;
 async function faitsDe(id) {
   if (!faitsAutos) {
@@ -1303,13 +1354,6 @@ async function faitsDe(id) {
   }
   return (faitsAutos || []).find((a) => a.id === id) || {};
 }
-const fluxLisibleJ = (f) => String(f || "").replace(/\s*<>\s*/g, " ↔ ").replace(/\s*>\s*/g, " → ");
-function joursLisibles(j) {
-  const l = String(j || "").split("-").filter(Boolean);
-  if (l.length === 7) return "tous les jours";
-  const n = { LU: "lundi", MA: "mardi", ME: "mercredi", JE: "jeudi", VE: "vendredi", SA: "samedi", DI: "dimanche" };
-  return l.map((x) => n[x] || x).join(", ");
-}
 const heureJ = (p) => (p.heure || "").slice(0, 5);
 function depuisLeJ(i) {
   const [j, h] = String(i.ouvert || "").split(" ");
@@ -1318,30 +1362,5 @@ function depuisLeJ(i) {
 
 async function ouvrirPassage(p, d, depuis) {
   const a = await faitsDe(p.id);
-  const hist = (d.passages || []).filter((x) => x.id === p.id);
-  const inc = (d.incidents || []).filter((i) => i.id === p.id);
-  const titre = el("h2", "jx-titre");
-  titre.id = "panneau-titre";
-  titre.append(el("span", null, p.nom), el("span", "jx-ref", `${String(p.id).replace("AUT_", "")} · ${fluxLisibleJ(a.flux) || "—"}`));
-  const dep = inc.length ? el("p", "jx-depuis", `Incident ouvert depuis le ${depuisLeJ(inc[0])} : ${inc[0].passages} passages au même résultat.`) : null;
-  const ol = el("ol", "jx-ch");
-  hist.forEach((x, n) => {
-    const li = el("li");
-    li.style.setProperty("--c", COULEUR_FICHE[x.resultat] || "var(--pale)");
-    li.append(el("span", "jx-q", `${jourLisibleJ(x.date)} à ${heureJ(x)}`), " · ", tagPassage(x.resultat), " · ",
-              el("span", "jx-m", duree(x.duree)), el("br"),
-              el("span", "jx-m", n > 0 && x.detail === hist[n - 1].detail ? "même description que la veille" : (x.detail || "—")));
-    ol.append(li);
-  });
-  const chrono = el("section", "jx-b jx-premier");
-  chrono.append(ol);
-  const faits = el("dl", "jx-dl");
-  for (const [mot, v] of [["Objectif", a.objectif || "—"], ["Fréquence", a.jours ? `${joursLisibles(a.jours)}, à ${a.heure || "—"}` : "—"],
-                          ["État", STATUT_FICHE[a.statut] || "—"], ["Version du code", p.version || "—"], ["Machine", p.machine || "—"]])
-    faits.append(el("dt", null, mot), el("dd", null, v));
-  const auto = el("section", "jx-b");
-  auto.append(el("h3", null, "L'automatisation"), faits);
-  ouvrirPanneau("envoi", [titre, dep, chrono, auto].filter(Boolean), depuis);
-  const voile = document.querySelector(".fen-voile");
-  if (voile) voile.classList.add("fen-mail");
+  ouvrirAutomatisation(a.id ? a : { id: p.id, nom: p.nom, statut: "ok" }, "journal", d, depuis);
 }

@@ -418,7 +418,10 @@ div.lb:has(.lb-o:focus-visible) { outline: 2px solid var(--marque); outline-offs
 
 .fen-voile { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: var(--s3); background-color: var(--voile); }
 .fen { display: flex; flex-direction: column; width: min(760px, 94vw); max-height: 86vh; background-color: var(--surface); border: 1.5px solid var(--bord); border-radius: var(--r-carte); box-shadow: var(--ombre-fen); overflow: hidden; }
-.fen-t { flex: none; display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); background-color: var(--surface2); border-bottom: 1.5px solid var(--bord); }
+
+.fen-t { flex: none; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); background-color: var(--rail-on); border-bottom: 1.5px solid var(--bord); }
+.fi-onglets { margin: 0 0 var(--s2); }
+.jx-code { margin-top: var(--s2); font-size: var(--t-meta); color: var(--discret); }
 .fen-tt { flex: 1; min-width: 0; }
 .fen-tt h2, .fen-tt .r-titre, .fen-tt .fi-nom { margin: 0; font-size: var(--t-titre-carte); line-height: 1.35; }
 .fen-x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--h-pastille); height: var(--h-pastille); padding: 0; font: inherit; font-size: var(--t-chiffre); line-height: 1; background-color: transparent; border: 0; border-radius: var(--r-rond); cursor: pointer; color: var(--discret); }

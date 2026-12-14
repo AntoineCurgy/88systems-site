@@ -23,7 +23,7 @@ function libelleGroupe(origine) {
 
 function vueAutomatisations([donnees, agD]) {
   donneesAutos = donnees;
-  journalAutos = null;
+  journalPortail = null;
   majBandeau(donnees.maj);
   const autos = donnees.automatisations;
   if (!autos.length) {
@@ -159,30 +159,12 @@ function ligneAuto(a) {
             el("span", "la-f la-sys", flux(a.flux)), ferme ? el("span", "la-et") : etatAuto(st), histo, d, outils);
   if (!ferme) montrerRafraichissement(a, a.nom, d, avisAutos, relireAutosBientot);
   b.append(la);
-  ouvrir.addEventListener("click", async () => {
+  ouvrir.addEventListener("click", () => {
     const id = String(a.id);
-    if (a.dernier && await ouvrirDernierPassage(a, ouvrir)) return;
-    if (a.notice === "publiee") {
-      window.open(API + "/api/automatisations/" + encodeURIComponent(id) + "/documentation/documentation", "_blank", "noopener");
-      return;
-    }
     if (params().get("id") !== id) history.pushState(null, "", adresseAvec((q) => q.set("id", id)));
-    ouvrirFiche(id);
+    ouvrirFiche(id, "journal");
   });
   return b;
-}
-
-let journalAutos = null;
-async function ouvrirDernierPassage(a, depuis) {
-  if (journalAutos === null) {
-    const { statut, donnees } = await appeler("GET", "/api/journaux");
-    if (statut === 401) { sessionPerdue(); return true; }
-    journalAutos = statut === 200 && donnees && Array.isArray(donnees.passages) ? donnees : false;
-  }
-  const p = journalAutos && journalAutos.passages.find((x) => x.id === String(a.id));
-  if (!p) return false;
-  ouvrirPassage(p, journalAutos, depuis);
-  return true;
 }
 
 let relectureAutos = null;
@@ -198,7 +180,7 @@ function relireAutosBientot() {
   }, 15000);
 }
 
-function ouvrirFiche(id) {
+async function ouvrirFiche(id, onglet) {
   if (!donneesAutos) return;
   const a = donneesAutos.automatisations.find((x) => String(x.id) === id || (x.anciens || []).includes(id));
   if (!a) return fermerPanneau(false);
@@ -211,7 +193,9 @@ function ouvrirFiche(id) {
     r.querySelector(".lb-o").setAttribute("aria-expanded", String(r === rangee));
   }
 
-  ouvrirPanneau("fiche", ficheAutomatisation(a), depuis);
+  const d = await journalSiPermis();
+  const surJournal = onglet === "journal" && d && d.passages.some((x) => x.id === String(a.id));
+  ouvrirAutomatisation(a, surJournal ? "journal" : "fiche", d, depuis);
   if (rangee) rangee.scrollIntoView({ block: "nearest" });
 }
 
@@ -227,7 +211,7 @@ auFermer = (mode) => {
 function suivreAdresse() {
   rafraichirFiltres();
   const id = params().get("id");
-  if (id) ouvrirFiche(id); else if (panneauMode === "fiche") fermerPanneau(false);
+  if (id) ouvrirFiche(id, panneauMode === "fiche" ? ongletAuto : "fiche"); else if (panneauMode === "fiche") fermerPanneau(false);
 }
 
 window.addEventListener("popstate", suivreAdresse);
