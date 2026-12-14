@@ -380,6 +380,9 @@ function carteDesOutils(eco, autosD) {
     if (as.length) blocs.push(["vif", "En service", as.length, liste(as)]);
     if (l.auj) blocs.push(["auj", "Existant", 0, el("p", "p-x", l.auj[0].toUpperCase() + l.auj.slice(1) + ".")]);
     if (av.length) blocs.push(["venir", "À venir", av.length, aVenir(av)]);
+    return onglets(T, blocs);
+  };
+  const onglets = (T, blocs) => {
     const bar = el("div", "p-o"), z = el("div", "p-z");
     blocs.forEach(([c, texte, k, corps], i) => {
       const b = bouton("p-ob " + c); b.append(el("span", "p-ot", texte), el("span", "p-on", k ? String(k) : ""));
@@ -429,27 +432,29 @@ function carteDesOutils(eco, autosD) {
       const t = liens.filter((l) => (l.a === n.nom || l.b === n.nom) && vu(l));
       n.el.dataset.e = t.some((l) => l.el.dataset.e === "vif") ? "vif" : !t.length ? "seul" : t.every((l) => l.el.dataset.e === "venir") && !t.some((l) => l.auj) ? "venir" : "auj";
     }
-    const nb = (e) => liens.filter((l) => l.el.dataset.e === e).length, na = new Set(liens.flatMap((l) => [...l.vis])).size;
     resume = () => {
-      const f = [el("p", "cf-dt", v.titre)], u = el("ul", "l nb");
-      for (const [e, texte] of [["vif", "reliée%s par nos automatisations"], ["auj", "existante%s"], ["venir", "à venir"]]) if (nb(e)) {
-        const li = el("li"); li.append(el("b", e, String(nb(e))), " connexion" + (nb(e) > 1 ? "s " : " ") + texte.replace("%s", nb(e) > 1 ? "s" : "")); u.append(li); }
-      f.push(u);
-      if (na) f.push(el("p", null, pluriel(na, "automatisation en service", "automatisations en service") + "."));
-      f.push(el("p", "cf-aide", "Cliquez sur un outil ou une ligne pour le détail."));
-      detail.replaceChildren(...f);
+      const vus = new Map();
+      for (const l of liens) for (const a of l.autos) if (l.vis.has(a.id)) vus.set(a.id, a);
+      const av = v.avenir ? [...new Set(liens.flatMap((l) => l.avenir.map((e) => e.quoi)))] : [];
+      const T = el("p", "p-t"); T.append(el("span", null, "Toute la carte"), el("span", "p-s", v.titre.toLowerCase()));
+      const blocs = [];
+      if (vus.size) blocs.push(["vif", "En service", vus.size, liste([...vus.values()])]);
+      if (av.length) blocs.push(["venir", "À venir", av.length, aVenir(av)]);
+      if (!blocs.length) { detail.replaceChildren(T, el("p", "cf-aide", "Cliquez sur un outil ou une ligne pour le détail.")); return; }
+      const [e0, z] = onglets(T, blocs);
+      z.append(el("p", "cf-aide", "Cliquez sur un outil ou une ligne pour le détail."));
+      detail.replaceChildren(e0, z);
     };
     resume();
   };
-  const tous = () => true, rien = () => false;
-  const vues = [["Avant", { titre: "Avant nos automatisations", autos: rien }], ["Aujourd'hui", { titre: "Aujourd'hui", autos: tous }],
-                ["Demain", { titre: "Demain", autos: tous, avenir: true }]];
+  const tous = () => true;
+  const vues = [["Aujourd'hui", { titre: "Aujourd'hui", autos: tous }], ["Demain", { titre: "Demain", autos: tous, avenir: true }]];
   const barre = el("div", "gb-barre ch");
   vues.forEach(([texte, v], i) => { const x = bouton("gb-o", texte);
     x.addEventListener("click", () => { [...barre.children].forEach((y) => y.setAttribute("aria-pressed", String(y === x))); poser(v); });
-    x.setAttribute("aria-pressed", String(i === 1)); barre.append(x); });
+    x.setAttribute("aria-pressed", String(i === 0)); barre.append(x); });
   const corps = el("div", "cf-corps"), gauche = el("div", "cf-g");
-  gauche.append(ch, barre, svg, leg); corps.append(gauche, detail); sec.append(corps); poser(vues[1][1]);
+  gauche.append(ch, barre, svg, leg); corps.append(gauche, detail); sec.append(corps); poser(vues[0][1]);
   return sec;
 }
 
