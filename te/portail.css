@@ -419,7 +419,18 @@ div.lb:has(.lb-o:focus-visible) { outline: 2px solid var(--marque); outline-offs
 .fen-voile { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: var(--s3); background-color: var(--voile); }
 .fen { display: flex; flex-direction: column; width: min(760px, 94vw); max-height: 86vh; background-color: var(--surface); border: 1.5px solid var(--bord); border-radius: var(--r-carte); box-shadow: var(--ombre-fen); overflow: hidden; }
 
-.fen-t { flex: none; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); background-color: var(--rail-on); border-bottom: 1.5px solid var(--bord); }
+.fen-t { flex: none; display: flex; align-items: center; gap: var(--s2); min-height: 52px; padding: 0 var(--s2) 0 var(--s4); background-color: var(--marque); border-bottom: 1.5px solid var(--marque); }
+.fen-t .fen-tt h2, .fen-t .fen-tt .r-titre, .fen-t .fen-tt .fi-nom { color: var(--surface); line-height: 1.2; }
+.fen-t .fen-x { color: var(--surface); }
+.fen-t .fen-x:hover { color: var(--marque); background-color: var(--surface); }
+
+.fen-c > .fi-s:first-child { border-top: 0; padding-top: 0; }
+.fi-s.fi-2c { display: grid; grid-template-columns: 170px 1fr; column-gap: var(--s3); align-items: baseline; padding: var(--s2) 0; border-top-color: var(--filet); }
+.fi-s.fi-2c h3 { margin: 0; color: var(--encre2); font-weight: 600; }
+.fi-s.fi-2c > :not(h3) { margin: 0; justify-self: start; }
+.fi-s.fi-2c > .fi-r { justify-self: stretch; }
+.fi-s.fi-journal { margin-top: var(--s3); padding-top: var(--s3); border-top: 1.5px solid var(--marque); }
+.fi-s.fi-journal h3 { font-size: var(--t-corps); color: var(--marque); font-weight: 600; margin-bottom: var(--s2); }
 .fi-onglets { margin: 0 0 var(--s2); }
 .jx-code { margin-top: var(--s2); font-size: var(--t-meta); color: var(--discret); }
 .fen-tt { flex: 1; min-width: 0; }

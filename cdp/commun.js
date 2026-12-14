@@ -847,31 +847,20 @@ async function journalSiPermis() {
 
 function ouvrirAutomatisation(a, onglet, d, depuis) {
   const enfants = ficheAutomatisation(a);
-  const titre = enfants[0];
-  const actions = enfants.filter((x) => x.classList && x.classList.contains("r-act"));
+  for (const x of enfants) if (x.classList && x.classList.contains("fi-s")) x.classList.add("fi-2c");
   if (!d) { ouvrirPanneau("fiche", enfants, depuis); return; }
-  const pf = el("div", "fi-pan"), pj = el("div", "fi-pan");
-  pf.append(...enfants.filter((x) => x !== titre && !actions.includes(x)));
-  pj.append(journalAutomatisation(String(a.id), d));
-  const barre = el("div", "gb-barre fi-onglets");
-  barre.setAttribute("role", "group");
-  barre.setAttribute("aria-label", "Vue de l'automatisation");
-  const montrer = (k) => {
-    pf.hidden = k !== "fiche";
-    pj.hidden = k !== "journal";
-    for (const b of barre.children) b.setAttribute("aria-pressed", String(b.dataset.v === k));
-    ongletAuto = k;
-    $("panneau-corps").scrollTop = 0;
-  };
-  for (const [k, texte] of [["fiche", "Fiche"], ["journal", "Journal"]]) {
-    const b = bouton("gb-o", texte);
-    b.dataset.v = k;
-    b.addEventListener("click", () => montrer(k));
-    barre.append(b);
-  }
-  ouvrirPanneau("fiche", [titre, barre, pf, pj, ...actions], depuis);
-  montrer(onglet === "journal" ? "journal" : "fiche");
+  const actions = enfants.filter((x) => x.classList && x.classList.contains("r-act"));
+  const journal = sectionFiche("Journal des sept derniers jours", journalAutomatisation(String(a.id), d));
+  journal.classList.add("fi-journal");
+  const corps = $("panneau-corps");
+  const relue = panneauMode === "fiche" && autoOuverte === String(a.id) ? corps.scrollTop : null;
+  ouvrirPanneau("fiche", [...enfants.filter((x) => !actions.includes(x)), journal, ...actions], depuis);
+  autoOuverte = String(a.id);
+  ongletAuto = onglet === "journal" ? "journal" : "fiche";
+  corps.scrollTop = relue !== null ? relue : ongletAuto === "journal"
+    ? Math.max(0, journal.getBoundingClientRect().top - corps.getBoundingClientRect().top + corps.scrollTop) : 0;
 }
+let autoOuverte = null;
 
 function ouvrirFicheSurPlace(lien, a) {
   lien.dataset.ouvrePanneau = "1";
