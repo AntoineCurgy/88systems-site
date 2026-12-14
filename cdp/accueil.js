@@ -514,9 +514,17 @@ function carteDuSI(autosD, agents) {
 }
 
 demarrer(async () => {
+  let dernier = null;
   if (CARTE_FLUX.outils) {
-    const { statut, donnees } = await appeler("GET", "/api/cartographie/outils");
-    if (statut === 200 && donnees && Array.isArray(donnees.outils) && Array.isArray(donnees.liaisons)) ECO_OUTILS = donnees;
+    const src = { chemin: "/api/cartographie/outils" };
+    ECO_OUTILS = relire(cleDe(src));
+    appeler("GET", src.chemin).then(({ statut, donnees }) => {
+      const neuf = statut === 200 && donnees && Array.isArray(donnees.outils) && Array.isArray(donnees.liaisons) ? donnees : null;
+      if (neuf) stocker(cleDe(src), neuf); else oublier(cleDe(src));
+      if (JSON.stringify(neuf) === JSON.stringify(ECO_OUTILS)) return;
+      ECO_OUTILS = neuf;
+      if (dernier) poser(vueAccueil(dernier), false);
+    }).catch(() => {});
   }
-  return suivre([SOURCES.autos, SOURCES.rapports, SOURCES.agents], (d, premier) => poser(vueAccueil(d), premier));
+  return suivre([SOURCES.autos, SOURCES.rapports, SOURCES.agents], (d, premier) => { dernier = d; poser(vueAccueil(d), premier); });
 });
