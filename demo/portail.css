@@ -725,6 +725,16 @@ button.ac-j:hover { border-color: var(--marque); }
 .cf svg { width: 100%; max-width: 1000px; height: auto; display: block; margin: 0 auto; }
 .cf .cf-e { fill: none; stroke-linecap: round; transition: opacity .15s; }
 .cf .cf-e.ctl { stroke-dasharray: 2 5; }
+
+.oc-o { display: flex; border-bottom: 1px solid var(--bord); margin-top: var(--s3); }
+.oc-ob { flex: 1 1 0; font: inherit; font-size: var(--t-petit); border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--encre2); cursor: pointer; display: flex; justify-content: center; align-items: center; gap: var(--s1); min-height: 2.3rem; }
+.oc-ob[aria-pressed="true"] { color: var(--marque); font-weight: 600; border-bottom-color: var(--marque); }
+.oc-ob .oc-n { font-variant-numeric: tabular-nums; color: var(--discret); font-weight: 400; }
+.oc-o + .oc { min-height: min(32rem, 62vh); }
+.oc .oc-l { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: var(--s4); }
+.oc .oc-l li { break-inside: avoid; padding: var(--s0) 0; }
+.oc .oc-l label { display: flex; gap: var(--s2); align-items: baseline; cursor: pointer; font-size: var(--t-petit); }
+.oc .oc-l small { margin-left: auto; font-size: var(--t-meta); }
 .cf .cf-z { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; }
 .cf .cf-n { cursor: pointer; transition: opacity .15s; }
 .cf .cf-n rect { fill: var(--surface); stroke-width: 1.6; }

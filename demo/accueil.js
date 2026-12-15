@@ -356,9 +356,11 @@ function ecoDesFlux(autosD, agents) {
 }
 
 function carteDesOutils(eco, autosD) {
-  const L = CF_L, H = CF_H, N = new Map(), norme = (x) => sansAccents(x).replace(/[^a-z0-9]/g, "");
+  if (CARTE_FLUX.centre && eco.outils.includes(CARTE_FLUX.centre)) eco = { ...eco, outils: [CARTE_FLUX.centre, ...eco.outils.filter((o) => o !== CARTE_FLUX.centre)] };
+  const grande = eco.outils.length > 15, RX = grande ? 440 : 390, RY = grande ? 255 : 165;
+  const L = CF_L, H = grande ? 600 : CF_H, N = new Map(), norme = (x) => sansAccents(x).replace(/[^a-z0-9]/g, "");
   eco.outils.forEach((o, i) => { const c = i === 0, t = -Math.PI / 2 + (2 * Math.PI * (i - 1)) / Math.max(1, eco.outils.length - 1);
-    N.set(o, { nom: o, grand: c, x: c ? L / 2 : L / 2 + 390 * Math.cos(t), y: c ? H / 2 : H / 2 + 165 * Math.sin(t) }); });
+    N.set(o, { nom: o, grand: c, x: c ? L / 2 : L / 2 + RX * Math.cos(t), y: c ? H / 2 : H / 2 + RY * Math.sin(t) }); });
   const paire = (a, b) => [a, b].sort().join("|"), trouver = (s) => [...N.values()].find((n) => norme(n.nom) === norme(s));
   const enService = new Set(autosD.automatisations.filter((a) => statutDe(a) !== "construction").map((a) => a.id));
   const P = new Map();
@@ -379,6 +381,11 @@ function carteDesOutils(eco, autosD) {
   h2.id = "titre-cf";
   sec.setAttribute("aria-labelledby", "titre-cf");
   ch.append(h2);
+  if (outilsVisibles() && moi && moi.onglet_journaux) {
+    const b = bouton("btn btn-s cf-oeil", "Ce que la carte montre");
+    b.addEventListener("click", () => ouvrirOeilCarte(b, autosD));
+    ch.append(b);
+  }
   for (const [c, texte] of [["pt-v", "relié par nos automatisations"], ["pt-a", "échange existant"], ["pt-b", "à venir"]]) {
     const x = el("span", "cf-lg"); x.append(el("i", c), texte); leg.append(x);
   }
@@ -505,8 +512,57 @@ function vueAccueil([autosD0, rapsD, agD]) {
     carteDuSI(autosD, agents)];
 }
 
+let rafraichirCarte = () => {};
+const outilsVisibles = () => CARTE_FLUX.outils === true || (CARTE_FLUX.outils === "admin" && Boolean(moi && moi.onglet_journaux));
+async function ouvrirOeilCarte(depuis, autosD) {
+  const { statut, donnees } = await appeler("GET", "/api/admin/carte");
+  const titre = el("h2", "fi-nom", "Ce que la carte montre");
+  titre.id = "panneau-titre";
+  if (statut !== 200 || !donnees || !Array.isArray(donnees.elements)) {
+    ouvrirPanneau("carte", [titre, el("p", "discret", "La carte n'est pas disponible pour l'instant.")], depuis);
+    return;
+  }
+  const intro = el("p", "discret", "Décochez ce que vos utilisateurs ne doivent pas voir. Un système décoché emporte ses flux, un flux ce qui est en service et à venir sur lui.");
+  const tourne = new Set(((autosD && autosD.automatisations) || []).filter((a) => statutDe(a) !== "construction").map((a) => a.id));
+  const deja = new Set(((ECO_OUTILS && ECO_OUTILS.liaisons) || []).flatMap((l) => (l.a_venir || [])
+    .filter((e) => (e.automatisations || []).some((id) => tourne.has(id))).map((e) => `${[l.a, l.b].sort().join(" ⇄ ")} · ${e.quoi}`)));
+  const onglets = [["systeme", "Systèmes", ""], ["lien", "Flux", ""],
+    ["existant", "En service", "Les échanges qui existent aujourd'hui sur chaque flux. Nos automatisations en service restent toujours montrées."],
+    ["livrable", "À venir", ""]];
+  const bar = el("div", "oc-o"), zone = el("div", "fi-s oc");
+  const parties = onglets.map(([sorte, nom, aide]) => {
+    const els = donnees.elements.filter((e) => e.sorte === sorte && !deja.has(e.cle));
+    const s = el("div");
+    if (aide) s.append(el("p", "discret", aide));
+    const u = el("ul", "oc-l");
+    for (const e of els) {
+      const li = el("li"), lab = el("label"), c = document.createElement("input");
+      c.type = "checkbox";
+      c.checked = e.etat === "montre" || (e.etat === "nouveau" && donnees.nouveau_montre);
+      lab.append(c, el("span", null, e.parent ? e.libelle : e.cle));
+      if (e.parent) lab.append(el("small", "discret", e.parent));
+      c.addEventListener("change", async () => {
+        c.disabled = true;
+        const r = await appeler("POST", "/api/admin/carte", { cle: e.cle, montre: c.checked });
+        c.disabled = false;
+        if (r.statut !== 200) { c.checked = !c.checked; return; }
+        rafraichirCarte();
+      });
+      li.append(lab); u.append(li);
+    }
+    s.append(els.length ? u : el("p", "discret", "Aucun."));
+    const b = bouton("oc-ob", "");
+    b.append(el("span", null, nom), el("span", "oc-n", String(els.length)));
+    b.addEventListener("click", () => { [...bar.children].forEach((y) => y.setAttribute("aria-pressed", String(y === b))); zone.replaceChildren(s); });
+    bar.append(b);
+    return b;
+  });
+  parties[0].click();
+  ouvrirPanneau("carte", [titre, intro, bar, zone], depuis);
+}
+
 function carteDuSI(autosD, agents) {
-  const eco = ECO_OUTILS || ecoDesFlux(autosD, agents);
+  const eco = (outilsVisibles() && ECO_OUTILS) || ecoDesFlux(autosD, agents);
   if (eco) return carteDesOutils(eco, autosD);
   const sec = el("section", "carte cf"), ch = el("div", "c-h"), h2 = el("h2", null, "La carte de votre système d'information");
   ch.append(h2); sec.append(ch, el("p", "cf-sous", "Aucun système n'est encore relié par une automatisation."));
@@ -518,13 +574,14 @@ demarrer(async () => {
   if (CARTE_FLUX.outils) {
     const src = { chemin: "/api/cartographie/outils" };
     ECO_OUTILS = relire(cleDe(src));
-    appeler("GET", src.chemin).then(({ statut, donnees }) => {
+    rafraichirCarte = () => appeler("GET", src.chemin).then(({ statut, donnees }) => {
       const neuf = statut === 200 && donnees && Array.isArray(donnees.outils) && Array.isArray(donnees.liaisons) ? donnees : null;
       if (neuf) stocker(cleDe(src), neuf); else oublier(cleDe(src));
       if (JSON.stringify(neuf) === JSON.stringify(ECO_OUTILS)) return;
       ECO_OUTILS = neuf;
       if (dernier) poser(vueAccueil(dernier), false);
     }).catch(() => {});
+    rafraichirCarte();
   }
   return suivre([SOURCES.autos, SOURCES.rapports, SOURCES.agents], (d, premier) => { dernier = d; poser(vueAccueil(d), premier); });
 });
