@@ -171,17 +171,9 @@ function cfPlacer(g) {
   return centre;
 }
 
-function cfChemin(A, B, droit, ctr) {
-  const O = ctr || { x: CF_L / 2, y: CF_H / 2 }, mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
-  let c = droit ? null : { x: mx + (O.x - mx) * 0.55, y: my + (O.y - my) * 0.55 };
-  if (c) {
-    const dx = c.x - O.x, dy = c.y - O.y, d = Math.hypot(dx, dy), R = 110;
-    if (d < R) {
-      const lx = B.x - A.x, ly = B.y - A.y, ll = Math.hypot(lx, ly) || 1;
-      const [ux, uy] = d > 1 ? [dx / d, dy / d] : [-ly / ll, lx / ll];
-      c = { x: O.x + ux * R, y: O.y + uy * R };
-    }
-  }
+function cfChemin(A, B, droit) {
+  const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+  const c = droit ? null : { x: mx + (CF_L / 2 - mx) * 0.55, y: my + (CF_H / 2 - my) * 0.55 };
   const a = cfBord(A, (c || B).x, (c || B).y), b = cfBord(B, (c || A).x, (c || A).y);
   return c ? `M${a.x},${a.y} C${c.x},${c.y} ${c.x},${c.y} ${b.x},${b.y}` : `M${a.x},${a.y} L${b.x},${b.y}`;
 }
@@ -465,7 +457,7 @@ function carteDesOutils(eco, autosD) {
     for (const x of noms) N.get(x).el.classList.add("on");
   };
   for (const l of liens) {
-    const A = N.get(l.a), B = N.get(l.b), d = cfChemin(A, B, A.grand || B.grand, { x: L / 2, y: H / 2 });
+    const A = N.get(l.a), B = N.get(l.b), d = cfChemin(A, B, A.grand || B.grand);
     l.el = sv("path", { d, class: "lien" }, g2); l.z = sv("path", { d, class: "cf-z" }, g2);
     l.z.addEventListener("click", (e) => { e.stopPropagation(); if (!vu(l)) return; allumer([l]); detail.replaceChildren(...un(l)); });
   }
