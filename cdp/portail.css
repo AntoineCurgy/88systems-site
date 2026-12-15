@@ -1073,3 +1073,6 @@ input[type="search"]::-webkit-search-cancel-button:hover { background-color: var
 .oc .oc-l li.oc-s > label:first-child { flex: 1 1 auto; min-width: 0; }
 .oc .oc-l label.oc-c { flex: 0 0 auto; gap: var(--s0); font-size: var(--t-meta); color: var(--discret); }
 .oc .oc-l label.oc-c:has(input:checked) { color: var(--marque); font-weight: 600; }
+
+.oc .oc-l small.oc-k { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--encre2); font-weight: 600; }
+.oc .oc-l small.oc-k.oc-k0 { color: var(--discret); font-weight: 400; }

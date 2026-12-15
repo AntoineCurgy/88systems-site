@@ -561,6 +561,15 @@ async function ouvrirOeilCarte(depuis, autosD) {
   const bar = el("div", "oc-o"), zone = el("div", "fi-s oc");
   const dessines = (ECO_OUTILS && ECO_OUTILS.outils) || [];
   const centreVu = [donnees.centre, CARTE_FLUX.centre].find((c) => c && dessines.includes(c)) || dessines[0];
+  const portailNom = [...nomsCarte].find((n) => n === "portail") || [...nomsCarte].find((n) => n.startsWith("portail"));
+  const connexions = new Map();
+  const compter = (nom, k) => { const c = connexions.get(norme(nom)) || { service: 0, avenir: 0 }; c[k]++; connexions.set(norme(nom), c); };
+  for (const a of (autosD && autosD.automatisations) || []) {
+    if (!tourne.has(a.id) || !surCarte(a)) continue;
+    const s = [...new Set((a.systemes || []).map(norme).filter((x) => nomsCarte.has(x)))];
+    (s.length === 1 && portailNom && s[0] !== portailNom ? [...s, portailNom] : s).forEach((x) => compter(x, "service"));
+  }
+  for (const e of donnees.elements.filter((x) => x.sorte === "livrable" && !deja.has(x.cle))) e.parent.split(" ⇄ ").forEach((x) => compter(x, "avenir"));
   const parties = onglets.map(([sorte, nom, aide]) => {
     let els = donnees.elements.filter((e) => e.sorte === sorte && !deja.has(e.cle));
     if (sorte === "automatisation") els = els.filter((e) => { const a = autos.get(e.cle.split(" · ")[1]); return a && tourne.has(a.id) && surCarte(a); })
@@ -580,6 +589,11 @@ async function ouvrirOeilCarte(depuis, autosD) {
       lab.append(c, el("span", null, e.sorte === "systeme" || e.sorte === "lien" ? e.cle : e.libelle));
       let rl = null;
       if (sorte === "systeme") {
+        const k = connexions.get(norme(e.cle)) || { service: 0, avenir: 0 }, total = k.service + k.avenir;
+        const n = el("small", "oc-k" + (total ? "" : " oc-k0"), String(total));
+        n.title = `${k.service} en service, ${k.avenir} à venir`;
+        n.setAttribute("aria-label", `${total} connexions : ${n.title}`);
+        lab.append(n);
         const r = document.createElement("input");
         rl = el("label", "oc-c");
         r.type = "radio"; r.name = "oc-centre"; r.checked = e.cle === centreVu;
