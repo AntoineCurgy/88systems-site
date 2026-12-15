@@ -566,7 +566,6 @@ async function ouvrirOeilCarte(depuis, autosD) {
     ouvrirPanneau("carte", [titre, el("p", "discret", "La carte n'est pas disponible pour l'instant.")], depuis);
     return;
   }
-  const intro = el("p", "discret", "Décochez ce que vos utilisateurs ne doivent pas voir. Systèmes et Flux règlent le dessin, et « centre » choisit l'outil au milieu ; En service et À venir règlent seuls les listes de droite.");
   const norme = (x) => sansAccents(x).replace(/[^a-z0-9]/g, "");
   const nomsCarte = new Set([...((ECO_OUTILS && ECO_OUTILS.outils) || []), ...((ECO_OUTILS && ECO_OUTILS.outils_caches) || [])].map(norme));
   const autos = new Map(((autosD && autosD.automatisations) || []).map((a) => [String(a.id), a]));
@@ -650,7 +649,7 @@ async function ouvrirOeilCarte(depuis, autosD) {
     return b;
   });
   parties[0].click();
-  ouvrirPanneau("carte", [titre, intro, bar, zone], depuis);
+  ouvrirPanneau("carte", [titre, bar, zone], depuis);
 }
 
 function carteDuSI(autosD, agents) {
