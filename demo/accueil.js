@@ -356,33 +356,57 @@ function ecoDesFlux(autosD, agents) {
 }
 
 function carteDesOutils(eco, autosD) {
-  if (CARTE_FLUX.centre && eco.outils.includes(CARTE_FLUX.centre)) eco = { ...eco, outils: [CARTE_FLUX.centre, ...eco.outils.filter((o) => o !== CARTE_FLUX.centre)] };
-  const grande = eco.outils.length > 15, RX = grande ? 440 : 390, RY = grande ? 255 : 165;
-  const L = CF_L, H = grande ? 600 : CF_H, N = new Map(), norme = (x) => sansAccents(x).replace(/[^a-z0-9]/g, "");
-  eco.outils.forEach((o, i) => { const c = i === 0, t = -Math.PI / 2 + (2 * Math.PI * (i - 1)) / Math.max(1, eco.outils.length - 1);
-    N.set(o, { nom: o, grand: c, x: c ? L / 2 : L / 2 + RX * Math.cos(t), y: c ? H / 2 : H / 2 + RY * Math.sin(t) }); });
-  const paire = (a, b) => [a, b].sort().join("|"), trouver = (s) => [...N.values()].find((n) => norme(n.nom) === norme(s));
+  const c0 = eco.centre && eco.outils.includes(eco.centre) ? eco.centre : CARTE_FLUX.centre;
+  if (c0 && eco.outils.includes(c0)) eco = { ...eco, outils: [c0, ...eco.outils.filter((o) => o !== c0)] };
+  const nb = eco.outils.length - 1, grande = nb >= 15, tres = nb > 25;
+  const RX = tres ? 430 : grande ? 440 : 390, RY = tres ? 330 : grande ? 255 : 165;
+  const L = CF_L, H = tres ? 740 : grande ? 600 : CF_H, N = new Map(), norme = (x) => sansAccents(x).replace(/[^a-z0-9]/g, "");
+  eco.outils.forEach((o, i) => {
+    if (i === 0) { N.set(o, { nom: o, grand: true, x: L / 2, y: H / 2 }); return; }
+    const t = -Math.PI / 2 + (2 * Math.PI * (i - 1)) / Math.max(1, nb), w = cfLargeur({ nom: o, grand: false });
+    const x = Math.min(L - w / 2 - 4, Math.max(w / 2 + 4, L / 2 + RX * Math.cos(t)));
+    N.set(o, { nom: o, grand: false, x, y: H / 2 + RY * Math.sin(t) });
+  });
+  const ns = [...N.values()], borne = (n) => { const w = cfLargeur(n) / 2 + 4, h = cfHauteur(n) / 2 + 4;
+    n.x = Math.min(L - w, Math.max(w, n.x)); n.y = Math.min(H - h, Math.max(h, n.y)); };
+  for (let passe = 0; passe < 80; passe++) {
+    let bouge = false;
+    for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
+      const a = ns[i], b = ns[j], dx = b.x - a.x, dy = b.y - a.y;
+      const ox = (cfLargeur(a) + cfLargeur(b)) / 2 + 8 - Math.abs(dx), oy = (cfHauteur(a) + cfHauteur(b)) / 2 + 6 - Math.abs(dy);
+      if (ox <= 0 || oy <= 0) continue;
+      bouge = true;
+      const [ax, ay] = ox < oy ? [(dx < 0 ? -1 : 1) * ox, 0] : [0, (dy < 0 ? -1 : 1) * oy];
+      const pa = a.grand ? 0 : b.grand ? 1 : 0.5, pb = 1 - pa;
+      a.x -= ax * pa; a.y -= ay * pa; b.x += ax * pb; b.y += ay * pb; borne(a); borne(b);
+    }
+    if (!bouge) break;
+  }
+  const noms = [...eco.outils, ...(eco.outils_caches || [])];
+  const paire = (a, b) => [a, b].sort().join("|"), trouver = (s) => noms.find((n) => norme(n) === norme(s));
+  const portail = noms.find((n) => norme(n) === "portail") || noms.find((n) => norme(n).startsWith("portail"));
   const enService = new Set(autosD.automatisations.filter((a) => statutDe(a) !== "construction").map((a) => a.id));
   const P = new Map();
-  for (const l of eco.liaisons) P.set(paire(l.a, l.b), { a: l.a, b: l.b, sens: l.sens, auj: l.existant || "", autos: l.autos || [],
+  for (const l of eco.liaisons) P.set(paire(l.a, l.b), { a: l.a, b: l.b, sens: l.sens, auj: l.existant || "", autos: l.autos || [], cache: Boolean(l.cache),
     avenir: (l.a_venir || []).filter((e) => !(e.automatisations || []).some((id) => enService.has(id))) });
   for (const a of eco.parFlux ? [] : autosD.automatisations) {
     if (statutDe(a) === "construction") continue;
     const s = (a.systemes || []).map(trouver).filter(Boolean);
-    const q = s.length >= 2 ? s : s.length && N.get("Portail") ? [s[0], N.get("Portail")] : null;
+    const q = s.length >= 2 ? s : s.length && portail ? [s[0], portail] : null;
     if (!q || q[0] === q[1]) continue;
-    const k = paire(q[0].nom, q[1].nom);
-    if (!P.has(k)) P.set(k, { a: q[0].nom, b: q[1].nom, sens: "→", auj: "", avenir: [], autos: [] });
+    const k = paire(q[0], q[1]);
+    if (!P.has(k)) P.set(k, { a: q[0], b: q[1], sens: "→", auj: "", avenir: [], autos: [], cache: false });
     P.get(k).autos.push(a);
   }
-  const liens = [...P.values()];
+  const tout = [...P.values()], liens = tout.filter((l) => N.has(l.a) && N.has(l.b) && !l.cache);
+  const autosMasques = new Set(eco.autos_masques || []);
   const sec = el("section", "carte cf eco f-b t-b"), ch = el("div", "c-h"), leg = el("p", "legende");
   const h2 = el("h2", null, "La carte de votre système d'information");
   h2.id = "titre-cf";
   sec.setAttribute("aria-labelledby", "titre-cf");
   ch.append(h2);
   if (outilsVisibles() && moi && moi.onglet_journaux) {
-    const b = bouton("btn btn-s cf-oeil", "Ce que la carte montre");
+    const b = bouton("btn btn-s cf-oeil", "Configuration");
     b.addEventListener("click", () => ouvrirOeilCarte(b, autosD));
     ch.append(b);
   }
@@ -463,8 +487,8 @@ function carteDesOutils(eco, autosD) {
     }
     resume = () => {
       const vus = new Map();
-      for (const l of liens) for (const a of l.autos) if (l.vis.has(a.id)) vus.set(a.id, a);
-      const av = [...new Set(liens.flatMap((l) => l.avenir.map((e) => e.quoi)))];
+      for (const l of tout) for (const a of l.autos) if (!autosMasques.has(a.id)) vus.set(a.id, a);
+      const av = [...new Set(tout.flatMap((l) => l.avenir.map((e) => e.quoi)))];
       const T = el("p", "p-t"); T.append(el("span", null, "Tout le SI"));
       const blocs = [];
       if (vus.size) blocs.push(["vif", "En service", vus.size, liste([...vus.values()])]);
@@ -516,31 +540,65 @@ let rafraichirCarte = () => {};
 const outilsVisibles = () => CARTE_FLUX.outils === true || (CARTE_FLUX.outils === "admin" && Boolean(moi && moi.onglet_journaux));
 async function ouvrirOeilCarte(depuis, autosD) {
   const { statut, donnees } = await appeler("GET", "/api/admin/carte");
-  const titre = el("h2", "fi-nom", "Ce que la carte montre");
+  const titre = el("h2", "fi-nom", "Configuration");
   titre.id = "panneau-titre";
   if (statut !== 200 || !donnees || !Array.isArray(donnees.elements)) {
     ouvrirPanneau("carte", [titre, el("p", "discret", "La carte n'est pas disponible pour l'instant.")], depuis);
     return;
   }
-  const intro = el("p", "discret", "Décochez ce que vos utilisateurs ne doivent pas voir. Un système décoché emporte ses flux, un flux ce qui est en service et à venir sur lui.");
+  const intro = el("p", "discret", "Décochez ce que vos utilisateurs ne doivent pas voir. Systèmes et Flux règlent le dessin, et « centre » choisit l'outil au milieu ; En service et À venir règlent seuls les listes de droite.");
+  const norme = (x) => sansAccents(x).replace(/[^a-z0-9]/g, "");
+  const nomsCarte = new Set([...((ECO_OUTILS && ECO_OUTILS.outils) || []), ...((ECO_OUTILS && ECO_OUTILS.outils_caches) || [])].map(norme));
+  const autos = new Map(((autosD && autosD.automatisations) || []).map((a) => [String(a.id), a]));
+  const surCarte = (a) => { const s = (a.systemes || []).filter((x) => nomsCarte.has(norme(x)));
+    return s.length >= 2 || (s.length === 1 && [...nomsCarte].some((n) => n.startsWith("portail"))); };
   const tourne = new Set(((autosD && autosD.automatisations) || []).filter((a) => statutDe(a) !== "construction").map((a) => a.id));
   const deja = new Set(((ECO_OUTILS && ECO_OUTILS.liaisons) || []).flatMap((l) => (l.a_venir || [])
     .filter((e) => (e.automatisations || []).some((id) => tourne.has(id))).map((e) => `${[l.a, l.b].sort().join(" ⇄ ")} · ${e.quoi}`)));
   const onglets = [["systeme", "Systèmes", ""], ["lien", "Flux", ""],
-    ["existant", "En service", "Les échanges qui existent aujourd'hui sur chaque flux. Nos automatisations en service restent toujours montrées."],
+    ["automatisation", "En service", ""],
     ["livrable", "À venir", ""]];
   const bar = el("div", "oc-o"), zone = el("div", "fi-s oc");
+  const dessines = (ECO_OUTILS && ECO_OUTILS.outils) || [];
+  const centreVu = [donnees.centre, CARTE_FLUX.centre].find((c) => c && dessines.includes(c)) || dessines[0];
   const parties = onglets.map(([sorte, nom, aide]) => {
-    const els = donnees.elements.filter((e) => e.sorte === sorte && !deja.has(e.cle));
+    let els = donnees.elements.filter((e) => e.sorte === sorte && !deja.has(e.cle));
+    if (sorte === "automatisation") els = els.filter((e) => { const a = autos.get(e.cle.split(" · ")[1]); return a && tourne.has(a.id) && surCarte(a); })
+      .map((e) => { const a = autos.get(e.cle.split(" · ")[1]); const s = [...(a.systemes || [])].sort((x, y) => x.localeCompare(y, "fr"));
+        return { ...e, libelle: a.nom || e.libelle, systemes: s.slice(0, 2).join(" · ") + (s.length > 2 ? ` · +${s.length - 2}` : "") }; });
+    const tableau = sorte === "livrable" || sorte === "automatisation";
+    if (sorte === "automatisation") els = els.map((e) => ({ ...e, parent: e.systemes }));
+    if (tableau) els = [...els].sort((x, y) => x.parent.localeCompare(y.parent, "fr") || x.libelle.localeCompare(y.libelle, "fr"));
     const s = el("div");
     if (aide) s.append(el("p", "discret", aide));
-    const u = el("ul", "oc-l");
+    const u = el("ul", "oc-l" + (tableau ? " oc-t" : ""));
+    let avant = null;
     for (const e of els) {
       const li = el("li"), lab = el("label"), c = document.createElement("input");
       c.type = "checkbox";
       c.checked = e.etat === "montre" || (e.etat === "nouveau" && donnees.nouveau_montre);
-      lab.append(c, el("span", null, e.parent ? e.libelle : e.cle));
-      if (e.parent) lab.append(el("small", "discret", e.parent));
+      lab.append(c, el("span", null, e.sorte === "systeme" || e.sorte === "lien" ? e.cle : e.libelle));
+      let rl = null;
+      if (sorte === "systeme") {
+        const r = document.createElement("input");
+        rl = el("label", "oc-c");
+        r.type = "radio"; r.name = "oc-centre"; r.checked = e.cle === centreVu;
+        r.setAttribute("aria-label", `${e.cle} au centre de la carte`);
+        rl.append(r, el("span", null, "centre"));
+        r.addEventListener("change", async () => {
+          const avant = [...u.querySelectorAll("input[name=oc-centre]")].find((x) => x !== r && x.dataset.coche === "1");
+          r.disabled = true;
+          const rep = await appeler("POST", "/api/admin/carte", { centre: e.cle });
+          r.disabled = false;
+          if (rep.statut !== 200) { r.checked = false; if (avant) avant.checked = true; return; }
+          u.querySelectorAll("input[name=oc-centre]").forEach((x) => { x.dataset.coche = x === r ? "1" : ""; });
+          rafraichirCarte();
+        });
+        r.dataset.coche = r.checked ? "1" : "";
+        li.classList.add("oc-s");
+      }
+
+      if (tableau) { li.append(el("span", "oc-f", e.parent === avant ? "" : e.parent)); if (avant !== null && e.parent !== avant) li.classList.add("oc-n1"); avant = e.parent; }
       c.addEventListener("change", async () => {
         c.disabled = true;
         const r = await appeler("POST", "/api/admin/carte", { cle: e.cle, montre: c.checked });
@@ -548,7 +606,7 @@ async function ouvrirOeilCarte(depuis, autosD) {
         if (r.statut !== 200) { c.checked = !c.checked; return; }
         rafraichirCarte();
       });
-      li.append(lab); u.append(li);
+      li.append(lab); if (rl) li.append(rl); u.append(li);
     }
     s.append(els.length ? u : el("p", "discret", "Aucun."));
     const b = bouton("oc-ob", "");
