@@ -355,9 +355,14 @@ function ecoDesFlux(autosD, agents) {
   return { outils, liaisons, parFlux: true, propres };
 }
 
+function outilsOrdonnes(eco) {
+  const c0 = [eco.centre, CARTE_FLUX.centre].find((c) => c && eco.outils.includes(c)) || eco.outils[0];
+  const reste = eco.outils.filter((o) => o !== c0), ordre = (eco.ordre || []).filter((o) => reste.includes(o));
+  return c0 === undefined ? [] : [c0, ...ordre, ...reste.filter((o) => !ordre.includes(o))];
+}
+
 function carteDesOutils(eco, autosD) {
-  const c0 = eco.centre && eco.outils.includes(eco.centre) ? eco.centre : CARTE_FLUX.centre;
-  if (c0 && eco.outils.includes(c0)) eco = { ...eco, outils: [c0, ...eco.outils.filter((o) => o !== c0)] };
+  eco = { ...eco, outils: outilsOrdonnes(eco) };
   const nb = eco.outils.length - 1, grande = nb >= 15, tres = nb > 25;
   const RX = tres ? 430 : grande ? 440 : 390, RY = tres ? 330 : grande ? 255 : 165;
   const L = CF_L, H = tres ? 740 : grande ? 600 : CF_H, N = new Map(), norme = (x) => sansAccents(x).replace(/[^a-z0-9]/g, "");
@@ -408,7 +413,12 @@ function carteDesOutils(eco, autosD) {
   if (outilsVisibles() && moi && moi.onglet_journaux) {
     const b = bouton("btn btn-s cf-oeil", "Configuration");
     b.addEventListener("click", () => ouvrirOeilCarte(b, autosD));
-    ch.append(b);
+    const r = bouton("btn btn-s cf-oeil", "Ranger les systèmes");
+    r.addEventListener("click", () => ouvrirRangement());
+    const bs = el("span", "cf-bs");
+    bs.append(r, b);
+    ch.append(bs);
+    if (RANGEMENT.ouvert) setTimeout(() => remplirRangement(), 0);
   }
   for (const [c, texte] of [["pt-v", "relié par nos automatisations"], ["pt-a", "échange existant"], ["pt-b", "à venir"]]) {
     const x = el("span", "cf-lg"); x.append(el("i", c), texte); leg.append(x);
@@ -667,3 +677,77 @@ demarrer(async () => {
   }
   return suivre([SOURCES.autos, SOURCES.rapports, SOURCES.agents], (d, premier) => { dernier = d; poser(vueAccueil(d), premier); });
 });
+
+const RANGEMENT = { ouvert: false, x: null, y: null, fenetre: null };
+
+function ouvrirRangement() {
+  if (RANGEMENT.fenetre && RANGEMENT.fenetre.isConnected) { RANGEMENT.fenetre.querySelector("button").focus(); return; }
+  const f = el("div", "rg");
+  f.setAttribute("role", "dialog");
+  f.setAttribute("aria-labelledby", "rg-titre");
+  const tete = el("div", "rg-t"), titre = el("p", "rg-n", "Ranger les systèmes"), fermer = bouton("rg-x");
+  fermer.append(ico("fermer", 16));
+  titre.id = "rg-titre";
+  fermer.setAttribute("aria-label", "Fermer");
+  fermer.addEventListener("click", () => { RANGEMENT.ouvert = false; f.remove(); });
+  tete.append(titre, fermer);
+  f.append(tete, el("div", "rg-c"));
+  tete.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return;
+    const r = f.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    tete.setPointerCapture(e.pointerId);
+    const bouge = (m) => {
+      RANGEMENT.x = Math.min(innerWidth - r.width, Math.max(0, m.clientX - dx));
+      RANGEMENT.y = Math.min(innerHeight - 40, Math.max(0, m.clientY - dy));
+      f.style.left = RANGEMENT.x + "px"; f.style.top = RANGEMENT.y + "px"; f.style.right = "auto";
+    };
+    tete.addEventListener("pointermove", bouge);
+    tete.addEventListener("pointerup", () => tete.removeEventListener("pointermove", bouge), { once: true });
+  });
+  if (RANGEMENT.x !== null) { f.style.left = RANGEMENT.x + "px"; f.style.top = RANGEMENT.y + "px"; f.style.right = "auto"; }
+  f.addEventListener("keydown", (e) => { if (e.key === "Escape") { RANGEMENT.ouvert = false; f.remove(); } });
+  document.body.append(f);
+  RANGEMENT.ouvert = true;
+  RANGEMENT.fenetre = f;
+  remplirRangement();
+  fermer.focus();
+}
+
+function remplirRangement() {
+  const f = RANGEMENT.fenetre;
+  if (!f || !f.isConnected) return;
+  const zone = f.querySelector(".rg-c");
+  if (!ECO_OUTILS || !Array.isArray(ECO_OUTILS.outils) || !ECO_OUTILS.outils.length) {
+    zone.replaceChildren(el("p", "discret", "La carte n'est pas disponible pour l'instant."));
+    return;
+  }
+  const [centre, ...cercle] = outilsOrdonnes(ECO_OUTILS);
+  const tete = el("p", "rg-ce");
+  tete.append("Au centre : ", el("strong", null, centre));
+  const u = el("ol", "rg-l");
+  cercle.forEach((nom, i) => {
+    const li = el("li"), av = bouton("rg-b", "‹"), ap = bouton("rg-b", "›");
+    av.title = "Une place avant"; ap.title = "Une place après";
+    av.setAttribute("aria-label", nom + " : une place avant");
+    ap.setAttribute("aria-label", nom + " : une place après");
+    const deplacer = async (sens, b) => {
+      const o = [...cercle], j = (i + sens + o.length) % o.length;
+      if (j === i) return;
+      if (sens < 0 && i === 0) o.push(o.shift());
+      else if (sens > 0 && i === o.length - 1) o.unshift(o.pop());
+      else [o[i], o[j]] = [o[j], o[i]];
+      f.querySelectorAll(".rg-b").forEach((x) => x.setAttribute("aria-disabled", "true"));
+      const rep = await appeler("POST", "/api/admin/carte", { ordre: o });
+      if (rep.statut === 200) await rafraichirCarte();
+      remplirRangement();
+      const neuf = [...f.querySelectorAll(".rg-l li")].find((x) => x.dataset.nom === nom);
+      if (neuf) neuf.querySelectorAll(".rg-b")[b].focus();
+    };
+    av.addEventListener("click", () => deplacer(-1, 0));
+    ap.addEventListener("click", () => deplacer(1, 1));
+    li.dataset.nom = nom;
+    li.append(el("span", "rg-o", nom), av, ap);
+    u.append(li);
+  });
+  zone.replaceChildren(tete, el("p", "discret", "Depuis le haut du cercle, dans le sens des aiguilles d'une montre."), u);
+}

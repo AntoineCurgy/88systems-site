@@ -923,11 +923,32 @@ function carres(passages) {
 
 const EN_COURS_RAF = ["en_file", "en_cours"];
 
+function actualiseParEmail(cible) { return !!(cible && cible.rafraichir_par_email); }
+function envoiEnAttente(cible) {
+  const r = cible && cible.rafraichir;
+  return actualiseParEmail(cible) && !!r && r.etat === "fait" && !r.arrete && r.envoi === "en_attente";
+}
+function rafraichissementOccupe(cible) {
+  const r = cible.rafraichir;
+  const tourne = EN_COURS_RAF.includes(r && r.etat);
+  return (tourne && (!recalculParEmail(cible) || (actualiseParEmail(cible) && !r.arrete))) || envoiEnAttente(cible);
+}
+
 function montrerRafraichissement(cible, nom, date, avis, relire) {
   const e = cible.rafraichir && cible.rafraichir.etat;
-  if (recalculParEmail(cible)) return;
-  const textes = { en_file: "Rafraîchissement demandé…", en_cours: "Rafraîchissement en cours…",
-                   refuse: "Non rafraîchi", echec: "Rafraîchissement en échec" };
+  const parEmail = !!e && actualiseParEmail(cible) && !cible.rafraichir.arrete;
+  if (recalculParEmail(cible) && !parEmail) return;
+  const envoi = cible.rafraichir && cible.rafraichir.envoi;
+  const textes = parEmail
+    ? { en_file: "Actualisation et envoi en cours…", en_cours: "Actualisation et envoi en cours…",
+        refuse: "Non actualisé", echec: "Actualisation en échec" }
+    : { en_file: "Rafraîchissement demandé…", en_cours: "Rafraîchissement en cours…",
+        refuse: "Non rafraîchi", echec: "Rafraîchissement en échec" };
+  if (parEmail && e === "fait") {
+    if (envoi === "en_attente") { date.append(el("span", "rf-e", textes.en_cours)); relire(); }
+    else if (envoi && !["envoye", "aucun", "deja-la"].includes(envoi)) date.append(el("span", "rf-e rf-k", "Actualisé, mais l'email n'est pas parti"));
+    return;
+  }
   if (!textes[e]) return;
   const au = cible.rafraichir.arrete ? " (au " + dateLongue(cible.rafraichir.arrete) + ")" : "";
   const p = el("span", "rf-e" + (EN_COURS_RAF.includes(e) ? "" : " rf-k"), textes[e] + au);
@@ -944,14 +965,26 @@ function montrerRafraichissement(cible, nom, date, avis, relire) {
 
 function boutonRafraichir(cible, nom, chemin, date, avis, relire, titre) {
   const b = bouton("dm-b rf-b");
-  b.prepend(ico("rafraichir", 15));
-  b.title = titre;
-  b.setAttribute("aria-label", "Rafraîchir " + nom);
-  const occupe = () => EN_COURS_RAF.includes(cible.rafraichir && cible.rafraichir.etat) && !recalculParEmail(cible);
+  const email = actualiseParEmail(cible);
+  if (email) {
+    const m = el("span", "cmb");
+    const env = el("span", "cmb-e");
+    env.append(ico("envois", 9));
+    m.append(ico("rafraichir", 15), env);
+    b.prepend(m);
+  } else {
+    b.prepend(ico("rafraichir", 15));
+  }
+  b.title = email ? "Actualiser et recevoir par email" : titre;
+  b.setAttribute("aria-label", (email ? "Actualiser et recevoir par email " : "Rafraîchir ") + nom);
+  const occupe = () => rafraichissementOccupe(cible);
   if (occupe()) b.setAttribute("aria-disabled", "true");
   b.addEventListener("click", async (e) => {
     e.stopPropagation();
-    if (occupe()) { avis.textContent = `« ${nom} » est déjà en cours de rafraîchissement.`; return; }
+    if (occupe()) {
+      avis.textContent = email ? `« ${nom} » : actualisation et envoi en cours…` : `« ${nom} » est déjà en cours de rafraîchissement.`;
+      return;
+    }
     b.setAttribute("aria-disabled", "true");
     const { statut, donnees } = await appeler("POST", chemin);
     if (statut === 401) return sessionPerdue();
@@ -963,7 +996,8 @@ function boutonRafraichir(cible, nom, chemin, date, avis, relire, titre) {
     cible.rafraichir = donnees;
     for (const s of date.querySelectorAll(".rf-e")) s.remove();
     montrerRafraichissement(cible, nom, date, avis, relire);
-    avis.textContent = recalculParEmail(cible) ? `« ${nom} » est en cours de calcul à une autre date ; réessayez dans quelques minutes.`
+    avis.textContent = email && !donnees.arrete ? `« ${nom} » : actualisation et envoi en cours…`
+      : recalculParEmail(cible) ? `« ${nom} » est en cours de calcul à une autre date ; réessayez dans quelques minutes.`
       : `« ${nom} » sera rafraîchi dans la minute ; la ligne se met à jour seule.`;
   });
   return b;
