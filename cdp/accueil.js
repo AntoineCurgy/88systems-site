@@ -105,7 +105,7 @@ function statutNoeud(autos, nom) {
   if (autos.some((a) => injoignable(a, nom))) return "panne";
   return autos.some((a) => statutDe(a) !== "construction") ? "ok" : "construction";
 }
-const CARTE_FLUX = {"masquer": ["Outlook", "Google Sheets"], "centre": "Yardi", "noms": {"Courriel": "Emails", "Classeurs des directeurs de travaux": "Classeurs DT", "Annuaire de l'État": "Annuaire État", "Banque Palatine": "Palatine"}, "outils": "admin"};
+const CARTE_FLUX = {"masquer": ["Outlook", "Google Sheets"], "centre": "Yardi", "noms": {"Courriel": "Emails", "Classeurs des directeurs de travaux": "Classeurs DT", "Annuaire de l'État": "Annuaire État", "Banque Palatine": "Palatine"}, "outils": true};
 const CF_MASQUES = new Set(CARTE_FLUX.masquer || []);
 const cfNom = (s) => (CARTE_FLUX.noms && CARTE_FLUX.noms[s]) || s;
 
