@@ -389,6 +389,7 @@ function carteDesOutils(eco, autosD) {
   for (const [c, texte] of [["pt-v", "relié par nos automatisations"], ["pt-a", "échange existant"], ["pt-b", "à venir"]]) {
     const x = el("span", "cf-lg"); x.append(el("i", c), texte); leg.append(x);
   }
+  leg.append(el("span", "cf-lg cf-ai", CF_AIDE));
   const svg = sv("svg", { viewBox: `0 0 ${L} ${H}`, role: "img", "aria-label": "Les outils et leurs connexions" });
   const g2 = sv("g", {}, svg), g3 = sv("g", {}, svg), detail = el("div", "cf-d");
   let vue = null, resume = () => {};
@@ -468,9 +469,8 @@ function carteDesOutils(eco, autosD) {
       const blocs = [];
       if (vus.size) blocs.push(["vif", "En service", vus.size, liste([...vus.values()])]);
       if (av.length) blocs.push(["venir", "À venir", av.length, aVenir(av)]);
-      if (!blocs.length) { detail.replaceChildren(T, el("p", "cf-aide", CF_AIDE)); return; }
+      if (!blocs.length) { detail.replaceChildren(T); return; }
       const [e0, z] = onglets(T, blocs);
-      z.append(el("p", "cf-aide", CF_AIDE));
       detail.replaceChildren(e0, z);
     };
     resume();
