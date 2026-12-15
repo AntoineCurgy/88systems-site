@@ -489,6 +489,7 @@ function carteDesOutils(eco, autosD) {
       l.el.dataset.e = l.vis.size ? "vif" : vient ? "venir" : l.auj ? "auj" : "rien";
       l.z.style.pointerEvents = vu(l) ? "" : "none";
     }
+    for (const l of liens) if (l.el.dataset.e === "vif") g2.append(l.el, l.z);
     for (const n of N.values()) {
       const t = liens.filter((l) => (l.a === n.nom || l.b === n.nom) && vu(l));
       n.el.classList.toggle("bleu", Boolean(v.avenir) && t.some((l) => l.el.dataset.e === "venir"));
