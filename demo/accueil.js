@@ -431,12 +431,22 @@ function carteDesOutils(eco, autosD) {
   const liste = (as) => { const u = el("ul", "p-l"); for (const a of as) { const li = el("li"), x = el("a");
     x.href = "automatisations.html?" + new URLSearchParams({ id: String(a.id) }); x.append(pastille(statutDe(a)), el("span", null, a.nom));
     ouvrirFicheSurPlace(x, a); li.append(x); u.append(li); } return u; };
-  const aVenir = (es) => {
+  const aVenir = (es, replie = false) => {
     const d = el("div", "p-av");
     for (const [titre, xs] of [["En construction", es.filter((e) => (e.automatisations || []).length)], ["Envisagé", es.filter((e) => !(e.automatisations || []).length)]]) {
       if (!xs.length) continue;
-      const h = el("p", "p-g"); h.append(el("span", null, titre), el("span", "p-gn", String(xs.length)));
-      const u = el("ul", "p-l p-v"); for (const x of xs) u.append(el("li", null, x.quoi));
+      const h = el("p", "p-g"), u = el("ul", "p-l p-v");
+      for (const x of xs) u.append(el("li", null, x.quoi));
+      if (titre === "Envisagé") {
+        const b = bouton("p-gd");
+        b.setAttribute("aria-expanded", String(!replie));
+        b.append(ico("chevron", 14), el("span", null, titre), el("span", "p-gn", String(xs.length)));
+        u.hidden = replie;
+        b.addEventListener("click", () => { const ouvert = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(ouvert)); u.hidden = !ouvert; });
+        h.append(b);
+      } else {
+        h.append(el("span", null, titre), el("span", "p-gn", String(xs.length)));
+      }
       d.append(h, u);
     }
     return d;
@@ -512,7 +522,7 @@ function carteDesOutils(eco, autosD) {
       const T = el("p", "p-t"); T.append(el("span", null, "Tout le SI"));
       const blocs = [];
       if (vus.size) blocs.push(["vif", "En service", vus.size, liste([...vus.values()])]);
-      if (av.length) blocs.push(["venir", "À venir", av.length, aVenir(av)]);
+      if (av.length) blocs.push(["venir", "À venir", av.length, aVenir(av, true)]);
       if (!blocs.length) { detail.replaceChildren(T); return; }
       const [e0, z] = onglets(T, blocs);
       detail.replaceChildren(e0, z);
@@ -720,33 +730,44 @@ function remplirRangement() {
     zone.replaceChildren(el("p", "discret", "La carte n'est pas disponible pour l'instant."));
     return;
   }
-  const [centre, ...cercle] = outilsOrdonnes(ECO_OUTILS);
-  const tete = el("p", "rg-ce");
-  tete.append("Au centre : ", el("strong", null, centre));
+  const cercle = outilsOrdonnes(ECO_OUTILS).slice(1);
   const u = el("ol", "rg-l");
+  let tire = null;
+  const ranger = async (de, vers, nom) => {
+    if (vers === de || vers === de + 1) return;
+    const o = [...cercle];
+    o.splice(vers > de ? vers - 1 : vers, 0, o.splice(de, 1)[0]);
+    u.classList.add("rg-occupe");
+    const rep = await appeler("POST", "/api/admin/carte", { ordre: o });
+    if (rep.statut === 200) await rafraichirCarte();
+    remplirRangement();
+    const neuf = [...f.querySelectorAll(".rg-l li")].find((x) => x.dataset.nom === nom);
+    if (neuf) neuf.focus();
+  };
+  const marque = (li, apres) => { u.querySelectorAll(".rg-av,.rg-ap").forEach((x) => x.classList.remove("rg-av", "rg-ap")); if (li) li.classList.add(apres ? "rg-ap" : "rg-av"); };
   cercle.forEach((nom, i) => {
-    const li = el("li"), av = bouton("rg-b", "‹"), ap = bouton("rg-b", "›");
-    av.title = "Une place avant"; ap.title = "Une place après";
-    av.setAttribute("aria-label", nom + " : une place avant");
-    ap.setAttribute("aria-label", nom + " : une place après");
-    const deplacer = async (sens, b) => {
-      const o = [...cercle], j = (i + sens + o.length) % o.length;
-      if (j === i) return;
-      if (sens < 0 && i === 0) o.push(o.shift());
-      else if (sens > 0 && i === o.length - 1) o.unshift(o.pop());
-      else [o[i], o[j]] = [o[j], o[i]];
-      f.querySelectorAll(".rg-b").forEach((x) => x.setAttribute("aria-disabled", "true"));
-      const rep = await appeler("POST", "/api/admin/carte", { ordre: o });
-      if (rep.statut === 200) await rafraichirCarte();
-      remplirRangement();
-      const neuf = [...f.querySelectorAll(".rg-l li")].find((x) => x.dataset.nom === nom);
-      if (neuf) neuf.querySelectorAll(".rg-b")[b].focus();
-    };
-    av.addEventListener("click", () => deplacer(-1, 0));
-    ap.addEventListener("click", () => deplacer(1, 1));
+    const li = el("li", null, nom);
     li.dataset.nom = nom;
-    li.append(el("span", "rg-o", nom), av, ap);
+    li.draggable = true;
+    li.tabIndex = 0;
+    li.setAttribute("aria-label", `${nom}, place ${i + 1} sur ${cercle.length} ; Alt et flèche haut ou bas pour le déplacer`);
+    li.addEventListener("dragstart", (e) => { tire = i; li.classList.add("rg-tire"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", nom); });
+    li.addEventListener("dragend", () => { li.classList.remove("rg-tire"); marque(null); tire = null; });
+    li.addEventListener("dragover", (e) => { if (tire === null) return; e.preventDefault(); const r = li.getBoundingClientRect(); marque(li, e.clientY > r.top + r.height / 2); });
+    li.addEventListener("drop", (e) => {
+      if (tire === null) return;
+      e.preventDefault();
+      const r = li.getBoundingClientRect(), de = tire, vers = i + (e.clientY > r.top + r.height / 2 ? 1 : 0);
+      marque(null);
+      ranger(de, vers, cercle[de]);
+    });
+    li.addEventListener("keydown", (e) => {
+      if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+      e.preventDefault();
+      if (e.key === "ArrowUp" && i > 0) ranger(i, i - 1, nom);
+      if (e.key === "ArrowDown" && i < cercle.length - 1) ranger(i, i + 2, nom);
+    });
     u.append(li);
   });
-  zone.replaceChildren(tete, el("p", "discret", "Depuis le haut du cercle, dans le sens des aiguilles d'une montre."), u);
+  zone.replaceChildren(u);
 }
