@@ -429,9 +429,18 @@ function carteDesOutils(eco, autosD) {
   const liste = (as) => { const u = el("ul", "p-l"); for (const a of as) { const li = el("li"), x = el("a");
     x.href = "automatisations.html?" + new URLSearchParams({ id: String(a.id) }); x.append(pastille(statutDe(a)), el("span", null, a.nom));
     ouvrirFicheSurPlace(x, a); li.append(x); u.append(li); } return u; };
-  const aVenir = (xs) => { const u = el("ul", "p-l p-v"); for (const x of xs) u.append(el("li", null, x)); return u; };
+  const aVenir = (es) => {
+    const d = el("div", "p-av");
+    for (const [titre, xs] of [["En construction", es.filter((e) => (e.automatisations || []).length)], ["Envisagé", es.filter((e) => !(e.automatisations || []).length)]]) {
+      if (!xs.length) continue;
+      const h = el("p", "p-g"); h.append(el("span", null, titre), el("span", "p-gn", String(xs.length)));
+      const u = el("ul", "p-l p-v"); for (const x of xs) u.append(el("li", null, x.quoi));
+      d.append(h, u);
+    }
+    return d;
+  };
   const un = (l) => {
-    const as = l.autos.filter((a) => l.vis.has(a.id)), av = l.avenir.map((e) => e.quoi);
+    const as = l.autos.filter((a) => l.vis.has(a.id)), av = l.avenir;
     const T = el("p", "p-t"); T.append(el("span", null, l.a), el("span", "p-s", l.sens), el("span", null, l.b));
     const blocs = [];
     if (as.length) blocs.push(["vif", "En service", as.length, liste(as)]);
@@ -496,7 +505,7 @@ function carteDesOutils(eco, autosD) {
     resume = () => {
       const vus = new Map();
       for (const l of tout) for (const a of l.autos) if (!autosMasques.has(a.id)) vus.set(a.id, a);
-      const av = [...new Set(tout.flatMap((l) => l.avenir.map((e) => e.quoi)))];
+      const av = [...new Map(tout.flatMap((l) => l.avenir).map((e) => [e.quoi, e])).values()];
       const T = el("p", "p-t"); T.append(el("span", null, "Tout le SI"));
       const blocs = [];
       if (vus.size) blocs.push(["vif", "En service", vus.size, liste([...vus.values()])]);

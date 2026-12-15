@@ -1076,3 +1076,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background-color: var
 
 .oc .oc-l small.oc-k { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--encre2); font-weight: 600; }
 .oc .oc-l small.oc-k.oc-k0 { color: var(--discret); font-weight: 400; }
+
+.eco .p-av .p-g { display: flex; align-items: baseline; gap: var(--s1); margin: var(--s2) 0 0; font-size: var(--t-meta); font-weight: 600; color: var(--encre2); text-transform: none; }
+.eco .p-av .p-g:first-child { margin-top: 0; }
+.eco .p-av .p-gn { font-weight: 400; color: var(--discret); font-variant-numeric: tabular-nums; }
