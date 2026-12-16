@@ -155,6 +155,28 @@ const DROITS = (() => {
     note(p.nom + " ajouté" + (p.groupes.length ? " au groupe " + p.groupes.join(", ") : ""));
     return p;
   }
+  async function corrigerPersonne(p, nom, adresse) {
+    const g = { geste: "corriger", initiales: p.ini };
+    if (nom !== p.nom) g.nom = nom;
+    if (adresse.toLowerCase() !== p.adresse.toLowerCase()) g.adresse = adresse;
+    const r = await ecrire(g);
+    if (!r) return false;
+    p.nom = r.nom; p.adresse = r.adresse;
+    redessiner();
+    note(p.nom + " corrigé");
+    return true;
+  }
+  async function retirerPersonne(p) {
+    const r = await ecrire({ geste: "retirer", initiales: p.ini });
+    if (!r) return false;
+    M.personnes = M.personnes.filter((x) => x.ini !== p.ini);
+    for (const g of M.groupes) g.membres = g.membres.filter((x) => x !== p.ini);
+    for (const d of Object.values(M.droits)) d.personnes.delete(p.ini);
+    for (const o of Object.values(M.courriels)) delete o[p.ini];
+    redessiner();
+    note(p.nom + " retiré du portail");
+    return true;
+  }
   async function nouveauGroupe(nom) {
     const r = await ecrire({ geste: "groupe", nom });
     if (!r) return null;
@@ -291,7 +313,30 @@ const DROITS = (() => {
       const p = personne(choisi);
       droite.replaceChildren();
       if (!p) return;
-      droite.append(el("h3", "d-t", p.nom), el("p", "dr-c-s", p.adresse + (p.portail ? "" : " · sans accès au portail")));
+      const gestes = el("div", "dr-gg"), cor = bouton("btn btn-s", "Corriger"), ret = bouton("btn btn-s", "Retirer");
+      gestes.append(cor, ret);
+      cor.addEventListener("click", () => {
+        const f = el("form", "dr-nv"), n = el("input"), a = el("input"), bas = el("div", "dr-gg");
+        const ok = bouton("btn btn-s", "Enregistrer"), non = bouton("btn btn-s", "Annuler");
+        n.value = p.nom; n.required = true; n.autocomplete = "off"; n.setAttribute("aria-label", "Nom et prénom");
+        a.type = "email"; a.value = p.adresse; a.required = true; a.autocomplete = "off"; a.setAttribute("aria-label", "Adresse email");
+        ok.type = "submit"; bas.append(ok, non); f.append(n, a, bas); gestes.replaceWith(f); n.focus(); n.select();
+        non.addEventListener("click", (e) => { e.preventDefault(); fiche(); });
+        f.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const nom = n.value.trim(), adresse = a.value.trim();
+          if (!nom || (nom === p.nom && adresse === p.adresse)) return fiche();
+          if (await corrigerPersonne(p, nom, adresse)) { liste(); fiche(); }
+        });
+      });
+      ret.addEventListener("click", () => {
+        const b = el("div", "dr-ng"), oui = bouton("btn btn-s", "Retirer du portail"), non = bouton("btn btn-s", "Annuler");
+        b.append(el("p", "dr-c-s", "Retirer « " + p.nom + " » ? Cette personne perd ses groupes, ses droits et ses emails. Avec une adresse de l'entreprise, elle peut encore se connecter, sans voir aucun rapport."), oui, non);
+        gestes.replaceWith(b); non.focus();
+        non.addEventListener("click", () => fiche());
+        oui.addEventListener("click", async () => { if (await retirerPersonne(p)) { choisi = (M.personnes.slice().sort(parNom)[0] || {}).ini; liste(); fiche(); } });
+      });
+      droite.append(el("h3", "d-t", p.nom), el("p", "dr-c-s", p.adresse + (p.portail ? "" : " · sans accès au portail")), gestes);
       droite.append(el("h3", "dr-h", "Groupes"));
       const gs = el("div", "dr-chips");
       for (const g of M.groupes) {

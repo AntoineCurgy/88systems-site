@@ -19,6 +19,8 @@ const nature = (p) => p.lib || NATURES[p.type] || p.type;
 const eurosContrat = (n) => (typeof n === "number" ? n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €" : "");
 const jourContrat = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[3]}/${m[2]}/${m[1]}` : ""; };
 
+const signatairesContrat = (s) => (Array.isArray(s) ? s.map((x) => (x && typeof x === "object" ? x.nom || x.email : x)).filter(Boolean).join(", ") : s || "");
+
 function statutContrat(p) {
   const [mot, classe] = STATUTS_CONTRAT[p.statut] || ["Cas non prévu", "t-rouge"];
   return el("span", "tag " + classe, mot);
@@ -28,12 +30,12 @@ function champsContrat(p) {
   const L = [["Nature", nature(p)], ["Objet", p.objet], ["Date", jourContrat(p.date)]];
   const mt = eurosContrat(p.montant_ttc);
   if (p.type === "devis") L.push(["Valable jusqu'au", jourContrat(p.valable)], ["Montant TTC", mt], ["Signé le", jourContrat(p.signe_le)],
-                                 ["Refusé le", jourContrat(p.refuse_le)], ["Motif", p.motif || ""], ["Signataires", p.signataires || ""]);
+                                 ["Refusé le", jourContrat(p.refuse_le)], ["Motif", p.motif || ""], ["Signataires", signatairesContrat(p.signataires)]);
   else if (p.type === "pv") L.push(["Signé le", jourContrat(p.signe_le)], ["Réputé reçu le", jourContrat(p.repute_le)],
-                                   ["Réserve", p.reserve || ""], ["Motif", p.motif || ""], ["Signataires", p.signataires || ""]);
+                                   ["Réserve", p.reserve || ""], ["Motif", p.motif || ""], ["Signataires", signatairesContrat(p.signataires)]);
   else if (p.type === "facture") L.push(["Échéance", jourContrat(p.echeance)], ["Montant TTC", mt], ["Déjà payé", eurosContrat(p.paye)],
                                         ["Payée le", jourContrat(p.payee_le)]);
-  else L.push(["Montant TTC", mt], ["Signé le", jourContrat(p.signe_le)], ["Signataires", p.signataires || ""]);
+  else L.push(["Montant TTC", mt], ["Signé le", jourContrat(p.signe_le)], ["Signataires", signatairesContrat(p.signataires)]);
   L.push(["Pièces liées", (p.cite || []).join(", ") || "Aucune"]);
   const t = el("table", "ch");
   const b = el("tbody");
