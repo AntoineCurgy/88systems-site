@@ -1,65 +1,10 @@
 "use strict";
 
-let autosParId = new Map();
 let agentsVus = [];
 const filtreAg = { e: "" };
 const GROUPES_AG = { 1: "Agents en essai", 2: "Agents en recette", 3: "Agents en service", 4: "Agents arrêtés" };
 
 function params() { return new URLSearchParams(location.search); }
-
-function puceAuto(id) {
-  const auto = autosParId.get(id);
-  const st = auto ? statutDe(auto) : "construction";
-  const p = el("a", "o-p");
-  p.href = "automatisations.html?" + new URLSearchParams({ id });
-  p.title = auto ? `${auto.nom} · ${flux(auto.flux)} · ${STATUTS[st].toLowerCase()}` : id;
-  p.append(pastille(st), `${auto ? auto.court || id.slice(-4) : id} ${auto ? auto.nom : ""}`);
-  return p;
-}
-
-function blocFiche(titre, ...enfants) {
-  const s = el("section", "fi-s");
-  s.append(el("h3", null, titre), ...enfants);
-  return s;
-}
-
-function ficheAgent(a) {
-  const st = el("p", "fi-st " + statutAg(a));
-  st.append(pastille(statutAg(a)), a.etape === 3 ? "En service" : a.etape === 4 ? "Arrêté" : `En construction · ${etapeAg(a)}`);
-  const nom = el("h2", "fi-nom", a.nom);
-  nom.id = "panneau-titre";
-  const ref = el("p", "fi-flux", a.sert);
-  ref.append(" ", el("span", "mono", a.court));
-  const frise = el("ol", "frise");
-  ETAPES_AG.slice(0, 4).forEach((e, i) => frise.append(el("li", i <= a.etape && a.etape < 4 ? "fait" : "", e)));
-  const banc = el("p", "ag-bl");
-  banc.append(el("strong", null, bancAg(a)), jaugeBanc(a),
-    el("span", "discret", [a.banc.quand, a.banc.seuil ? "seuil " + a.banc.seuil : ""].filter(Boolean).join(" · ")));
-  const garde = el("p", "ag-garde");
-  garde.append(cadenas(14), a.garde);
-  const blocs = [st, nom, ref, blocFiche("Rôle", el("p", null, a.phrase))];
-  const avancement = [frise];
-  if (a.prochaine) avancement.push(el("p", "discret ag-suite", a.prochaine));
-  blocs.push(a.etape === 4 ? blocFiche("Avancement", el("p", null, "Arrêté : il ne passe pas au réel."), ...avancement.slice(1))
-                           : blocFiche("Avancement", ...avancement));
-  const bancB = [banc];
-  if (a.corriges) bancB.push(el("p", "discret", a.corriges));
-  blocs.push(blocFiche("Banc d'essai", ...bancB), blocFiche("Garde", garde));
-  const faits = [["Données lues", (a.lit || []).join(", ")], ["Fréquence", a.quand], ["Depuis", a.depuis ? dateLongue(a.depuis) : ""]]
-    .filter(([, v]) => v);
-  if (faits.length) {
-    const dl = el("dl", "rt-dl");
-    for (const [k, v] of faits) dl.append(el("dt", null, k), el("dd", null, v));
-    blocs.push(blocFiche("Fonctionnement", dl));
-  }
-  if ((a.appuie || []).length) {
-    const outils = el("p", "o-l");
-    outils.append(...a.appuie.map(puceAuto));
-    blocs.push(blocFiche("Automatisations utilisées", outils));
-  }
-  if (a.ouvert) blocs.push(blocFiche("Point ouvert", el("p", null, a.ouvert)));
-  return blocs;
-}
 
 function enTete() {
   const w = el("div", "la-tete-w");

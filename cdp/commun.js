@@ -437,10 +437,12 @@ function poserComme() {
     av.setAttribute("aria-label", "Voir le portail comme un utilisateur");
     av.addEventListener("click", ouvrirComme);
     av.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrirComme(); } });
-    const o = bouton("comme-o", "Voir comme…");
-    o.addEventListener("click", ouvrirComme);
-    const outils = $("plus-outils");
-    if (outils) { o.prepend(ico("oeil", 16)); outils.append(o); } else av.before(o);
+    if (!moi.comme) {
+      const o = bouton("comme-o", "Voir comme…");
+      o.addEventListener("click", ouvrirComme);
+      const outils = $("plus-outils");
+      if (outils) { o.prepend(ico("oeil", 16)); outils.append(o); } else av.before(o);
+    }
   }
   let b = $("bandeau-comme");
   if (!moi.comme) { if (b) b.remove(); return; }
@@ -862,14 +864,65 @@ function ouvrirAutomatisation(a, onglet, d, depuis) {
 }
 let autoOuverte = null;
 
-function ouvrirFicheSurPlace(lien, a) {
+function surPlace(lien, ouvrir) {
   lien.dataset.ouvrePanneau = "1";
   lien.addEventListener("click", (e) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    journalSiPermis().then((d) => ouvrirAutomatisation(a, "fiche", d, lien));
+    ouvrir();
   });
 }
+function ouvrirFicheSurPlace(lien, a) {
+  surPlace(lien, () => journalSiPermis().then((d) => ouvrirAutomatisation(a, "fiche", d, lien)));
+}
+
+let autosParId = new Map();
+
+function puceAuto(id) {
+  const auto = autosParId.get(id);
+  const st = auto ? statutDe(auto) : "construction";
+  const p = el("a", "o-p");
+  p.href = "automatisations.html?" + new URLSearchParams({ id });
+  p.title = auto ? `${auto.nom} · ${flux(auto.flux)} · ${STATUTS[st].toLowerCase()}` : id;
+  p.append(pastille(st), `${auto ? auto.court || id.slice(-4) : id} ${auto ? auto.nom : ""}`);
+  if (auto) ouvrirFicheSurPlace(p, auto);
+  return p;
+}
+
+function ficheAgent(a) {
+  const nom = el("h2", "fi-nom", a.nom);
+  nom.id = "panneau-titre";
+  const st = el("p", "fi-st " + statutAg(a));
+  st.append(pastille(statutAg(a)), a.etape === 3 ? "En service" : a.etape === 4 ? "Arrêté" : `En construction · ${etapeAg(a)}`);
+  const frise = el("ol", "frise");
+  ETAPES_AG.slice(0, 4).forEach((e, i) => frise.append(el("li", i <= a.etape && a.etape < 4 ? "fait" : "", e)));
+  const avancement = el("div", "ag-av");
+  avancement.append(a.etape === 4 ? el("p", null, "Arrêté : il ne passe pas au réel.") : frise);
+  if (a.prochaine) avancement.append(el("p", "discret ag-suite", a.prochaine));
+  const banc = el("p", "ag-bl");
+  banc.append(el("strong", null, bancAg(a)), jaugeBanc(a),
+    el("span", "discret", [a.banc.quand, a.banc.seuil ? "seuil " + a.banc.seuil : ""].filter(Boolean).join(" · ")));
+  const bancB = el("div");
+  bancB.append(banc);
+  if (a.corriges) bancB.append(el("p", "discret", a.corriges));
+  const garde = el("p", "ag-garde");
+  garde.append(cadenas(14), el("span", null, a.garde));
+  const blocs = [["Statut", st], ["Rôle", el("p", null, a.phrase)]];
+  if (a.sert) blocs.push(["Pour qui", el("p", null, a.sert)]);
+  if ((a.lit || []).length) blocs.push(["Systèmes connectés", el("p", null, a.lit.join(", "))]);
+  if (a.quand) blocs.push(["Planification", el("p", null, a.quand)]);
+  blocs.push(["Avancement", avancement], ["Banc d'essai", bancB], ["Garde", garde]);
+  if ((a.appuie || []).length) {
+    const outils = el("p", "o-l");
+    outils.append(...a.appuie.map(puceAuto));
+    blocs.push(["Automatisations utilisées", outils]);
+  }
+  if (a.ouvert) blocs.push(["Point ouvert", el("p", null, a.ouvert)]);
+  if (a.depuis) blocs.push(["Date de parution", el("p", null, dateLongue(a.depuis))]);
+  return [nom, ...blocs.map(([t, x]) => { const s = sectionFiche(t, x); s.classList.add("fi-2c"); return s; })];
+}
+
+function ouvrirAgentSurPlace(lien, a) { surPlace(lien, () => ouvrirPanneau("fiche", ficheAgent(a), lien)); }
 
 function filtreAgentsIA(n, actif) {
   const a = el("a", "gb-o ia");

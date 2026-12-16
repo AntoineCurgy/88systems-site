@@ -92,6 +92,7 @@ function caseAgent(a) {
   const num = el("span", null, "IA" + a.court);
   num.setAttribute("aria-hidden", "true");
   lien.append(pt, num, el("span", "sr", `Agent IA ${a.court} · ${a.nom} : ${etapeAg(a)}`));
+  ouvrirAgentSurPlace(lien, a);
   li.append(lien);
   return li;
 }
@@ -192,6 +193,7 @@ function cfDetail(titre, autos, cible, agents = [], lienListe = "") {
     const pt = el("span", "pt");
     pt.setAttribute("aria-hidden", "true");
     lien.append(pt, el("span", "cf-num", "IA" + a.court), el("span", null, a.nom), el("span", "cf-fl", etapeAg(a)));
+    ouvrirAgentSurPlace(lien, a);
     const li = el("li");
     li.append(lien);
     ul.append(li);
@@ -551,6 +553,7 @@ function vueAccueil([autosD0, rapsD, agD]) {
   const autosD = { ...autosD0, automatisations: autosD0.automatisations.map((a) => a.publiee === false ? { ...a, statut: "construction" } : a) };
   const autos = autosD.automatisations;
   const agents = agD.agents.filter((a) => a.etape > 0);
+  autosParId = new Map(autos.map((a) => [String(a.id), a]));
 
   const deux = el("div", "ac-deux");
   deux.append(carteAutos(autos), carteAgents(agents));
