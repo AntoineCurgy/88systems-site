@@ -33,7 +33,6 @@ function etapes(agents) {
   return [[3, "en service"], [2, "en recette"], [1, "en essai"], [4, "arrêté"]]
     .map(([e, m]) => [k(e), e === 4 && k(e) > 1 ? "arrêtés" : m, e]).filter((x) => x[0]);
 }
-function vide() { const s = el("span", "ke-vide"); s.setAttribute("aria-hidden", "true"); return s; }
 
 function carteAutos(autos) {
   const n = compter(autos), s = n.ok + n.panne, t = autos.length || 1;
@@ -45,9 +44,9 @@ function carteAutos(autos) {
 }
 
 function carteAgents(agents) {
-  if (!agents.length) return jumeau("agents", vide(), "Agents IA", "Aucun agent IA publié", "");
   const b = el("div", "ag-barre"); b.setAttribute("aria-hidden", "true");
   for (const [k, , e] of etapes(agents)) { const x = el("span", "e" + e); x.style.flexGrow = String(k); b.append(x); }
+  if (!agents.length) return jumeau("agents", b, "Agents IA", "Aucun agent IA publié", "");
   return jumeau("agents", b, "Agents IA", pluriel(agents.length, "agent publié", "agents publiés"), etapes(agents).map(([k, m]) => k + " " + m).join(" · "));
 }
 
