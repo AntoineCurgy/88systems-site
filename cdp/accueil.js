@@ -1,19 +1,33 @@
 "use strict";
 
 const deplie = { autos: false, agents: false };
+const motDepli = (cle) => deplie[cle] ? "Cliquer pour replier" : "Cliquer pour plus de détails";
+
+function montrer(cle) {
+  for (const k of Object.keys(deplie)) {
+    deplie[k] = k === cle;
+    const b = document.getElementById("ac-c-" + k), d = document.getElementById("ac-d-" + k);
+    if (b) { b.setAttribute("aria-expanded", String(deplie[k])); b.querySelector(".ac-plus").textContent = motDepli(k); }
+    if (d) d.hidden = !deplie[k];
+  }
+}
+document.addEventListener("click", (e) => { if (!e.target.closest(".ac-j, .ac-d, .fen-voile")) montrer(null); }, true);
+document.addEventListener("keydown", (e) => {
+  const ouvert = Object.keys(deplie).find((k) => deplie[k]);
+  if (e.key !== "Escape" || !ouvert || !document.getElementById("panneau").hidden) return;
+  montrer(null);
+  document.getElementById("ac-c-" + ouvert).focus();
+}, true);
 
 function jumeau(cle, anneau, sur, titre, sous) {
   const c = bouton("ke ac-j");
   c.setAttribute("aria-expanded", String(deplie[cle]));
   c.setAttribute("aria-controls", "ac-d-" + cle);
   const t = el("span", "ke-t");
-  t.append(el("span", "ac-sur", sur), el("span", "ke-titre", titre), el("span", "ke-s", sous), el("span", "ac-plus", "Cliquer pour plus de détails"));
+  t.append(el("span", "ac-sur", sur), el("span", "ke-titre", titre), el("span", "ke-s", sous), el("span", "ac-plus", motDepli(cle)));
   c.append(anneau, t);
-  c.addEventListener("click", () => {
-    deplie[cle] = !deplie[cle];
-    c.setAttribute("aria-expanded", String(deplie[cle]));
-    document.getElementById("ac-d-" + cle).hidden = !deplie[cle];
-  });
+  c.id = "ac-c-" + cle;
+  c.addEventListener("click", () => montrer(deplie[cle] ? null : cle));
   return c;
 }
 
@@ -552,9 +566,9 @@ function vueAccueil([autosD0, rapsD, agD]) {
   const gIA = el("ul", "grille grille-ia");
   gIA.append(...[...agents].sort((x, y) => Number(x.court) - Number(y.court)).map(caseAgent));
 
-  return [el("h1", null, "Tableau de bord"), deux,
-    depli("autos", "Automatisations", leg, autos.length ? grille : el("p", "discret", "Aucune automatisation publiée.")),
-    depli("agents", "Agents IA", null, agents.length ? gIA : el("p", "discret", "Aucun agent IA publié.")),
+  deux.append(depli("autos", "Automatisations", leg, autos.length ? grille : el("p", "discret", "Aucune automatisation publiée.")),
+    depli("agents", "Agents IA", null, agents.length ? gIA : el("p", "discret", "Aucun agent IA publié.")));
+  return [el("h1", null, "Tableau de bord"), el("div", "ac-voile"), deux,
     carteDuSI(autosD, agents)];
 }
 

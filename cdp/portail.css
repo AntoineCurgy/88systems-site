@@ -21,6 +21,7 @@
   --clair: #cfe1e6;
   --ombre-fen: 0 18px 50px rgba(22, 21, 15, .25);
   --voile: rgba(22, 21, 15, .45);
+  --voile-bulle: rgba(22, 21, 15, .32);
   --ombre-app: 0 10px 30px rgba(22, 21, 15, .14);
   --ombre-carte-app: 0 10px 30px rgba(22, 21, 15, .16);
   --texte: Helvetica, Arial, sans-serif;
@@ -720,7 +721,19 @@ button.ac-j:hover { border-color: var(--marque); }
 .ac-j .ke-t > span { display: block; }
 .ac-plus { margin-top: var(--s1); font-size: var(--t-meta); color: var(--marque); font-weight: 500; }
 .ac-sur { font-size: var(--t-meta); color: var(--marque); font-weight: 500; letter-spacing: .04em; margin-bottom: var(--s00); }
-@media (max-width: 40rem) { .ac-deux { grid-template-columns: 1fr; } }
+
+.ac-deux { position: relative; }
+.ac-deux > .ac-d { --x: calc(var(--s4) + 2.75rem); position: absolute; z-index: 38; top: calc(100% + 11px); left: 0; width: calc(50% - var(--s3) / 2); border-color: var(--marque); box-shadow: var(--ombre-fen); }
+.ac-deux > #ac-d-agents { left: auto; right: 0; }
+.ac-d::before { content: ""; position: absolute; top: -9px; left: calc(var(--x) - 8px); width: 16px; height: 16px; background-color: var(--surface); border: 1.5px solid var(--marque); border-right: 0; border-bottom: 0; border-top-left-radius: var(--r-petit); transform: rotate(45deg); }
+button.ac-j { position: relative; z-index: 37; }
+button.ac-j[aria-expanded="true"] { border-color: var(--marque); }
+.ac-voile { position: fixed; inset: 0; z-index: 36; background-color: var(--voile-bulle); opacity: 0; pointer-events: none; }
+.ac-voile:has(+ .ac-deux [aria-expanded="true"]) { opacity: 1; pointer-events: auto; }
+.ac-deux:has([aria-expanded="true"]) button.ac-j[aria-expanded="false"] { filter: brightness(.7); box-shadow: none; }
+.ac-deux:has([aria-expanded="true"]) button.ac-j[aria-expanded="false"]:hover { filter: none; }
+@media (prefers-reduced-motion: no-preference) { .ac-voile { transition: opacity .15s; } }
+@media (max-width: 40rem) { .ac-deux { grid-template-columns: 1fr; } .ac-deux > .ac-d { width: 100%; } }
 
 .case.ag-case { background-color: transparent; color: var(--ia); box-shadow: none; }
 .case.ag-case:hover { background-color: var(--ia-f); }
