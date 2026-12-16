@@ -241,6 +241,7 @@ const DROITS = (() => {
     b.addEventListener("click", choisir);
     return b;
   }
+  const stade = (aut) => M.rapports.some((r) => r.automatisation === aut && r.construction) ? "en construction · " : "";
   const trie = () => M.rapports.slice().sort((a, b) => a.sujet.localeCompare(b.sujet, "fr"));
 
   let fen = null;
@@ -355,7 +356,7 @@ const DROITS = (() => {
         i.disabled = parGroupe.length > 0 && !perso;
         if (i.disabled) l.title = "Donné par " + parGroupe.join(", ") + " : retirez-le du groupe pour le lui retirer";
         i.addEventListener("change", () => { const c = i.checked; i.checked = !c; droit(aut, p.ini, c, libelle); });
-        l.append(i, el("span", null, libelle), el("span", "dr-c-s", parGroupe.length ? "par " + parGroupe.join(", ") : (perso ? "à titre personnel" : "")));
+        l.append(i, el("span", null, libelle), el("span", "dr-c-s", stade(aut).slice(0, raisons.length ? undefined : -3) + (parGroupe.length ? "par " + parGroupe.join(", ") : (perso ? "à titre personnel" : ""))));
         return l;
       };
       const apps = M.applications || [];
@@ -466,7 +467,7 @@ const DROITS = (() => {
           i.type = "checkbox";
           i.checked = on;
           i.addEventListener("change", () => { i.checked = on; droit(aut, g.nom, !on, nom); });
-          l.append(i, el("span", null, nom), el("span", "dr-c-s", qui(aut).size + " pers."));
+          l.append(i, el("span", null, nom), el("span", "dr-c-s", stade(aut) + qui(aut).size + " pers."));
           t.append(l);
         }
         droite.append(el("h3", "dr-h", titre + " · " + lignes.filter(([a]) => dr(a).groupes.has(g.nom)).length + " sur " + lignes.length), t);

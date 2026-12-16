@@ -728,7 +728,8 @@ button.ac-j:hover { border-color: var(--marque); }
 .ac-deux > .ac-d { --x: calc(var(--s4) + 2.75rem); position: absolute; z-index: 38; top: calc(100% + 11px); left: 0; width: calc(50% - var(--s3) / 2); border-color: var(--marque); box-shadow: var(--ombre-fen); }
 .ac-deux > #ac-d-agents { left: auto; right: 0; }
 .ac-d::before { content: ""; position: absolute; top: -9px; left: calc(var(--x) - 8px); width: 16px; height: 16px; background-color: var(--surface); border: 1.5px solid var(--marque); border-right: 0; border-bottom: 0; border-top-left-radius: var(--r-petit); transform: rotate(45deg); }
-button.ac-j { position: relative; z-index: 37; }
+button.ac-j { position: relative; }
+.ac-deux:has([aria-expanded="true"]) button.ac-j { z-index: 37; }
 button.ac-j[aria-expanded="true"] { border-color: var(--marque); }
 .ac-voile { position: fixed; inset: 0; z-index: 36; background-color: var(--voile-bulle); opacity: 0; pointer-events: none; }
 .ac-voile:has(+ .ac-deux [aria-expanded="true"]) { opacity: 1; pointer-events: auto; }
@@ -864,6 +865,8 @@ tr.dr-masque > th, tr.dr-masque > td { opacity: .78; }
 .dr-chip-x:hover { color: var(--encre); background-color: var(--survol); }
 .dr-add, .dr-nv input, .dr-nv select, .dr-ng input { font: inherit; font-size: var(--t-petit); height: var(--h-controle); box-sizing: border-box; padding: 0 var(--s2); color: var(--encre); background-color: var(--surface); border: 1px solid var(--bord-champ); border-radius: var(--r-bouton); }
 .dr-add { align-self: flex-start; }
+
+select.dr-add, .dr-nv select, .rt-sur select { -webkit-appearance: none; appearance: none; padding-right: 2rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c5e62' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .65rem center; background-size: 14px; }
 .dr-nv { display: grid; gap: var(--s1); max-width: 26rem; }
 .dr-nv .btn { justify-self: start; }
 .dr-ng { display: flex; gap: var(--s2); }

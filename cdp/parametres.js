@@ -25,7 +25,8 @@ function vueParametres([donnees]) {
   const tbody = el("tbody");
   suivies = [];
 
-  for (const l of donnees.lignes) {
+  const reglables = donnees.lignes.filter((l) => l.acces);
+  for (const l of reglables) {
     const ligne = el("tr");
     const th = el("th");
     th.scope = "row";
@@ -33,17 +34,7 @@ function vueParametres([donnees]) {
     nom.append(el("strong", null, l.nom), el("span", "la-f", flux(l.flux)));
     th.append(nom);
     ligne.append(th);
-    if (!l.acces) {
-      const td = el("td");
-      const f = el("span", "ferme-p");
-      f.append(ico("cadenas", 13), " Accès restreint");
-      td.append(f);
-      const vide = el("td");
-      vide.colSpan = jours.length;
-      ligne.append(td, vide);
-      tbody.append(ligne);
-      continue;
-    }
+
     const tdSw = el("td");
     const sw = el("label", "sw");
     const inter = el("input");
@@ -115,6 +106,10 @@ function vueParametres([donnees]) {
   const tete = el("div", "tete-fixe");
   tete.append(el("h1", null, "Paramètres"),
     el("p", "sous-titre", "Définissez ici les jours où vous souhaitez recevoir les rapports par email."));
+  if (!reglables.length) {
+    tete.querySelector(".sous-titre").textContent = "Aucun rapport ne vous est ouvert pour l'instant : il n'y a rien à régler ici.";
+    return [figerTete(tete)];
+  }
   return [figerTete(tete), carte, enr];
 }
 
