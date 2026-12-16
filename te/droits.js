@@ -11,7 +11,7 @@ const DROITS = (() => {
     for (const [k, v] of Object.entries(d.droits || {})) droits[k] = { groupes: new Set(v.groupes), personnes: new Set(v.personnes) };
     M = { groupes: (d.groupes || []).map((g) => ({ nom: g.nom, membres: g.membres.slice() })),
           personnes: (d.personnes || []).map((p) => Object.assign({}, p, { groupes: p.groupes.slice() })),
-          droits, rapports: d.rapports || [], applications: d.applications || [], caches: new Set(d.caches_par_l_oeil || []),
+          droits, rapports: d.rapports || [], applications: d.applications || [], automatisations: d.automatisations || [], caches: new Set(d.caches_par_l_oeil || []),
           courriels: JSON.parse(JSON.stringify(d.courriels || {})), passages: d.passages || {},
           courrielsG: JSON.parse(JSON.stringify(d.courriels_groupes || {})), origines: JSON.parse(JSON.stringify(d.origines || {})) };
   }
@@ -369,6 +369,13 @@ const DROITS = (() => {
       const t = el("div", "d-r");
       for (const r of trie()) t.append(ligneDroit(r.automatisation, r.sujet));
       droite.append(t);
+      const autres = M.automatisations || [];
+      droite.classList.add("d-long");
+      if (autres.length) {
+        const n = autres.filter((a) => parQuoi(a.automatisation, p.ini).length).length, tu = el("div", "d-r d-apps");
+        for (const a of autres) tu.append(ligneDroit(a.automatisation, a.nom));
+        droite.append(el("h3", "dr-h", "Automatisations sans rapport · " + n + " sur " + autres.length), tu);
+      }
     }
     function nouveau() {
       const f = el("form", "dr-nv");
@@ -450,18 +457,24 @@ const DROITS = (() => {
         ch.append(x);
         c.append(ch);
       }
-      droite.append(s, c, el("h3", "dr-h", "Rapports · " + nbR(g) + " sur " + M.rapports.length));
-      const t = el("div", "d-r");
-      for (const r of trie()) {
-        const x = dr(r.automatisation), on = x.groupes.has(g.nom);
-        const l = el("label", "d-rl" + (on ? "" : " non")), i = el("input");
-        i.type = "checkbox";
-        i.checked = on;
-        i.addEventListener("change", () => { i.checked = on; droit(r.automatisation, g.nom, !on, r.sujet); });
-        l.append(i, el("span", null, r.sujet), el("span", "dr-c-s", qui(r.automatisation).size + " pers."));
-        t.append(l);
-      }
-      droite.append(t);
+      droite.append(s, c);
+      const section = (titre, lignes) => {
+        if (!lignes.length && titre !== "Rapports") return;
+        const t = el("div", titre === "Rapports" ? "d-r" : "d-r d-apps");
+        for (const [aut, nom] of lignes) {
+          const on = dr(aut).groupes.has(g.nom), l = el("label", "d-rl" + (on ? "" : " non")), i = el("input");
+          i.type = "checkbox";
+          i.checked = on;
+          i.addEventListener("change", () => { i.checked = on; droit(aut, g.nom, !on, nom); });
+          l.append(i, el("span", null, nom), el("span", "dr-c-s", qui(aut).size + " pers."));
+          t.append(l);
+        }
+        droite.append(el("h3", "dr-h", titre + " · " + lignes.filter(([a]) => dr(a).groupes.has(g.nom)).length + " sur " + lignes.length), t);
+      };
+      droite.classList.add("d-long");
+      section("Applications", (M.applications || []).map((a) => [a.automatisation, a.nom]));
+      section("Rapports", trie().map((r) => [r.automatisation, r.sujet]));
+      section("Automatisations sans rapport", (M.automatisations || []).map((a) => [a.automatisation, a.nom]));
     }
     function nouveau() {
       const f = el("form", "dr-ng"), n = el("input");
@@ -528,6 +541,7 @@ const DROITS = (() => {
     redessiner();
     note(texte, annulable ? () => courrielGroupe(aut, nom, avant, "Annulé : " + texte, false) : null);
   }
+  const avecEmail = () => trie().concat((M.automatisations || []).filter((a) => a.email).map((a) => ({ automatisation: a.automatisation, sujet: a.nom })));
   function emails(ini) {
     const [cadre, gauche, droite] = deuxVolets();
     const ul = el("div", "d-l");
@@ -584,7 +598,7 @@ const DROITS = (() => {
       if (mode === "g") {
         const g = groupe(choisiG);
         if (!g) return;
-        const ids = trie().filter((r) => dr(r.automatisation).groupes.has(g.nom));
+        const ids = avecEmail().filter((r) => dr(r.automatisation).groupes.has(g.nom));
         droite.append(el("h3", "d-t", g.nom), el("p", "dr-c-s", "Groupe · " + g.membres.map((i) => (personne(i) || { nom: i }).nom).join(", ")),
                       el("h3", "dr-h", "Emails du groupe · " + ids.filter((r) => joursG(r.automatisation, g.nom).length).length + " sur " + ids.length + " rapports"));
         const t = el("div", "d-r");
@@ -599,7 +613,7 @@ const DROITS = (() => {
       const p = personne(choisi);
       if (!p) return;
       const auts = {};
-      for (const r of trie()) if (parQuoi(r.automatisation, p.ini).length) (auts[r.automatisation] = auts[r.automatisation] || []).push(r.sujet);
+      for (const r of avecEmail()) if (parQuoi(r.automatisation, p.ini).length) (auts[r.automatisation] = auts[r.automatisation] || []).push(r.sujet);
       const ids = Object.keys(auts);
       droite.append(el("h3", "d-t", p.nom), el("p", "dr-c-s", p.adresse), el("h3", "dr-h", "Emails · " + nbEmails(p.ini) + " sur " + ids.length + " rapports"));
       const t = el("div", "d-r");
