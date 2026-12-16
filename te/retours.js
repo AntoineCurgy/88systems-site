@@ -395,14 +395,30 @@ function ouvrirDepuisLien(autos) {
   ouvrirNouveau(autos, document.querySelector(".rt-n"), cible);
 }
 
+function ticketDuLien() {
+  const q = new URLSearchParams(location.search);
+  const n = q.get("ticket");
+  if (n === null) return "";
+  q.delete("ticket");
+  history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
+  return /^\d{1,6}$/.test(n) ? n : "";
+}
+
 demarrer(async () => {
   if (!moi.onglet_retours) {
     poser([el("h1", null, "Tickets"), vueVide("Les tickets arrivent bientôt",
       "Vous pourrez signaler ici une anomalie, proposer une amélioration ou faire une demande, et suivre son état.")], true);
     return;
   }
+  const voulu = ticketDuLien();
+  let ouvert = "";
   await suivre([SOURCE_RETOURS, SOURCES.autos], (d, premier) => {
+    const ticket = voulu && d[0].retours.find((r) => numeroTicket(r.id) === voulu);
+    if (voulu && !ticket && premier) filtres.q = voulu;
+    if (ticket && filtres.q === voulu) filtres.q = "";
+    const ouvrir = ticket && (ouvert !== ticket.id || panneauMode === "retour") && !fenetreDemande;
     poser(vueRetours(d), premier);
     if (premier) ouvrirDepuisLien(d[1].automatisations);
+    if (ouvrir) { ouvrirDetail(ticket, null); ouvert = ticket.id; }
   });
 });
