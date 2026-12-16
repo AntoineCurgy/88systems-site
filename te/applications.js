@@ -6,20 +6,12 @@ function lienEcran(a) {
 
 function vueEcran(a) {
   const e = a.ecran, nom = e.nom || a.nom;
-  const retour = el("a", "ap-retour");
-  retour.href = "applications.html";
-  retour.append(ico("chevron", 16), "Applications");
-  const fil = el("div", "ap-fil");
-  fil.append(retour, el("span", "ap-sep", "/"), el("h1", null, nom));
-  const tete = el("div", "ap-tete");
-  tete.append(fil);
-  if (a.rodage || statutDe(a) === "construction") tete.append(el("span", "ap-essai", "À l'essai"));
-  else if (e.equipe) tete.append(el("span", "ap-eq-t", e.equipe));
+  document.title = (a.rodage || statutDe(a) === "construction") ? nom + " · À l'essai" : nom;
   const cadre = el("iframe", "ap-cadre");
   cadre.title = nom;
   cadre.src = API + "/api/automatisations/" + encodeURIComponent(a.id) + "/page";
-  const app = el("div", "ap-app");
-  app.append(tete, cadre);
+  const app = el("div", "ap-app ap-seule");
+  app.append(cadre);
   return [app];
 }
 
@@ -33,10 +25,12 @@ function carteAppli(a) {
   ouvrir.href = url;
   ouvrir.setAttribute("aria-label", "Ouvrir " + nom);
   ouvrir.append("Ouvrir");
+  ouvrir.target = "_blank";
+  ouvrir.rel = "noopener";
   const pied = el("div", "ap-pied");
   pied.append(ouvrir);
   li.append(pied);
-  li.addEventListener("click", (e) => { if (!e.target.closest("a")) location.href = url; });
+  li.addEventListener("click", (e) => { if (!e.target.closest("a")) window.open(url, "_blank", "noopener"); });
   return li;
 }
 
