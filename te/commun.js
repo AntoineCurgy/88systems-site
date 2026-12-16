@@ -982,7 +982,7 @@ function boutonRafraichir(cible, nom, chemin, date, avis, relire, titre) {
   b.addEventListener("click", async (e) => {
     e.stopPropagation();
     if (occupe()) {
-      avis.textContent = email ? `« ${nom} » : actualisation et envoi en cours…` : `« ${nom} » est déjà en cours de rafraîchissement.`;
+      avis.textContent = "";
       return;
     }
     b.setAttribute("aria-disabled", "true");
@@ -996,9 +996,8 @@ function boutonRafraichir(cible, nom, chemin, date, avis, relire, titre) {
     cible.rafraichir = donnees;
     for (const s of date.querySelectorAll(".rf-e")) s.remove();
     montrerRafraichissement(cible, nom, date, avis, relire);
-    avis.textContent = email && !donnees.arrete ? `« ${nom} » : actualisation et envoi en cours…`
-      : recalculParEmail(cible) ? `« ${nom} » est en cours de calcul à une autre date ; réessayez dans quelques minutes.`
-      : `« ${nom} » sera rafraîchi dans la minute ; la ligne se met à jour seule.`;
+    avis.textContent = !(email && !donnees.arrete) && recalculParEmail(cible)
+      ? `« ${nom} » est en cours de calcul à une autre date ; réessayez dans quelques minutes.` : "";
   });
   return b;
 }

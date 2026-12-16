@@ -282,6 +282,12 @@ a.gb-o { text-decoration: none; }
 .ke-anneau { width: 5.5rem; height: 5.5rem; border-radius: var(--r-rond); background-image: conic-gradient(var(--vert) calc(var(--p, 0) * 1%), var(--rouge-f) 0); display: grid; place-items: center; flex: none; }
 .ke-anneau span { display: grid; place-items: center; width: 4.2rem; height: 4.2rem; border-radius: var(--r-rond); background-color: var(--surface); font: 500 var(--t-corps) var(--mono); color: var(--discret); }
 .ke-anneau strong { font-size: var(--t-titre-page); color: var(--vert); }
+
+.ke-anneau.trois { --o: 0; --q: 0; background-image: conic-gradient(var(--vert) calc(var(--o, 0) * 1%), var(--rouge) 0 calc(var(--q, 0) * 1%), var(--trait) 0); }
+.ke-vide { display: none; }
+.ag-barre { display: flex; width: 5.5rem; min-width: 5.5rem; height: 1.1rem; border-radius: var(--r-pilule); overflow: hidden; background: var(--trait); flex: none; gap: 2px; }
+.ag-barre span { display: block; }
+.ag-barre .e3 { background: var(--vert); } .ag-barre .e2 { background: var(--marque); } .ag-barre .e1 { background: var(--ia); } .ag-barre .e4 { background: var(--pale); }
 .ke-t { flex: 1; }
 .ke-titre { font-size: var(--t-titre-section); font-weight: 500; }
 .ke-s { font-size: var(--t-petit); color: var(--discret); }

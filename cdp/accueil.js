@@ -28,34 +28,27 @@ function depli(cle, titre, legende, grille) {
   return s;
 }
 
-function anneau(classe, fort, total) {
-  const a = el("div", "ke-anneau" + (classe ? " " + classe : ""));
-  a.setAttribute("aria-hidden", "true");
-  const centre = el("span");
-  centre.append(el("strong", null, fort), "/" + total);
-  a.append(centre);
-  return a;
+function etapes(agents) {
+  const k = (e) => agents.filter((a) => a.etape === e).length;
+  return [[3, "en service"], [2, "en recette"], [1, "en essai"], [4, "arrêté"]]
+    .map(([e, m]) => [k(e), e === 4 && k(e) > 1 ? "arrêtés" : m, e]).filter((x) => x[0]);
 }
+function vide() { const s = el("span", "ke-vide"); s.setAttribute("aria-hidden", "true"); return s; }
 
 function carteAutos(autos) {
-  const n = compter(autos);
-  const total = autos.length;
-  const pct = total ? Math.round(n.ok / total * 100) : 0;
-  const a = anneau("", n.ok, total);
-  a.style.setProperty("--p", String(pct));
-  return jumeau("autos", a, "Automatisations", pct + " % des automatisations fonctionnent",
-    `${n.ok} fonctionnelle${n.ok > 1 ? "s" : ""} sur ${total} · ${n.panne} interrompue${n.panne > 1 ? "s" : ""} · ${n.construction} en construction`);
+  const n = compter(autos), s = n.ok + n.panne, t = autos.length || 1;
+  const a = el("div", "ke-anneau trois"); a.setAttribute("aria-hidden", "true");
+  a.style.setProperty("--o", String(n.ok / t * 100)); a.style.setProperty("--q", String(s / t * 100));
+  const c = el("span"); c.append(el("strong", null, s)); a.append(c);
+  return jumeau("autos", a, "Automatisations", "En service",
+    [n.panne ? "dont " + pluriel(n.panne, "interrompue", "interrompues") : "", n.construction ? n.construction + " en construction" : ""].filter(Boolean).join(" · "));
 }
 
 function carteAgents(agents) {
-  const k = (e) => agents.filter((a) => a.etape === e).length;
-  const t = agents.length || 1;
-  const a = anneau("ag-anneau", k(1), agents.length);
-  a.style.setProperty("--s", String(Math.round(k(3) / t * 100)));
-  a.style.setProperty("--r", String(Math.round((k(3) + k(2)) / t * 100)));
-  a.style.setProperty("--e", String(Math.round((k(3) + k(2) + k(1)) / t * 100)));
-  const titre = agents.length ? pluriel(k(1), "agent IA en essai", "agents IA en essai") : "Aucun agent IA publié";
-  return jumeau("agents", a, "Agents IA", titre, `${k(3)} en service · ${k(2)} en recette · ${k(1)} en essai` + (k(4) ? ` · ${k(4)} arrêté${k(4) > 1 ? "s" : ""}` : ""));
+  if (!agents.length) return jumeau("agents", vide(), "Agents IA", "Aucun agent IA publié", "");
+  const b = el("div", "ag-barre"); b.setAttribute("aria-hidden", "true");
+  for (const [k, , e] of etapes(agents)) { const x = el("span", "e" + e); x.style.flexGrow = String(k); b.append(x); }
+  return jumeau("agents", b, "Agents IA", pluriel(agents.length, "agent publié", "agents publiés"), etapes(agents).map(([k, m]) => k + " " + m).join(" · "));
 }
 
 function caseAuto(a) {
@@ -344,7 +337,7 @@ function ecoDesFlux(autosD, agents) {
   const outils = [centre.nom, ...cfOrdre(g.noeuds.filter((n) => n !== centre)).map((n) => n.nom)];
   const liaisons = g.liens.map((l) => ({ a: l.a, b: l.b, sens: l.controle ? "↔" : l.dirige.has(l.b + ">" + l.a) && !l.dirige.has(l.a + ">" + l.b) ? "←" : "→",
     existant: "", autos: l.autos.filter((a) => statutDe(a) !== "construction"),
-    a_venir: l.autos.filter((a) => statutDe(a) === "construction").map((a) => ({ quoi: a.nom, automatisations: [] })) }));
+    a_venir: l.autos.filter((a) => statutDe(a) === "construction").map((a) => ({ quoi: a.nom, automatisations: [a.id] })) }));
   const propres = new Map();
   for (const n of g.noeuds) {
     const relies = new Set(g.liens.filter((l) => l.a === n.nom || l.b === n.nom).flatMap((l) => l.autos.map((a) => a.id)));
@@ -440,12 +433,12 @@ function carteDesOutils(eco, autosD) {
       if (titre === "Envisagé") {
         const b = bouton("p-gd");
         b.setAttribute("aria-expanded", String(!replie));
-        b.append(ico("chevron", 14), el("span", null, titre), el("span", "p-gn", String(xs.length)));
+        b.append(ico("chevron", 14), el("span", null, titre), ...([]));
         u.hidden = replie;
         b.addEventListener("click", () => { const ouvert = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(ouvert)); u.hidden = !ouvert; });
         h.append(b);
       } else {
-        h.append(el("span", null, titre), el("span", "p-gn", String(xs.length)));
+        h.append(el("span", null, titre), ...([]));
       }
       d.append(h, u);
     }
@@ -463,7 +456,7 @@ function carteDesOutils(eco, autosD) {
   const onglets = (T, blocs) => {
     const bar = el("div", "p-o"), z = el("div", "p-z");
     blocs.forEach(([c, texte, k, corps], i) => {
-      const b = bouton("p-ob " + c); b.append(el("span", "p-ot", texte), el("span", "p-on", k ? String(k) : ""));
+      const b = bouton("p-ob " + c); b.append(el("span", "p-ot", texte), el("span", "p-on", ""));
       const ouvrir = () => { [...bar.children].forEach((y) => y.setAttribute("aria-pressed", String(y === b))); z.replaceChildren(corps); z.scrollTop = 0; };
       b.addEventListener("click", ouvrir); bar.append(b); if (!i) ouvrir();
     });
