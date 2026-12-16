@@ -494,6 +494,8 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }
 .aide-c h3 { font-size: var(--t-corps); margin: var(--s3) 0 var(--s1); color: var(--marque); }
 .aide-c p { margin: var(--s0) 0; max-width: 65ch; }
 .aide-c ol { margin: 0; padding-left: var(--s3); line-height: 1.8; }
+.aide-c ul { margin: var(--s1) 0; padding-left: var(--s3); max-width: 65ch; }
+.aide-c ul li { margin: var(--s0) 0; }
 .aide-dl { display: grid; grid-template-columns: 11rem 1fr; gap: var(--s1) var(--s3); margin: 0; align-items: baseline; }
 .aide-dl dt { display: flex; align-items: center; gap: var(--s1); font-weight: 500; }
 .aide-dl dd { margin: 0; }
