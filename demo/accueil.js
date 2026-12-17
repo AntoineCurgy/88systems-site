@@ -448,7 +448,8 @@ function carteDesOutils(eco, autosD) {
     ouvrirFicheSurPlace(x, a); li.append(x); u.append(li); } return u; };
   const aVenir = (es, replie = false) => {
     const d = el("div", "p-av");
-    for (const [titre, xs] of [["En construction", es.filter((e) => (e.automatisations || []).length)], ["Envisagé", es.filter((e) => !(e.automatisations || []).length)]]) {
+    const lance = (e) => (e.automatisations || []).length > 0 && e.pour !== "plan";
+    for (const [titre, xs] of [["En construction", es.filter(lance)], ["Envisagé", es.filter((e) => !lance(e))]]) {
       if (!xs.length) continue;
       const h = el("p", "p-g"), u = el("ul", "p-l p-v");
       for (const x of xs) u.append(el("li", null, x.quoi));
