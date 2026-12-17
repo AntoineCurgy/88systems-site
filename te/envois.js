@@ -3,7 +3,7 @@
 const SOURCE_ENVOIS = { chemin: "/api/envois", verifier: (d) => Array.isArray(d.envois) };
 const RESULTATS = { parti: ["Parti", "t-vert"], partiel: ["Partiel", "t-ambre"], "en echec": ["En échec", "t-rouge"] };
 const estCode = (e) => /code de connexion$/.test(e.motif || "");
-const estSuivi = (e) => /^(\[Statut Ticket Portail des Rapports\]|(Tickets? \d+(?:, \d+)* (?:reçus?|qualifiés?|cadrés?|chiffrés?|acceptés?|en construction|livrés?, à vérifier|résolus?|en attente de votre retour|bloqués?|refusés?|mis à jour)|Demande (?:reçue|qualifiée|cadrée|chiffrée|acceptée|en construction|livrée, à vérifier|résolue|en attente de votre retour|bloquée|refusée|mise à jour))(?: · .+)?$)/i.test(e.objet || "");
+const estSuivi = (e) => /^(\[Statut Ticket Portail des Rapports\]|(Tickets? \d+(?:, \d+)* (?:reçus?|qualifiés?|cadrés?|chiffrés?|acceptés?|en construction|livrés?, à vérifier|résolus?|en attente de votre retour|bloqués?|refusés?|mis à jour)|Demandes? \d+(?:, \d+)* (?:reçues?|qualifiées?|cadrées?|chiffrées?|acceptées?|en construction|livrées?, à vérifier|résolues?|en attente de votre retour|bloquées?|refusées?|mises? à jour)|Demande (?:reçue|qualifiée|cadrée|chiffrée|acceptée|en construction|livrée, à vérifier|résolue|en attente de votre retour|bloquée|refusée|mise à jour))(?: · .+)?$)/i.test(e.objet || "");
 const GROUPES_ENVOI = [["", "Tous", () => true],
                        ["rapports", "Rapports", (e) => / ?rapport /.test(" " + (e.motif || ""))],
                        ["suivi", "Suivi des demandes", estSuivi],
@@ -30,8 +30,8 @@ function pourquoi(e) {
     return td;
   }
   if (estSuivi(e)) {
-    const t = String(e.objet || "").match(/Tickets? ([\d, ]+\d)/);
-    return el("td", null, "Suivi de demande" + (t ? ` · Ticket ${t[1]}` : ""));
+    const t = String(e.objet || "").match(/(?:Tickets?|Demandes?) ([\d, ]*\d)/);
+    return el("td", null, "Suivi de demande" + (t ? ` · ${t[1]}` : ""));
   }
   return el("td", null, estCode(e) ? "Code de connexion" : (m || e.appelant || "—"));
 }

@@ -58,7 +58,7 @@ function colonnesAuContenu(table, reste, tronquer) {
 }
 
 const REPARTITION = {
-  FIXE: { "Ticket": 88, "Date": 96, "Heure": 80, "État": 120, "Résultat": 104, "Type": 144, "Automatisation": 192, "De": 176,
+  FIXE: { "Demande": 88, "Date": 96, "Heure": 80, "État": 120, "Résultat": 104, "Type": 144, "Automatisation": 192, "De": 176,
     "À qui": 160, "Objet": 224, "Systèmes": 128, "Documentation": 152, "Télécharger": 152 },
   TEXTE: { "Rapport": 1, "Email": 1, "Objet": 1 },
   PLAFOND: 240,
@@ -1282,7 +1282,7 @@ function boutonAcces(cible, avis) {
     e.stopPropagation();
     b.disabled = true;
     const r = await appeler("POST", "/api/demandes", { id: cible.id, rapport: cible.rapport || "", nature: "demande",
-                                                         texte: `Demande d'accès ${quoi}.` });
+                                                         depuis: "acces", texte: `Demande d'accès ${quoi}.` });
     if (r.statut === 200) {
       b.replaceWith(el("span", "acces-ok", "Demande envoyée"));
       if (avis) avis.textContent = `Demande d'accès ${quoi} envoyée : l'équipe 88Systems la traite.`;
@@ -1396,7 +1396,7 @@ function ouvrirDemande(cible, depuis) {
 }
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && fenetreDemande) {
+  if (e.key === "Escape" && fenetreDemande && !fenetreDemande.voile.querySelector(".dd-p:not([hidden])")) {
     e.stopImmediatePropagation();
     fermerDemande();
   }

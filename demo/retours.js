@@ -1,17 +1,71 @@
 "use strict";
 
+var menus=(function(){
+ function opts(el){var r=toutes(el),C=[],haut=[],pris={};try{C=JSON.parse(el.dataset.candidats||'[]');}catch(e){}
+  C.forEach(function(c){var o=r.filter(function(x){return x.v.split(' · ')[0]===c.code;})[0]||(r.length?null:{v:c.code,t:c.code});if(!o||pris[o.v])return;pris[o.v]=1;
+   haut.push({v:o.v,t:o.t,g:'Déjà choisis pour ce fournisseur',n:c.ailleurs?'autres sociétés':c.fois+' fois'});});
+  return haut.length?haut.concat(r.filter(function(x){return !pris[x.v];}).map(function(x){return {v:x.v,t:x.t,s:x.s,n:x.n,g:x.g||'Toutes les valeurs'};})):r;}
+ function toutes(el){if(el.tagName==='SELECT'){var r=[];[].forEach.call(el.querySelectorAll('option'),function(o){if(o.value===''){if(el.closest('.choix'))r.push({v:'',t:'Tous'});else if(el.dataset.aucun&&el.value)r.push({v:'',t:el.dataset.aucun});return;}
+   r.push({v:o.value,t:o.textContent,g:o.parentNode.tagName==='OPTGROUP'?o.parentNode.label:''});});return r;}
+  var dl=document.getElementById(el.getAttribute('list'));
+  return dl?[].map.call(dl.options,function(o){return {v:o.value,t:o.value,s:o.label&&o.label!==o.value?o.label:'',n:o.dataset.note||''};}):[];}
+ function vide(el){if(el.tagName==='SELECT'&&el.options[0]&&el.options[0].value==='')return el.options[0].textContent;return el.getAttribute('placeholder')||'Choisir…';}
+ function poser(el){if(el.dataset.menu)return;el.dataset.menu='1';
+  var w=document.createElement('div'),b=document.createElement('button'),p=document.createElement('div'),q=document.createElement('input'),ul=document.createElement('div');
+  w.className='dd';b.type='button';b.className='dd-b';b.setAttribute('aria-haspopup','listbox');b.setAttribute('aria-expanded','false');
+  if(el.getAttribute('aria-label'))b.setAttribute('aria-label',el.getAttribute('aria-label'));if(el.hasAttribute('data-ecrit'))b.setAttribute('data-ecrit','');
+  p.className='dd-p';p.hidden=true;p.tabIndex=-1;q.className='dd-q';q.type='search';q.placeholder='Chercher…';q.autocomplete='off';q.setAttribute('aria-label','Chercher');
+  ul.className='dd-l';ul.setAttribute('role','listbox');p.append(q,ul);var vu=-1;
+  function montrer(){var o=null;if(el.value)o=opts(el).filter(function(x){return x.v===el.value;})[0];
+   b.textContent=o?o.t:(el.value||vide(el));b.title=el.value?b.textContent:(el.title||'');b.classList.toggle('vide',!el.value);
+   b.classList.toggle('faux',el.classList.contains('faux'));b.disabled=el.disabled;}
+  function na(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+  function rendre(){var O=opts(el),f=na(q.value.trim()),n=0,plus=0,g=null;ul.innerHTML='';vu=-1;q.hidden=O.length<=8&&!f;
+   var fc=f.replace(/[\s.]/g,''),num=/^\d{9,14}$/.test(fc)?fc.slice(0,9):'';
+   O.forEach(function(o){var tx=na(o.t+' '+(o.s||''));if(f&&tx.indexOf(f)<0&&!(num&&tx.replace(/[\s.]/g,'').indexOf(num)>=0))return;if(n>=200){plus++;return;}n++;
+    if(o.g&&o.g!==g){g=o.g;var h=document.createElement('div');h.className='dd-g';h.textContent=g;ul.appendChild(h);}
+    var r=document.createElement('div');r.className='dd-o'+(o.v===el.value?' on':'');r.setAttribute('role','option');r.dataset.v=o.v;
+    var t=document.createElement('span');t.textContent=o.t;t.title=o.t;r.appendChild(t);var pt=[o.s,o.n].filter(Boolean).join(' · ');if(pt){var s=document.createElement('small');s.textContent=pt;r.appendChild(s);}
+    r.addEventListener('mousedown',function(e){e.preventDefault();choisir(o.v);});ul.appendChild(r);});
+   if(!n){var z=document.createElement('div');z.className='dd-rien';z.textContent=O.length?'Aucun résultat':'Aucun choix pour l’instant';ul.appendChild(z);}
+   if(plus){var m=document.createElement('div');m.className='dd-rien';m.textContent=plus+' de plus : préciser la recherche';ul.appendChild(m);}}
+  function choisir(v){el.value=v;fermer();montrer();b.focus();el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
+  function fermer(){p.hidden=true;b.setAttribute('aria-expanded','false');}
+  function ouvrir(){if(el.disabled)return;document.querySelectorAll('.dd-p').forEach(function(x){if(x!==p)x.hidden=true;});
+   el.dispatchEvent(new FocusEvent('focus'));el.dispatchEvent(new FocusEvent('focusin',{bubbles:true}));
+   q.value='';p.classList.remove('dd-haut');p.hidden=false;b.setAttribute('aria-expanded','true');rendre();
+   var cad=w.closest('.det')||document.documentElement,bas=Math.min(innerHeight,cad.getBoundingClientRect().bottom),rb=b.getBoundingClientRect();
+   if(getComputedStyle(p).position==='absolute'&&rb.bottom+p.offsetHeight+8>bas&&rb.top-p.offsetHeight-8>Math.max(0,cad.getBoundingClientRect().top))p.classList.add('dd-haut');
+   var on=ul.querySelector('.dd-o.on');if(on)on.scrollIntoView({block:'nearest'});
+   if(!q.hidden)q.focus();else p.focus();}
+  p.addEventListener('keydown',function(e){var rs=ul.querySelectorAll('.dd-o');
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!rs.length)return;vu=Math.max(0,Math.min(rs.length-1,vu+(e.key==='ArrowDown'?1:-1)));
+    rs.forEach(function(x,j){x.classList.toggle('vu',j===vu);});rs[vu].scrollIntoView({block:'nearest'});}
+   else if(e.key==='Enter'){e.preventDefault();var r=rs[vu>=0?vu:0];if(r&&(vu>=0||rs.length===1))choisir(r.dataset.v);}
+   else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fermer();b.focus();}
+   else if(e.key==='Tab')fermer();});
+  q.addEventListener('input',rendre);
+  b.addEventListener('click',function(e){e.stopPropagation();if(p.hidden)ouvrir();else fermer();});
+  b.addEventListener('keydown',function(e){if((e.key==='ArrowDown'||e.key==='ArrowUp')&&p.hidden){e.preventDefault();ouvrir();}});
+  document.addEventListener('mousedown',function(e){if(!e.target.isConnected)return;if(!p.hidden&&!w.contains(e.target))fermer();});
+  el.addEventListener('change',montrer);el.addEventListener('input',montrer);
+  new MutationObserver(montrer).observe(el,{attributes:true,attributeFilter:['class','disabled']});
+  var src=el.tagName==='SELECT'?el:document.getElementById(el.getAttribute('list'));
+  if(src)new MutationObserver(function(){montrer();if(!p.hidden)rendre();}).observe(src,{childList:true,subtree:true});
+  el.parentNode.insertBefore(w,el);w.append(b,p,el);el.hidden=true;el.tabIndex=-1;el.focus=function(){b.focus();};
+  var lb=el.id&&document.querySelector('label[for="'+el.id+'"]');if(lb)lb.addEventListener('click',function(e){e.preventDefault();b.focus();});
+  el.majMenu=montrer;montrer();}
+ function menus(racine){var z=racine||document.querySelector('.det:not([hidden])');if(z)z.querySelectorAll('.det select.corr,.det select.choix-four,.det input.corr[list]').forEach(poser);}
+ menus.maj=function(racine){(racine||document).querySelectorAll('[data-menu]').forEach(function(x){if(x.majMenu)x.majMenu();});};
+ menus.poser=poser;return menus;})();
+menus();
+
 const jourCourtRetour = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}` : (iso || ""); };
 
 const ETATS_RETOUR = { recu: ["Reçu", "t-ferme"], en_cours: ["En cours", "t-ambre"], corrige: ["Traité", "t-vert"],
                        referme: ["Sans suite", "t-ferme"] };
-const TYPES_RETOUR = [["anomalie", "Anomalie"], ["amelioration", "Amélioration"], ["demande", "Nouveau besoin"], ["autre", "Autre"]];
-const SANS_RAPPORT = ["demande", "autre"];
 const MOT_TYPE = { anomalie: "Anomalie", amelioration: "Amélioration", besoin: "Nouveau besoin", question: "Question",
                    a_qualifier: "À qualifier" };
-const EXEMPLES = { anomalie: "Dans le rapport de ce matin, la ligne… affiche… alors que…",
-                   amelioration: "J'aimerais ajouter dans le rapport une colonne…",
-                   demande: "J'aimerais recevoir chaque semaine un contrôle sur…",
-                   autre: "Votre demande, en quelques lignes…" };
 const GROUPES = [["", "Tous", () => true], ["ouverts", "Ouverts", (r) => r.etat === "recu" || r.etat === "en_cours"],
                  ["corriges", "Traités", (r) => r.etat === "corrige"], ["refermes", "Sans suite", (r) => r.etat === "referme"]];
 const PIECES_MAX = 5;
@@ -44,21 +98,21 @@ function vueRetours([rets, autos]) {
     barre.append(b);
   }
   const lab = el("label", "cherche");
-  lab.append(el("span", "sr", "Rechercher un ticket"));
+  lab.append(el("span", "sr", "Rechercher une demande"));
   const champ = el("input");
   champ.type = "search";
   champ.placeholder = "Rechercher";
   champ.value = filtres.q;
   champ.addEventListener("input", () => { filtres.q = champ.value.trim().toLowerCase(); filtrer(); });
   lab.append(champ);
-  const nouveau = bouton("btn rt-n", "＋ Nouveau ticket");
+  const nouveau = bouton("btn rt-n", "＋ Nouvelle demande");
   nouveau.addEventListener("click", () => ouvrirNouveau(autos.automatisations, nouveau));
   const outils = el("div", "outils ligne rt-outils");
   outils.append(barre, el("span", "rt-sp"), lab, nouveau);
 
   if (!liste.length) {
-    return [el("h1", null, "Tickets"), outils, vueVide("Aucun ticket pour l'instant",
-      "Signalez une anomalie, proposez une amélioration ou faites une demande : elle arrive à l'équipe qui suit l'automatisation, et son état s'affiche ici.")];
+    return [el("h1", null, "Demandes"), outils, vueVide("Aucune demande pour l'instant",
+      "Une question, une difficulté ou un besoin ? Écrivez-nous : votre demande arrive à l'équipe 88Systems, et son état s'affiche ici.")];
   }
 
   const carte = el("div", "carte gd-c");
@@ -71,7 +125,7 @@ function vueRetours([rets, autos]) {
   }
   const thead = el("thead");
   const tr = el("tr");
-  for (const texte of ["Ticket", "Date", "État", "Type", "Automatisation", "Objet", "De"]) {
+  for (const texte of ["Demande", "Date", "État", "Type", "Automatisation", "Objet", "De"]) {
     const th = el("th", null, texte);
     th.scope = "col";
     tr.append(th);
@@ -89,7 +143,7 @@ function vueRetours([rets, autos]) {
       const lien = bouton("lien rt-num", numeroTicket(r.id));
       lien.type = "button";
       lien.tabIndex = -1;
-      lien.setAttribute("aria-label", `Ouvrir le ticket ${numeroTicket(r.id)}`);
+      lien.setAttribute("aria-label", `Ouvrir la demande ${numeroTicket(r.id)}`);
       num.append(lien);
     }
     l.append(num, el("td", "mono gd-date", jourCourtRetour(r.date)), e, el("td", null, MOT_TYPE[r.type] || "À qualifier"),
@@ -103,7 +157,7 @@ function vueRetours([rets, autos]) {
   colonnesAuContenu(table, 6, true);
   repartirColonnes(table, "c");
   carte.append(table);
-  const vide = el("p", "vide", "Aucun ticket ne correspond.");
+  const vide = el("p", "vide", "Aucune demande ne correspond.");
   vide.hidden = true;
 
   function filtrer() {
@@ -121,7 +175,7 @@ function vueRetours([rets, autos]) {
   }
   filtrer();
   const tete = el("div", "tete-fixe");
-  tete.append(el("h1", null, "Tickets"), outils, avis);
+  tete.append(el("h1", null, "Demandes"), outils, avis);
   return [figerTete(tete), carte, vide];
 }
 
@@ -163,7 +217,7 @@ function ouvrirDetail(r, depuis) {
   const tete = el("p", "rt-tete");
   tete.append(tagRetour(r.etat), " ", el("span", "tag", MOT_TYPE[r.type] || "À qualifier"));
   const dl = el("dl", "rt-dl");
-  for (const [mot, valeur] of [["Ticket", numeroTicket(r.id) || "—"], ["Automatisation", r.nom], ["Date", r.date], ["De", r.de || "—"]]) {
+  for (const [mot, valeur] of [["Demande", numeroTicket(r.id) || "—"], ["Automatisation", r.nom], ["Date", r.date], ["De", r.de || "—"]]) {
     dl.append(el("dt", null, mot), el("dd", null, valeur));
   }
   const demande = el("section", "fi-s");
@@ -189,6 +243,15 @@ function ouvrirDetail(r, depuis) {
   ouvrirPanneau("retour", blocs, depuis);
 }
 
+function sujetsDe(autos) {
+  const permises = autos.filter((a) => a.acces !== false), parNom = (p, q) => p.texte.localeCompare(q.texte, "fr");
+  const applications = permises.filter((a) => a.ecran).map((a) => ({ v: "a|" + a.id, id: a.id, texte: a.ecran.nom || a.nom }));
+  const rapports = permises.flatMap((a) => (a.rapports || []).filter((x) => x.acces !== false && x.sujet)
+    .map((x) => ({ v: "r|" + a.id + "|" + x.sujet, id: a.id, rapport: String(x.sujet), texte: String(x.sujet) })));
+  return [["Systèmes", ((moi || {}).systemes_demande || []).map((s) => ({ v: "s|" + s, id: "GENERAL", systeme: s, texte: s }))],
+          ["Applications", applications.sort(parNom)], ["Rapports", rapports.sort(parNom)]].filter((g) => g[1].length);
+}
+
 function ouvrirNouveau(autos, depuis, choisi, ticket) {
   fermerDemande();
   const voile = el("div", "doc-voile");
@@ -200,43 +263,30 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   const x = boutonCroix("doc-x", 18);
   x.setAttribute("aria-label", "Fermer");
   x.addEventListener("click", fermerDemande);
-  const titre = el("h2", null, ticket ? `Répondre au ticket ${numeroTicket(ticket.id)}` : "Nouveau ticket");
+  const titre = el("h2", null, ticket ? `Répondre à la demande ${numeroTicket(ticket.id)}` : "Nouvelle demande");
   titre.id = "dm-titre";
-  const labSur = el("label", "rt-sur");
-  labSur.append(el("span", null, "Sélectionner le rapport"));
+  const blocSur = el("div", "nd-sur");
+  const labSur = el("label", "dm-lab", "Indiquer le système, le rapport ou l'automatisation concernée");
+  labSur.htmlFor = "dm-sur";
   const sur = el("select");
-  const permises = autos.filter((a) => a.acces !== false);
-  const lignes = [];
-  for (const a of permises) {
-    for (const r of (a.rapports || []).filter((x) => x.acces !== false && x.sujet)) {
-      lignes.push({ id: a.id, rapport: String(r.sujet), texte: String(r.sujet) });
+  sur.id = "dm-sur";
+  sur.setAttribute("aria-label", "Indiquer le système, le rapport ou l'automatisation concernée, facultatif");
+  sur.dataset.aucun = "Ne rien indiquer";
+  sur.append(new Option("Choisir…", ""));
+  const sujets = new Map();
+  for (const [rubrique, choix] of ticket ? [] : sujetsDe(autos)) {
+    const og = el("optgroup");
+    og.label = rubrique;
+    for (const c of choix) {
+      sujets.set(c.v, c);
+      og.append(new Option(c.texte, c.v));
     }
+    sur.append(og);
   }
-  for (const l of lignes.sort((p, q) => p.texte.localeCompare(q.texte, "fr"))) {
-    const o = el("option", null, l.texte);
-    o.value = l.id;
-    o.dataset.rapport = l.rapport;
-    sur.append(o);
-  }
-  const connue = Boolean(choisi) && lignes.some((l) => String(l.id) === choisi);
-  if (connue) sur.value = choisi;
-  labSur.append(sur);
-  const choix = el("div", "dm-n");
-  choix.setAttribute("role", "radiogroup");
-  choix.setAttribute("aria-label", "Type");
-  for (const [cle, mot] of TYPES_RETOUR) {
-    const l = el("label");
-    const r = el("input");
-    r.type = "radio";
-    r.name = "nature";
-    r.value = cle;
-    r.checked = cle === ((choisi && !connue) || !lignes.length ? "demande" : "anomalie");
-    l.append(r, mot);
-    choix.append(l);
-  }
+  const connue = choisi && ([...sujets.values()].find((c) => c.id === choisi && c.rapport) || [...sujets.values()].find((c) => c.id === choisi));
+  blocSur.append(labSur, sur);
   const zone = el("textarea", "dm-t");
   zone.rows = 10;
-  zone.setAttribute("aria-label", "Votre demande");
   const cleB = ticket ? "reponse|" + ticket.id : "ticket";
   const garde = BROUILLONS.get(cleB);
   const jointes = garde ? garde.jointes : [];
@@ -304,34 +354,20 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   pied.append(message, envoyer);
   borner(zone, message);
   zone.id = "dm-zone";
-  const labZone = el("label", "dm-lab", ticket ? "Votre réponse" : "Décrivez ici");
+  const labZone = el("label", "dm-lab", ticket ? "Votre réponse" : "Une question, une difficulté ou un besoin ?");
   labZone.htmlFor = "dm-zone";
-  const natureChoisie = () => (fen.querySelector("input[name=nature]:checked") || {}).value || "demande";
-  const accorder = () => {
-    const n = natureChoisie();
-    labSur.hidden = SANS_RAPPORT.includes(n);
-    zone.placeholder = EXEMPLES[n];
-  };
   if (ticket) {
     fen.append(x, titre, el("p", "dm-sujet", ticket.objet), labZone, zone, blocPieces, pied);
     zone.placeholder = "Votre réponse à l'équipe…";
   } else {
-    fen.append(x, titre, el("p", "dm-lab", "Type"), choix, labSur, labZone, zone, blocPieces, pied);
-    choix.addEventListener("change", accorder);
-    if (garde && garde.nature) {
-      for (const i of choix.querySelectorAll("input")) i.checked = i.value === garde.nature;
-      if (!connue && garde.rapport !== undefined) {
-        const o = [...sur.options].find((y) => y.value === garde.sur && y.dataset.rapport === garde.rapport);
-        if (o) o.selected = true;
-      }
-    }
-    accorder();
+    fen.append(x, titre, labZone, zone, ...(sujets.size ? [blocSur] : []), blocPieces, pied);
+    const v = connue ? connue.v : garde ? garde.sur : "";
+    if (sujets.has(v)) sur.value = v;
   }
   if (garde) zone.value = garde.texte;
   montrerPieces();
   const garder = () => {
-    const o = sur.selectedOptions[0];
-    BROUILLONS.set(cleB, { texte: zone.value, jointes, nature: ticket ? "" : natureChoisie(), sur: sur.value, rapport: o ? o.dataset.rapport : undefined });
+    BROUILLONS.set(cleB, { texte: zone.value, jointes, sur: sur.value });
   };
   fen.addEventListener("input", garder);
   fen.addEventListener("change", garder);
@@ -348,7 +384,6 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
     envoyer.disabled = true;
     message.className = "message";
     message.textContent = "Envoi…";
-    const nature = natureChoisie();
     let pieces;
     try {
       pieces = await Promise.all(jointes.map(async (f) => ({ nom: f.name, contenu: await enBase64(f) })));
@@ -358,16 +393,16 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
       message.textContent = "Une pièce jointe n'a pas pu être lue. Retirez-la et réessayez.";
       return;
     }
+    const c = sujets.get(sur.value) || { id: "GENERAL" };
     const r = await appeler("POST", "/api/demandes", ticket
       ? { id: ticket.automatisation, rapport: "", nature: "reponse", ticket: ticket.id, texte, pieces }
-      : { id: SANS_RAPPORT.includes(nature) ? "GENERAL" : sur.value,
-          rapport: SANS_RAPPORT.includes(nature) ? "" : ((sur.selectedOptions[0] || {}).dataset || {}).rapport || "", nature, texte, pieces },
+      : { id: c.id, rapport: c.rapport || "", systeme: c.systeme || "", nature: "a_qualifier", depuis: "fenetre", texte, pieces },
                             "json", pieces.length ? DELAI_PIECES : undefined);
     if (r.statut === 200) {
       BROUILLONS.delete(cleB);
       fen.replaceChildren(x, titre, el("p", "dm-ok", ticket
-        ? "Votre réponse est transmise à l'équipe. Elle apparaîtra dans l'historique du ticket à la prochaine mise à jour."
-        : "Votre ticket est transmis. Il apparaîtra dans ce tableau, avec son état, à la prochaine mise à jour."));
+        ? "Votre réponse est transmise à l'équipe. Elle apparaîtra dans l'historique de la demande à la prochaine mise à jour."
+        : "Votre demande est transmise. Elle apparaîtra dans ce tableau, avec son état, à la prochaine mise à jour."));
       x.focus();
       return;
     }
@@ -383,7 +418,8 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   });
   document.body.append(voile);
   fenetreDemande = { voile, depuis };
-  (ticket ? zone : sur).focus();
+  if (!ticket && sujets.size) menus.poser(sur);
+  zone.focus();
 }
 
 function ouvrirDepuisLien(autos) {
@@ -406,8 +442,8 @@ function ticketDuLien() {
 
 demarrer(async () => {
   if (!moi.onglet_retours) {
-    poser([el("h1", null, "Tickets"), vueVide("Les tickets arrivent bientôt",
-      "Vous pourrez signaler ici une anomalie, proposer une amélioration ou faire une demande, et suivre son état.")], true);
+    poser([el("h1", null, "Demandes"), vueVide("Les demandes arrivent bientôt",
+      "Vous pourrez poser ici une question, dire une difficulté ou un besoin, et suivre son état.")], true);
     return;
   }
   const voulu = ticketDuLien();

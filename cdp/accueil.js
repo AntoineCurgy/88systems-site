@@ -418,16 +418,23 @@ function carteDesOutils(eco, autosD) {
   h2.id = "titre-cf";
   sec.setAttribute("aria-labelledby", "titre-cf");
   ch.append(h2);
+  const bs = el("span", "cf-bs");
+  for (const p of (moi && moi.boutons) || []) {
+    const a = el("a", "btn btn-s cf-oeil", p.texte);
+    a.href = p.court + (p.ancre ? "#" + p.ancre : "");
+    a.target = "_blank";
+    a.rel = "noopener";
+    bs.append(a);
+  }
   if (outilsVisibles() && moi && moi.onglet_journaux) {
     const b = bouton("btn btn-s cf-oeil", "Configuration");
     b.addEventListener("click", () => ouvrirOeilCarte(b, autosD));
     const r = bouton("btn btn-s cf-oeil", "Ranger les systèmes");
     r.addEventListener("click", () => ouvrirRangement());
-    const bs = el("span", "cf-bs");
     bs.append(r, b);
-    ch.append(bs);
     if (RANGEMENT.ouvert) setTimeout(() => remplirRangement(), 0);
   }
+  if (bs.children.length) ch.append(bs);
   for (const [c, texte] of [["pt-v", "relié par nos automatisations"], ["pt-a", "échange existant"], ["pt-b", "à venir"]]) {
     const x = el("span", "cf-lg"); x.append(el("i", c), texte); leg.append(x);
   }
