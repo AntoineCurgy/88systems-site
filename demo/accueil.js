@@ -467,12 +467,13 @@ function carteDesOutils(eco, autosD) {
     }
     return d;
   };
+  const enPhrase = (x) => x[0].toUpperCase() + x.slice(1) + (/[.…!?]$/.test(x) ? "" : ".");
   const un = (l) => {
     const as = l.autos.filter((a) => l.vis.has(a.id)), av = l.avenir;
     const T = el("p", "p-t"); T.append(el("span", null, l.a), el("span", "p-s", l.sens), el("span", null, l.b));
     const blocs = [];
     if (as.length) blocs.push(["vif", "En service", as.length, liste(as)]);
-    if (l.auj) blocs.push(["auj", "Existant", 0, el("p", "p-x", l.auj[0].toUpperCase() + l.auj.slice(1) + ".")]);
+    if (l.auj) blocs.push(["auj", "Existant", 0, el("p", "p-x", enPhrase(l.auj))]);
     if (av.length) blocs.push(["venir", "À venir", av.length, aVenir(av)]);
     return onglets(T, blocs);
   };
@@ -505,14 +506,24 @@ function carteDesOutils(eco, autosD) {
     n.el.addEventListener("click", (e) => {
       e.stopPropagation();
       const t = liens.filter((l) => (l.a === n.nom || l.b === n.nom) && vu(l)); allumer(t, [n.nom]);
-      const e0 = el("div", "p-tete"), T = el("p", "p-t"), z = el("div", "p-z"), u = el("ul", "p-l p-c");
-      T.append(el("span", null, cfNom(n.nom)), el("span", "p-s", t.length ? pluriel(t.length, "connexion", "connexions") : "aucun échange")); e0.append(T);
-      for (const l of t) { const li = el("li"), b = bouton("p-co");
-        b.append(el("i", { vif: "pt-v", auj: "pt-a", venir: "pt-b" }[l.el.dataset.e]), el("span", null, cfNom(l.a === n.nom ? l.b : l.a)));
-        b.addEventListener("click", (ev) => { ev.stopPropagation(); allumer([l]); detail.replaceChildren(...un(l)); }); li.append(b); u.append(li); }
-      z.append(u);
+      const T = el("p", "p-t"), blocs = [], autre = (l) => l.a === n.nom ? l.b : l.a;
+      T.append(el("span", null, cfNom(n.nom)));
+      const ranger = (ls, corps) => { const d = el("div", "p-gr");
+        for (const l of ls) { const b = bouton("p-gs"); b.append(el("span", "p-s", "⇄"), el("span", null, cfNom(autre(l))));
+          b.addEventListener("click", (ev) => { ev.stopPropagation(); allumer([l]); detail.replaceChildren(...un(l)); }); d.append(b, corps(l)); }
+        return d; };
+      const servies = (l) => l.autos.filter((a) => l.vis.has(a.id));
+      const sert = t.filter((l) => servies(l).length), existe = t.filter((l) => l.auj), vient = t.filter((l) => l.avenir.length);
       const pr = eco.propres && eco.propres.get(n.nom);
-      if (pr) { const d = el("div"); cfDetail("Sur " + cfNom(n.nom) + " seul", pr.autos, d, pr.agents); z.append(d); }
+      if (sert.length || pr) {
+        const d = ranger(sert, (l) => liste(servies(l)));
+        if (pr) { const s = el("div"); cfDetail("Sur " + cfNom(n.nom) + " seul", pr.autos, s, pr.agents); d.append(s); }
+        blocs.push(["vif", "En service", 0, d]);
+      }
+      if (existe.length) blocs.push(["auj", "Existant", 0, ranger(existe, (l) => el("p", "p-x", enPhrase(l.auj)))]);
+      if (vient.length) blocs.push(["venir", "À venir", 0, ranger(vient, (l) => aVenir(l.avenir))]);
+      if (blocs.length) { detail.replaceChildren(...onglets(T, blocs)); return; }
+      const e0 = el("div", "p-tete"), z = el("div", "p-z"); e0.append(T); z.append(el("p", "p-x", "Aucun échange."));
       detail.replaceChildren(e0, z);
     });
   }
