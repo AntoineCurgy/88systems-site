@@ -33,7 +33,7 @@ function vueReponse(d, code, jeton) {
     code, perdu: "Ce lien ne fonctionne plus : ouvrez le dernier email reçu.", poster: (corps, delai) => parLien("POST", "/reponse", corps, delai, jeton), fini: confirmee,
   });
   const cas = el("div"), reponse = el("div"), deux = el("div", "rp-2");
-  cas.append(f.pourquoi, f.faits, ...f.risque);
+  cas.append(f.pourquoi, f.faits, ...f.gestes, ...f.risque);
   deux.append(cas, reponse);
   fen.append(el("h1", null, q.objet), deux);
   if (!q.repondre) {

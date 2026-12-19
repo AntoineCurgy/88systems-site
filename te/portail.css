@@ -646,6 +646,9 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }
 .fi-s .rt-dl + p { margin-top: var(--s2); }
 .qn-p { margin: 0 0 var(--s2); font-size: var(--t-corps); color: var(--encre2); }
 .qn-r { margin: 0 0 var(--s3); padding: var(--s2); border-left: 4px solid var(--ambre); border-radius: 0 var(--r-bouton) var(--r-bouton) 0; background-color: var(--ambre-f); font-size: var(--t-corps); }
+.qn-g { margin: 0 0 var(--s3); padding-left: var(--s4); font-size: var(--t-corps); color: var(--encre2); }
+.qn-gt { margin: var(--s3) 0 var(--s1); }
+.qn-g li + li { margin-top: var(--s1); }
 .qn-deja { margin: 0 0 var(--s1); font-size: var(--t-corps); font-weight: 500; }
 .qn-d .discret { margin: 0 0 var(--s2); font-size: var(--t-petit); }
 .qn-c { margin: 0 0 var(--s3); padding: 0; border: 0; min-width: 0; }

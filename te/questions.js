@@ -89,6 +89,13 @@ function faitsQuestion(q) {
   return dl;
 }
 
+function gestesDe(q) {
+  if (!q.gestes || !q.gestes.length) return [];
+  const ol = el("ol", "qn-g");
+  for (const g of q.gestes) ol.append(el("li", null, g));
+  return [el("p", "qn-q qn-gt", "À faire"), ol];
+}
+
 function dejaRepondu(q) {
   const x = q.reponses[q.reponses.length - 1];
   return x ? el("p", "qn-deja", `${x.nom} a répondu le ${quandCourt(aParis(x.le))} : ${texteReponse(x)}`) : null;
@@ -183,7 +190,7 @@ function formulaireQuestion(fen, q, o) {
     erreur(rep.statut === 401 ? o.perdu : recu.erreur ? `Envoi impossible : ${recu.erreur}.`
       : "Envoi impossible pour l'instant. Réessayez dans quelques minutes.");
   });
-  return { faits: faitsQuestion(q), deja, pourquoi: el("p", "qn-p", q.pourquoi), risque: q.risque ? [el("p", "qn-r", q.risque)] : [],
+  return { faits: faitsQuestion(q), gestes: gestesDe(q), deja, pourquoi: el("p", "qn-p", q.pourquoi), risque: q.risque ? [el("p", "qn-r", q.risque)] : [],
            choix, labZone, zone, pieces: pj.bloc, message, envoyer,
            viser: () => (voulu === AUTRE ? zone : choix.querySelector("input:checked") || choix.querySelector("input") || zone).focus() };
 }

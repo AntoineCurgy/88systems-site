@@ -359,7 +359,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
 
 function sectionQuestion(r, q) {
   const s = el("section", "fi-s");
-  s.append(el("h3", null, "La question"), el("p", "qn-q", q.question), faitsQuestion(q));
+  s.append(el("h3", null, "La question"), el("p", "qn-q", q.question), faitsQuestion(q), ...gestesDe(q));
   const dit = dejaRepondu(q);
   if (dit) s.append(dit);
   if (fermee(q)) s.append(el("p", "discret", `Question fermée : ${q.raison}`));
@@ -405,7 +405,7 @@ function ouvrirQuestion(r, q, depuis, code) {
   });
   const pied = el("div", "dm-pied");
   pied.append(f.message, f.envoyer);
-  fen.append(x, titre, f.faits, f.deja, f.pourquoi, ...f.risque, f.choix, f.labZone, f.zone, f.pieces, pied);
+  fen.append(x, titre, f.faits, f.deja, f.pourquoi, ...f.gestes, ...f.risque, f.choix, f.labZone, f.zone, f.pieces, pied);
   voile.append(fen);
   voile.addEventListener("click", (e) => e.stopPropagation());
   document.body.append(voile);
