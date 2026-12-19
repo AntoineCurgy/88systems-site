@@ -1,0 +1,66 @@
+"use strict";
+
+const parLien = (methode, chemin, corps, delai, jeton) => appeler(methode, "/api/lien" + chemin, corps, "json", delai, { Authorization: "Lien " + jeton });
+
+function montrer(court, ...contenu) {
+  const boite = el("section", "rp" + (court ? " court" : ""));
+  boite.append(...contenu);
+  $("contenu").replaceChildren(boite);
+}
+
+function dire(titre, ...textes) {
+  document.title = titre;
+  montrer(true, el("h1", null, titre), ...textes.map((t) => el("p", "qn-p", t)));
+}
+
+const lienPerdu = () => dire("Ce lien ne fonctionne plus", `Ouvrez le dernier email reçu pour cette question, ou écrivez à ${CONTACT}.`);
+
+function confirmee(q) {
+  const x = q.reponses[q.reponses.length - 1], titre = el("h1", null, "Merci, votre réponse est enregistrée");
+  titre.tabIndex = -1;
+  montrer(true, titre, el("p", "dm-ok", x.libelle || "Votre message est transmis."),
+    el("p", "qn-p", q.reponses.length < 2 ? `${q.suite} Vous recevrez le résultat par email.` : q.remplace ? "Votre réponse remplace la précédente." : DEJA_FAIT),
+    el("p", "rp-q", "Vous pouvez fermer cette page. Le lien de l'email permet encore de changer votre réponse."));
+  titre.focus();
+}
+
+function vueReponse(d, code, jeton) {
+  const q = d.question, fen = el("form");
+  fen.noValidate = true;
+  document.title = q.objet;
+  $("numero").textContent = `Demande ${d.numero}` + (d.ouverte ? ", ouverte par 88Systems" : "");
+  const f = formulaireQuestion(fen, q, {
+    code, perdu: "Ce lien ne fonctionne plus : ouvrez le dernier email reçu.", poster: (corps, delai) => parLien("POST", "/reponse", corps, delai, jeton), fini: confirmee,
+  });
+  const cas = el("div"), reponse = el("div"), deux = el("div", "rp-2");
+  cas.append(f.pourquoi, f.faits, ...f.risque);
+  deux.append(cas, reponse);
+  fen.append(el("h1", null, q.objet), deux);
+  if (!q.repondre) {
+    reponse.append(el("p", "qn-q", q.question), f.deja);
+    if (!fermee(q)) reponse.append(el("p", "discret", "Cette question est posée à une autre personne : vous pouvez la lire, sans y répondre."));
+    return montrer(false, fen);
+  }
+  const qui = el("p", "rp-q", `Vous répondez en tant que ${d.nom}.`), pasMoi = bouton("lien", "Ce n'est pas moi"), pied = el("div", "rp-p");
+  pasMoi.type = "button";
+  pasMoi.addEventListener("click", () => {
+    f.message.className = "message";
+    f.message.textContent = `Cette question est adressée à ${d.nom}. Transmettez-lui l'email : rien n'est enregistré.`;
+  });
+  qui.append(el("br"), pasMoi);
+  pied.append(qui, f.envoyer);
+  reponse.append(f.deja, f.choix, f.labZone, f.zone, f.pieces, pied, f.message);
+  montrer(false, fen);
+  if (code !== null) f.viser();
+}
+
+async function ouvrir() {
+  const ancre = new URLSearchParams(location.hash.slice(1)), jeton = ancre.get("j") || "";
+  if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(jeton)) return lienPerdu();
+  const { statut, donnees } = await parLien("GET", "/question", undefined, undefined, jeton);
+  if (statut === 401 || statut === 403) return lienPerdu();
+  if (statut !== 200 || !donnees || !donnees.question) return dire("Cette page n'a pas pu s'ouvrir", PANNE_SERVICE);
+  vueReponse(donnees, ancre.get("c"), jeton);
+}
+window.addEventListener("hashchange", ouvrir);
+ouvrir();

@@ -275,13 +275,13 @@ function jourDe(iso) {
 
 class SessionPerdue extends Error {}
 
-async function appeler(methode, chemin, corps, format = "json", delai = DELAI) {
+async function appeler(methode, chemin, corps, format = "json", delai = DELAI, entetes = {}) {
   const controle = new AbortController();
   const minuteur = setTimeout(() => controle.abort(), delai);
   try {
     const r = await fetch(API + chemin, {
       method: methode, credentials: "include", signal: controle.signal,
-      headers: corps ? { "Content-Type": "application/json" } : {},
+      headers: corps ? { "Content-Type": "application/json", ...entetes } : entetes,
       body: corps ? JSON.stringify(corps) : undefined,
     });
     let donnees = null;
