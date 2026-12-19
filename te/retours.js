@@ -17,7 +17,7 @@ var menus=(function(){
   p.className='dd-p';p.hidden=true;p.tabIndex=-1;q.className='dd-q';q.type='search';q.placeholder='Chercher…';q.autocomplete='off';q.setAttribute('aria-label','Chercher');
   ul.className='dd-l';ul.setAttribute('role','listbox');p.append(q,ul);var vu=-1;
   function montrer(){var o=null;if(el.value)o=opts(el).filter(function(x){return x.v===el.value;})[0];
-   b.textContent=o?o.t:(el.value||vide(el));b.title=el.value?b.textContent:(el.title||'');b.classList.toggle('vide',!el.value);
+   b.textContent=o?o.t+(/^espace/.test(o.n||'')?' ('+o.n+')':''):(el.value||vide(el));b.title=el.value?b.textContent:(el.title||'');b.classList.toggle('vide',!el.value);
    b.classList.toggle('faux',el.classList.contains('faux'));b.disabled=el.disabled;}
   function na(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
   function rendre(){var O=opts(el),f=na(q.value.trim()),n=0,plus=0,g=null;ul.innerHTML='';vu=-1;q.hidden=O.length<=8&&!f;
