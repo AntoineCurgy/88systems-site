@@ -109,6 +109,17 @@ const DROITS = (() => {
     for (const g of attente) poserLocal(g);
     if (!attente.length) depart = null;
   }
+  function poserEcrit(changer, suivre) {
+    if (depart) {
+      charger(JSON.parse(depart));
+      changer();
+      depart = JSON.stringify(exporter());
+      if (suivre) attente.splice(0, attente.length, ...attente.map(suivre).filter(Boolean));
+      refaire();
+      barre();
+    } else changer();
+    redessiner();
+  }
   const memesJours = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
   function barre() {
     let b = $("dr-barre");
@@ -162,9 +173,10 @@ const DROITS = (() => {
     const r = await ecrire({ geste: "personne", nom, adresse, groupes });
     if (!r) return null;
     const p = { ini: r.initiales, adresse: r.adresse, nom: r.nom, org: "", groupes: r.groupes.slice(), portail: true };
-    M.personnes.push(p);
-    for (const g of p.groupes) { const x = groupe(g); if (x) x.membres.push(p.ini); }
-    redessiner();
+    poserEcrit(() => {
+      M.personnes.push({ ...p, groupes: p.groupes.slice() });
+      for (const g of p.groupes) { const x = groupe(g); if (x) x.membres.push(p.ini); }
+    });
     note(p.nom + " ajouté" + (p.groupes.length ? " au groupe " + p.groupes.join(", ") : ""));
     return p;
   }
@@ -174,27 +186,26 @@ const DROITS = (() => {
     if (adresse.toLowerCase() !== p.adresse.toLowerCase()) g.adresse = adresse;
     const r = await ecrire(g);
     if (!r) return false;
-    p.nom = r.nom; p.adresse = r.adresse;
-    redessiner();
-    note(p.nom + " corrigé");
+    poserEcrit(() => { const x = personne(p.ini); if (x) { x.nom = r.nom; x.adresse = r.adresse; } });
+    note(r.nom + " corrigé");
     return true;
   }
   async function retirerPersonne(p) {
     const r = await ecrire({ geste: "retirer", initiales: p.ini });
     if (!r) return false;
-    M.personnes = M.personnes.filter((x) => x.ini !== p.ini);
-    for (const g of M.groupes) g.membres = g.membres.filter((x) => x !== p.ini);
-    for (const d of Object.values(M.droits)) d.personnes.delete(p.ini);
-    for (const o of Object.values(M.courriels)) delete o[p.ini];
-    redessiner();
+    poserEcrit(() => {
+      M.personnes = M.personnes.filter((x) => x.ini !== p.ini);
+      for (const g of M.groupes) g.membres = g.membres.filter((x) => x !== p.ini);
+      for (const d of Object.values(M.droits)) d.personnes.delete(p.ini);
+      for (const o of Object.values(M.courriels)) delete o[p.ini];
+    }, (g) => g.initiales === p.ini || g.colonne === p.ini ? null : g);
     note(p.nom + " retiré du portail");
     return true;
   }
   async function nouveauGroupe(nom) {
     const r = await ecrire({ geste: "groupe", nom });
     if (!r) return null;
-    M.groupes.push({ nom: r.groupe, membres: [] });
-    redessiner();
+    poserEcrit(() => M.groupes.push({ nom: r.groupe, membres: [] }));
     note("Groupe " + r.groupe + " créé");
     return r.groupe;
   }
@@ -202,11 +213,13 @@ const DROITS = (() => {
     const r = await ecrire(nouveau ? { geste: "groupe", ancien, nouveau } : { geste: "groupe", nom: ancien, retirer: true });
     if (!r) return null;
     const bouger = (s) => { if (s.has(ancien)) { s.delete(ancien); if (nouveau) s.add(nouveau); } };
-    for (const d of Object.values(M.droits)) bouger(d.groupes);
-    for (const p of M.personnes) p.groupes = [...new Set(p.groupes.map((x) => x === ancien ? nouveau : x).filter(Boolean))];
-    for (const o of Object.values(M.courrielsG)) if (ancien in o) { if (nouveau) o[nouveau] = o[ancien]; delete o[ancien]; }
-    if (nouveau) groupe(ancien).nom = nouveau; else M.groupes = M.groupes.filter((g) => g.nom !== ancien);
-    redessiner();
+    poserEcrit(() => {
+      for (const d of Object.values(M.droits)) bouger(d.groupes);
+      for (const p of M.personnes) p.groupes = [...new Set(p.groupes.map((x) => x === ancien ? nouveau : x).filter(Boolean))];
+      for (const o of Object.values(M.courrielsG)) if (ancien in o) { if (nouveau) o[nouveau] = o[ancien]; delete o[ancien]; }
+      if (nouveau) groupe(ancien).nom = nouveau; else M.groupes = M.groupes.filter((g) => g.nom !== ancien);
+    }, (g) => g.groupe !== ancien && g.colonne !== ancien ? g : !nouveau ? null
+      : { ...g, ...(g.groupe === ancien ? { groupe: nouveau } : {}), ...(g.colonne === ancien ? { colonne: nouveau } : {}) });
     note(nouveau ? "Groupe " + ancien + " renommé " + nouveau : "Groupe " + ancien + " supprimé");
     return nouveau || "";
   }
