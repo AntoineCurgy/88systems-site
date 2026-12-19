@@ -69,7 +69,7 @@ const DROITS = (() => {
   function exporter() {
     const droits = {};
     for (const [k, v] of Object.entries(M.droits)) droits[k] = { groupes: Array.from(v.groupes), personnes: Array.from(v.personnes) };
-    return { groupes: M.groupes, personnes: M.personnes, droits, rapports: M.rapports, applications: M.applications,
+    return { groupes: M.groupes, personnes: M.personnes, droits, rapports: M.rapports, applications: M.applications, automatisations: M.automatisations,
              caches_par_l_oeil: Array.from(M.caches), courriels: M.courriels, passages: M.passages,
              courriels_groupes: M.courrielsG, origines: M.origines };
   }
@@ -101,9 +101,15 @@ const DROITS = (() => {
       if (g.donne) cible.add(g.colonne); else cible.delete(g.colonne);
     } else if (g.geste === "affichage") {
       if (g.affiche) M.caches.delete(g.automatisation); else M.caches.add(g.automatisation);
-    }
+    } else if (g.geste === "courriel") poserCourriel(g);
   }
-  const inverse = (g) => Object.assign({}, g, g.geste === "membre" ? { dedans: !g.dedans } : g.geste === "droit" ? { donne: !g.donne } : { affiche: !g.affiche });
+  let depart = null;
+  function refaire() {
+    charger(JSON.parse(depart));
+    for (const g of attente) poserLocal(g);
+    if (!attente.length) depart = null;
+  }
+  const memesJours = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
   function barre() {
     let b = $("dr-barre");
     if (!b) {
@@ -117,14 +123,20 @@ const DROITS = (() => {
     b.classList.toggle("on", attente.length > 0);
   }
   function mettre(g) {
+    if (!attente.length) depart = JSON.stringify(exporter());
     const k = cleGeste(g), i = attente.findIndex((x) => cleGeste(x) === k);
-    if (i >= 0) attente.splice(i, 1); else attente.push(g);
-    poserLocal(g);
+    if (i >= 0) attente.splice(i, 1);
+    if (g.geste === "courriel") {
+      const d = JSON.parse(depart), avant = ((g.groupe ? d.courriels_groupes : d.courriels)[g.automatisation] || {})[g.groupe || g.initiales] || [];
+      if (!memesJours(avant, g.jours)) attente.push(g);
+    } else if (i < 0) attente.push(g);
+    refaire();
     redessiner();
     barre();
   }
   function annulerTout() {
-    for (const g of attente.splice(0).reverse()) poserLocal(inverse(g));
+    attente.length = 0;
+    if (depart) refaire();
     redessiner();
     barre();
     note("Changements annulés");
@@ -134,9 +146,10 @@ const DROITS = (() => {
     const lot = attente.slice();
     const r = await ecrire({ geste: "lot", gestes: lot });
     if (!r) return;
-    attente.splice(0, lot.length);
-    const refus = r.refus || [];
-    for (const x of refus.slice().reverse()) poserLocal(inverse(lot[x.rang]));
+    const refus = r.refus || [], rangs = new Set(refus.map((x) => x.rang));
+    attente.splice(0, lot.length, ...lot.filter((g, i) => !rangs.has(i)));
+    refaire();
+    attente.length = 0; depart = null;
     redessiner();
     barre();
     note(refus.length ? "Enregistré, sauf : " + refus.map((x) => x.raison).join(" ; ") : "Enregistré");
@@ -224,6 +237,31 @@ const DROITS = (() => {
     i.addEventListener("input", () => quand(i.value.trim().toLowerCase()));
     return l;
   }
+  const plat = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  function chercheDroite(memoire) {
+    const l = cherche("Rechercher", (v) => { memoire.q = v; filtrerDroite(l.parentElement, v); });
+    l.classList.add("dr-cd");
+    const i = l.querySelector("input");
+    i.value = memoire.q || "";
+    return l;
+  }
+  function filtrerDroite(droite, q) {
+    if (!droite) return;
+    const mots = plat(q).split(/\s+/).filter(Boolean);
+    let vus = 0;
+    for (const t of droite.querySelectorAll(".d-r")) {
+      const ls = [...t.querySelectorAll(".d-rl, .dr-el")];
+      if (!ls.length) continue;
+      let n = 0;
+      for (const l of ls) { const nom = plat((l.querySelector(".dr-en") || l.querySelector("span")).textContent), ok = mots.every((m) => nom.includes(m)); l.hidden = !ok; if (ok) n++; }
+      t.hidden = !n; vus += n;
+      const h = t.previousElementSibling;
+      if (h && h.classList.contains("dr-h")) h.hidden = !n;
+    }
+    let rien = droite.querySelector(".dr-rien");
+    if (!rien) { rien = el("p", "vide dr-rien", "Aucun résultat."); droite.querySelector(".dr-cd").after(rien); }
+    rien.hidden = vus > 0 || !mots.length;
+  }
   function filtres(defs, quand) {
     const fb = el("div", "gb-barre dr-fb");
     for (const [v, nom] of defs) {
@@ -298,7 +336,7 @@ const DROITS = (() => {
 
   function annuaire(ini) {
     const [cadre, gauche, droite] = deuxVolets();
-    const ul = el("div", "d-l");
+    const ul = el("div", "d-l"), memoire = { q: "" };
     let q = "", filtre = "", choisi = ini || (M.personnes.slice().sort(parNom)[0] || {}).ini;
     gauche.append(cherche("Rechercher un utilisateur…", (v) => { q = v; liste(); }),
                   filtres([["", "Tous"], ["sans", "Sans groupe"], ["horsportail", "Sans accès"]], (v) => { filtre = v; liste(); }), ul);
@@ -346,7 +384,7 @@ const DROITS = (() => {
         b.addEventListener("click", () => membre(p.ini, g.nom, !dedans));
         gs.append(b);
       }
-      droite.append(gs);
+      droite.append(gs, chercheDroite(memoire));
       const ligneDroit = (aut, libelle) => {
         const raisons = parQuoi(aut, p.ini), x = dr(aut);
         const perso = x.personnes.has(p.ini), parGroupe = raisons.filter((y) => y !== "à titre personnel");
@@ -377,6 +415,7 @@ const DROITS = (() => {
         for (const a of autres) tu.append(ligneDroit(a.automatisation, a.nom));
         droite.append(el("h3", "dr-h", "Automatisations sans rapport · " + n + " sur " + autres.length), tu);
       }
+      filtrerDroite(droite, memoire.q);
     }
     function nouveau() {
       const f = el("form", "dr-nv");
@@ -408,7 +447,7 @@ const DROITS = (() => {
 
   function groupes() {
     const [cadre, gauche, droite] = deuxVolets();
-    const ul = el("div", "d-l");
+    const ul = el("div", "d-l"), memoire = { q: "" };
     let q = "", filtre = "", choisi = (M.groupes[0] || {}).nom;
     gauche.append(cherche("Rechercher un groupe…", (v) => { q = v; liste(); }),
                   filtres([["", "Tous"], ["vide", "Sans membre"], ["inutile", "Sans rapport"]], (v) => { filtre = v; liste(); }), ul);
@@ -458,7 +497,7 @@ const DROITS = (() => {
         ch.append(x);
         c.append(ch);
       }
-      droite.append(s, c);
+      droite.append(s, c, chercheDroite(memoire));
       const section = (titre, lignes) => {
         if (!lignes.length && titre !== "Rapports") return;
         const t = el("div", titre === "Rapports" ? "d-r" : "d-r d-apps");
@@ -476,6 +515,7 @@ const DROITS = (() => {
       section("Applications", (M.applications || []).map((a) => [a.automatisation, a.nom]));
       section("Rapports", trie().map((r) => [r.automatisation, r.sujet]));
       section("Automatisations sans rapport", (M.automatisations || []).map((a) => [a.automatisation, a.nom]));
+      filtrerDroite(droite, memoire.q);
     }
     function nouveau() {
       const f = el("form", "dr-ng"), n = el("input");
@@ -518,34 +558,26 @@ const DROITS = (() => {
       if (j.length) M.courriels[aut][p.ini] = j; else delete M.courriels[aut][p.ini];
     }
   }
-  async function courriel(aut, ini, jours, texte, annulable = true) {
-    const avant = joursDe(aut, ini).slice();
-    const r = await ecrire({ geste: "courriel", automatisation: aut, initiales: ini, jours });
-    if (!r) return;
+  function poserCourriel(g) {
+    const aut = g.automatisation, ini = g.initiales, jours = JOURS.map(([c]) => c).filter((c) => g.jours.includes(c));
+    if (g.groupe) {
+      M.courrielsG[aut] = M.courrielsG[aut] || {};
+      if (jours.length) M.courrielsG[aut][g.groupe] = jours; else delete M.courrielsG[aut][g.groupe];
+      recalculer(aut);
+      return;
+    }
     M.courriels[aut] = M.courriels[aut] || {};
     M.origines[aut] = M.origines[aut] || {};
-    if (r.jours && r.jours.length) { M.courriels[aut][ini] = r.jours.slice(); M.origines[aut][ini] = "propre"; }
-    else {
-      delete M.courriels[aut][ini];
-      if (herite(aut, ini).length) M.origines[aut][ini] = "aucun"; else delete M.origines[aut][ini];
-    }
-    redessiner();
-    note(texte, annulable ? () => courriel(aut, ini, avant, "Annulé : " + texte, false) : null);
+    if (jours.length) { M.courriels[aut][ini] = jours; M.origines[aut][ini] = "propre"; return; }
+    delete M.courriels[aut][ini];
+    if (herite(aut, ini).length) M.origines[aut][ini] = "aucun"; else delete M.origines[aut][ini];
   }
-  async function courrielGroupe(aut, nom, jours, texte, annulable = true) {
-    const avant = joursG(aut, nom).slice();
-    const r = await ecrire({ geste: "courriel", automatisation: aut, groupe: nom, jours });
-    if (!r) return;
-    M.courrielsG[aut] = M.courrielsG[aut] || {};
-    if (r.jours && r.jours.length) M.courrielsG[aut][nom] = r.jours.slice(); else delete M.courrielsG[aut][nom];
-    recalculer(aut);
-    redessiner();
-    note(texte, annulable ? () => courrielGroupe(aut, nom, avant, "Annulé : " + texte, false) : null);
-  }
+  const courriel = (aut, ini, jours) => mettre({ geste: "courriel", automatisation: aut, initiales: ini, jours });
+  const courrielGroupe = (aut, nom, jours) => mettre({ geste: "courriel", automatisation: aut, groupe: nom, jours });
   const avecEmail = () => trie().concat((M.automatisations || []).filter((a) => a.email).map((a) => ({ automatisation: a.automatisation, sujet: a.nom })));
   function emails(ini) {
     const [cadre, gauche, droite] = deuxVolets();
-    const ul = el("div", "d-l");
+    const ul = el("div", "d-l"), memoire = { q: "" };
     let mode = "u", q = "", filtre = "", choisi = ini || (M.personnes.slice().sort(parNom)[0] || {}).ini, choisiG = (M.groupes.slice().sort(parNom)[0] || {}).nom;
     const champ = cherche("Rechercher un utilisateur…", (v) => { q = v; liste(); });
     gauche.append(filtres([["", "Utilisateurs"], ["g", "Groupes"]], (v) => {
@@ -579,14 +611,14 @@ const DROITS = (() => {
       i.setAttribute("aria-label", (jours.length ? "Arrêter l'email de « " : "Envoyer l'email de « ") + nom + " »");
       sw.title = jours.length ? "Reçoit l'email : cliquer pour l'arrêter" : "Ne reçoit pas l'email : cliquer pour l'envoyer";
       sw.append(i, el("i"));
-      i.addEventListener("change", () => { i.checked = jours.length > 0; poser(jours.length ? [] : passe.filter((x) => OUVRES.includes(x)), jours.length ? "ne reçoit plus" : "reçoit"); });
+      i.addEventListener("change", () => { i.checked = jours.length > 0; poser(jours.length ? [] : passe.filter((x) => OUVRES.includes(x))); });
       const js = el("span", "dr-js");
       for (const [code, court] of JOURS) {
         const on = jours.includes(code), ok = passe.includes(code), b = bouton("dr-j1" + (on ? " on" : ""), court);
         b.disabled = !ok || !jours.length;
         b.setAttribute("aria-pressed", String(on));
         if (!ok) b.title = "Pas de passage ce jour-là";
-        b.addEventListener("click", () => poser(on ? jours.filter((x) => x !== code) : jours.concat([code]), on ? "sans le " + court : "aussi le " + court));
+        b.addEventListener("click", () => poser(on ? jours.filter((x) => x !== code) : jours.concat([code])));
         js.append(b);
       }
       const en = el("span", "dr-en", nom);
@@ -600,15 +632,16 @@ const DROITS = (() => {
         const g = groupe(choisiG);
         if (!g) return;
         const ids = avecEmail().filter((r) => dr(r.automatisation).groupes.has(g.nom));
-        droite.append(el("h3", "d-t", g.nom), el("p", "dr-c-s", "Groupe · " + g.membres.map((i) => (personne(i) || { nom: i }).nom).join(", ")),
+        droite.append(el("h3", "d-t", g.nom), el("p", "dr-c-s", "Groupe · " + g.membres.map((i) => (personne(i) || { nom: i }).nom).join(", ")), chercheDroite(memoire),
                       el("h3", "dr-h", "Emails du groupe · " + ids.filter((r) => joursG(r.automatisation, g.nom).length).length + " sur " + ids.length + " rapports"));
         const t = el("div", "d-r");
         for (const r of ids) {
           t.append(ligneEmail(r.automatisation, r.sujet, joursG(r.automatisation, g.nom), null,
-                              (j, quoi) => courrielGroupe(r.automatisation, g.nom, j, g.nom + " " + quoi + " « " + r.sujet + " »")));
+                              (j) => courrielGroupe(r.automatisation, g.nom, j)));
         }
         if (!ids.length) t.append(el("p", "vide", "Aucun rapport : donnez d'abord un rapport à ce groupe (onglet Groupes)."));
         droite.append(t, el("p", "dr-c-s", "Chaque membre reçoit ces emails, sauf s'il les règle autrement pour lui."));
+        filtrerDroite(droite, memoire.q);
         return;
       }
       const p = personne(choisi);
@@ -616,17 +649,18 @@ const DROITS = (() => {
       const auts = {};
       for (const r of avecEmail()) if (parQuoi(r.automatisation, p.ini).length) (auts[r.automatisation] = auts[r.automatisation] || []).push(r.sujet);
       const ids = Object.keys(auts);
-      droite.append(el("h3", "d-t", p.nom), el("p", "dr-c-s", p.adresse), el("h3", "dr-h", "Emails · " + nbEmails(p.ini) + " sur " + ids.length + " rapports"));
+      droite.append(el("h3", "d-t", p.nom), el("p", "dr-c-s", p.adresse), chercheDroite(memoire), el("h3", "dr-h", "Emails · " + nbEmails(p.ini) + " sur " + ids.length + " rapports"));
       const t = el("div", "d-r");
       for (const a of ids) {
         const jours = joursDe(a, p.ini), o = origine(a, p.ini), deG = p.groupes.filter((g) => joursG(a, g).length);
         const sous = o === "aucun" ? ["retiré pour cette personne", "t-ambre"] : o === "propre" && deG.length ? ["ajusté pour cette personne", "t-ambre"]
           : !o && jours.length && deG.length ? ["comme son groupe " + deG.join(", "), "t-vert"] : null;
         t.append(ligneEmail(a, auts[a].join(" · "), jours, sous,
-                            (j, quoi) => courriel(a, p.ini, j, p.nom + " " + quoi + " « " + auts[a][0] + " »")));
+                            (j) => courriel(a, p.ini, j)));
       }
       if (!ids.length) t.append(el("p", "vide", "Aucun rapport : donnez-lui d'abord un groupe ou un rapport."));
       droite.append(t);
+      filtrerDroite(droite, memoire.q);
     }
     liste();
     fiche();

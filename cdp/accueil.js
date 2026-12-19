@@ -101,6 +101,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const CF_L = 960, CF_H = 420;
 const CF_COUL = { ok: "var(--vert)", partiel: "var(--ambre)", panne: "var(--rouge)", construction: "var(--pale)" };
 const CF_ACCES = /illisible|injoignable|indisponible|unavailable|ne r[ée]pond pas|timed? ?out|d[ée]lai d[ée]pass[ée]|connexion|connection|refus[ée]? d'acc[eè]s|http error|http \d{3}/i;
+let VUE_CARTE = 0;
 const sansAccents = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function injoignable(a, nom) {
   const d = (a.dernier && a.dernier.detail) || "";
@@ -277,6 +278,7 @@ function cfDessin(g, detail, agents) {
     cible.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f(); } });
   };
   svg.addEventListener("click", annuler);
+  sortirDehors(svg, annuler);
   svg.addEventListener("keydown", (e) => { if (e.key === "Escape") annuler(); });
   const agentsDe = (nom) => (agents || []).filter((x) => { const p = iaPlace(x); return p && p.type === "systeme" && p.sys === nom; });
   for (const l of g.liens) {
@@ -528,6 +530,7 @@ function carteDesOutils(eco, autosD) {
     });
   }
   svg.addEventListener("click", () => { allumer(null); resume(); });
+  sortirDehors(svg, () => { allumer(null); resume(); });
   const poser = (v) => {
     vue = v; allumer(null);
     for (const l of liens) {
@@ -560,10 +563,10 @@ function carteDesOutils(eco, autosD) {
   const vues = [["Aujourd'hui", { titre: "Aujourd'hui", autos: tous }], ["Demain", { titre: "Demain", autos: tous, avenir: true }]];
   const barre = el("div", "gb-barre ch");
   vues.forEach(([texte, v], i) => { const x = bouton("gb-o", texte);
-    x.addEventListener("click", () => { [...barre.children].forEach((y) => y.setAttribute("aria-pressed", String(y === x))); poser(v); });
-    x.setAttribute("aria-pressed", String(i === 0)); barre.append(x); });
+    x.addEventListener("click", () => { VUE_CARTE = i; [...barre.children].forEach((y) => y.setAttribute("aria-pressed", String(y === x))); poser(v); });
+    x.setAttribute("aria-pressed", String(i === VUE_CARTE)); barre.append(x); });
   const corps = el("div", "cf-corps"), gauche = el("div", "cf-g");
-  gauche.append(ch, barre, svg, leg); corps.append(gauche, detail); sec.append(corps); poser(vues[0][1]);
+  gauche.append(ch, barre, svg, leg); corps.append(gauche, detail); sec.append(corps); poser(vues[VUE_CARTE][1]);
   return sec;
 }
 
@@ -714,6 +717,17 @@ demarrer(async () => {
   }
   return suivre([SOURCES.autos, SOURCES.rapports, SOURCES.agents], (d, premier) => { dernier = d; poser(vueAccueil(d), premier); });
 });
+
+const PAS_VIDE = "a, button, input, select, textarea, label, summary, [role=button], [role=dialog], [tabindex='0'], .cf-d, .doc-voile, .rg";
+function sortirDehors(svg, annuler) {
+  const clic = (e) => {
+    if (!svg.isConnected) { document.removeEventListener("click", clic); return; }
+    if (!svg.classList.contains("focus") || svg.contains(e.target) || !(e.target instanceof Element) || !e.target.isConnected) return;
+    if (e.target.closest(PAS_VIDE) || String(getSelection() || "")) return;
+    annuler();
+  };
+  document.addEventListener("click", clic);
+}
 
 const RANGEMENT = { ouvert: false, x: null, y: null, fenetre: null };
 

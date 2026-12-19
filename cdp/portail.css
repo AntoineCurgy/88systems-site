@@ -910,6 +910,8 @@ div.dr-ng { flex-wrap: wrap; align-items: center; margin: 0 0 var(--s3); } div.d
 .d-d.d-long > .d-r { flex: none; overflow: visible; }
 .d-rl { display: grid; grid-template-columns: var(--s4) 1fr auto; gap: var(--s2); align-items: center; padding: var(--s0) var(--s1); font-size: var(--t-petit); border-bottom: 1px solid var(--filet); }
 .d-rl.non { color: var(--pale); }
+.d-rl[hidden], .dr-el[hidden], .d-r[hidden], .dr-h[hidden] { display: none; }
+.dr-cd { margin-top: var(--s2); }
 .d-rl input { accent-color: var(--marque); }
 .dr-ed { display: grid; gap: var(--s1); font-size: var(--t-corps); }
 .dr-tot { margin: 0; color: var(--marque); font-weight: 600; }
