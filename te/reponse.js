@@ -43,10 +43,8 @@ function vueReponse(d, code, jeton) {
   }
   const qui = el("p", "rp-q", `Vous répondez en tant que ${d.nom}.`), pasMoi = bouton("lien", "Ce n'est pas moi"), pied = el("div", "rp-p");
   pasMoi.type = "button";
-  pasMoi.addEventListener("click", () => {
-    f.message.className = "message";
-    f.message.textContent = `Cette question est adressée à ${d.nom}. Transmettez-lui l'email : rien n'est enregistré.`;
-  });
+  pasMoi.addEventListener("click", () => dire(`Cette question est adressée à ${d.nom}`, "Rien n'est enregistré, vous pouvez fermer cette page.",
+    "Si c'était une erreur, rechargez la page."));
   qui.append(el("br"), pasMoi);
   pied.append(qui, f.envoyer);
   reponse.append(f.deja, f.choix, f.labZone, f.zone, f.pieces, pied, f.message);

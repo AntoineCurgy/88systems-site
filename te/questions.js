@@ -93,7 +93,7 @@ function gestesDe(q) {
   if (!q.gestes || !q.gestes.length) return [];
   const ol = el("ol", "qn-g");
   for (const g of q.gestes) ol.append(el("li", null, g));
-  return [el("p", "qn-q qn-gt", "À faire"), ol];
+  return [el("p", "qn-q qn-gt", q.gestes_titre), ol];
 }
 
 function dejaRepondu(q) {
