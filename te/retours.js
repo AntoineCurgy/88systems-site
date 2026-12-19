@@ -68,6 +68,8 @@ const MOT_TYPE = { anomalie: "Anomalie", amelioration: "Amélioration", besoin: 
                    a_qualifier: "À qualifier" };
 const GROUPES = [["", "Tous", () => true], ["ouverts", "Ouverts", (r) => r.etat === "recu" || r.etat === "en_cours"],
                  ["corriges", "Traités", (r) => r.etat === "corrige"], ["refermes", "Sans suite", (r) => r.etat === "referme"]];
+const attendue = (r) => (r.questions || []).some((q) => q.attendue);
+const GROUPE_ATTENDU = ["attendues", "Mes réponses attendues", attendue];
 const PIECES_MAX = 5;
 const PIECE_MO = 5;
 const PIECES_MO = 10;
@@ -90,7 +92,9 @@ function vueRetours([rets, autos]) {
   const barre = el("div", "gb-barre");
   barre.setAttribute("role", "group");
   barre.setAttribute("aria-label", "État");
-  for (const [v, texte, garde] of GROUPES) {
+  const groupes = liste.some(attendue) ? [GROUPES[0], GROUPE_ATTENDU, ...GROUPES.slice(1)] : GROUPES;
+  if (!groupes.some((g) => g[0] === filtres.g)) filtres.g = "";
+  for (const [v, texte, garde] of groupes) {
     const b = bouton("gb-o", texte);
     b.append(" ", el("span", null, liste.filter(garde).length));
     b.dataset.v = v;
@@ -135,9 +139,9 @@ function vueRetours([rets, autos]) {
   const lignes = liste.map((r) => {
     const l = el("tr", "rt-l");
     l.tabIndex = 0;
-    l.setAttribute("aria-label", `${r.objet}, ${(ETATS_RETOUR[r.etat] || ETATS_RETOUR.recu)[0]} : voir le détail`);
+    l.setAttribute("aria-label", `${r.objet}, ${attendue(r) ? "À répondre" : (ETATS_RETOUR[r.etat] || ETATS_RETOUR.recu)[0]} : voir le détail`);
     const e = el("td");
-    e.append(tagRetour(r.etat));
+    e.append(attendue(r) ? el("span", "tag t-ambre", "À répondre") : tagRetour(r.etat));
     const num = el("td", "mono");
     if (numeroTicket(r.id)) {
       const lien = bouton("lien rt-num", numeroTicket(r.id));
@@ -162,7 +166,7 @@ function vueRetours([rets, autos]) {
 
   function filtrer() {
     for (const b of barre.children) b.setAttribute("aria-pressed", String(b.dataset.v === filtres.g));
-    const garde = (GROUPES.find((g) => g[0] === filtres.g) || GROUPES[0])[2];
+    const garde = (groupes.find((g) => g[0] === filtres.g) || groupes[0])[2];
     let total = 0;
     for (const [l, r] of lignes) {
       const texte = `${numeroTicket(r.id)} ${r.objet} ${r.demande} ${r.nom} ${r.de}`.toLowerCase();
@@ -207,6 +211,7 @@ function filDe(r) {
   for (const e of r.etapes || []) fil.push([e.le, `Étape : ${MOT_ETAPE[e.etape] || e.etape}`]);
   for (const m of r.emails || []) fil.push([aParis(m.le), `Email envoyé : ${m.objet}`]);
   for (const x of r.reponses || []) fil.push([x.le, `Réponse ${MOT_CANAL[x.canal] || ""} : ${x.texte}`.replace("  ", " ")]);
+  for (const q of r.questions || []) for (const x of q.reponses) fil.push([aParis(x.le), `Réponse de ${x.nom} : ${texteReponse(x)}`]);
   const cle = (q) => String(q || "").replace("T", " ");
   return fil.sort((a, b) => cle(a[0]).localeCompare(cle(b[0])));
 }
@@ -215,11 +220,12 @@ function ouvrirDetail(r, depuis) {
   const titre = el("h2", null, r.objet);
   titre.id = "panneau-titre";
   const tete = el("p", "rt-tete");
-  tete.append(tagRetour(r.etat), " ", el("span", "tag", MOT_TYPE[r.type] || "À qualifier"));
+  tete.append(attendue(r) ? el("span", "tag t-ambre", "À répondre") : tagRetour(r.etat), " ", el("span", "tag", MOT_TYPE[r.type] || "À qualifier"));
   const dl = el("dl", "rt-dl");
   for (const [mot, valeur] of [["Demande", numeroTicket(r.id) || "—"], ["Automatisation", r.nom], ["Date", r.date], ["De", r.de || "—"]]) {
     dl.append(el("dt", null, mot), el("dd", null, valeur));
   }
+  const posees = r.questions || [];
   const demande = el("section", "fi-s");
   demande.append(el("h3", null, "La demande"), el("p", null, r.demande || r.objet));
   const histo = el("section", "fi-s");
@@ -231,8 +237,8 @@ function ouvrirDetail(r, depuis) {
   }
   if (r.etat === "referme") ol.append(el("li", "discret", "L'équipe n'y donne pas suite."));
   histo.append(el("h3", null, "Historique"), ol);
-  const blocs = [titre, tete, dl, demande, histo];
-  if (r.repondre) {
+  const blocs = [titre, tete, dl, ...(posees.length && !r.demande ? [] : [demande]), ...posees.map((q) => sectionQuestion(r, q)), ...(ol.childElementCount ? [histo] : [])];
+  if (r.repondre && !attendue(r)) {
     const rep = bouton("btn", "Répondre");
     rep.type = "button";
     rep.addEventListener("click", () => ouvrirNouveau([], rep, null, r));
@@ -252,44 +258,7 @@ function sujetsDe(autos) {
           ["Applications", applications.sort(parNom)], ["Rapports", rapports.sort(parNom)]].filter((g) => g[1].length);
 }
 
-function ouvrirNouveau(autos, depuis, choisi, ticket) {
-  fermerDemande();
-  const voile = el("div", "doc-voile");
-  voile.setAttribute("role", "dialog");
-  voile.setAttribute("aria-modal", "true");
-  voile.setAttribute("aria-labelledby", "dm-titre");
-  const fen = el("form", "doc-fen dm");
-  fen.noValidate = true;
-  const x = boutonCroix("doc-x", 18);
-  x.setAttribute("aria-label", "Fermer");
-  x.addEventListener("click", fermerDemande);
-  const titre = el("h2", null, ticket ? `Répondre à la demande ${numeroTicket(ticket.id)}` : "Nouvelle demande");
-  titre.id = "dm-titre";
-  const blocSur = el("div", "nd-sur");
-  const labSur = el("label", "dm-lab", "Indiquer le système, le rapport ou l'automatisation concernée");
-  labSur.htmlFor = "dm-sur";
-  const sur = el("select");
-  sur.id = "dm-sur";
-  sur.setAttribute("aria-label", "Indiquer le système, le rapport ou l'automatisation concernée, facultatif");
-  sur.dataset.aucun = "Ne rien indiquer";
-  sur.append(new Option("Choisir…", ""));
-  const sujets = new Map();
-  for (const [rubrique, choix] of ticket ? [] : sujetsDe(autos)) {
-    const og = el("optgroup");
-    og.label = rubrique;
-    for (const c of choix) {
-      sujets.set(c.v, c);
-      og.append(new Option(c.texte, c.v));
-    }
-    sur.append(og);
-  }
-  const connue = choisi && ([...sujets.values()].find((c) => c.id === choisi && c.rapport) || [...sujets.values()].find((c) => c.id === choisi));
-  blocSur.append(labSur, sur);
-  const zone = el("textarea", "dm-t");
-  zone.rows = 10;
-  const cleB = ticket ? "reponse|" + ticket.id : "ticket";
-  const garde = BROUILLONS.get(cleB);
-  const jointes = garde ? garde.jointes : [];
+function blocDesPieces(fen, jointes, message) {
   const fichier = el("input");
   fichier.type = "file";
   fichier.multiple = true;
@@ -346,6 +315,48 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   });
   const blocPieces = el("div", "dm-pj");
   blocPieces.append(ajouter, fichier, listePieces, aidePieces);
+  montrerPieces();
+  return { bloc: blocPieces, lire: () => Promise.all(jointes.map(async (f) => ({ nom: f.name, contenu: await enBase64(f) }))) };
+}
+
+function ouvrirNouveau(autos, depuis, choisi, ticket) {
+  fermerDemande();
+  const voile = el("div", "doc-voile");
+  voile.setAttribute("role", "dialog");
+  voile.setAttribute("aria-modal", "true");
+  voile.setAttribute("aria-labelledby", "dm-titre");
+  const fen = el("form", "doc-fen dm");
+  fen.noValidate = true;
+  const x = boutonCroix("doc-x", 18);
+  x.setAttribute("aria-label", "Fermer");
+  x.addEventListener("click", fermerDemande);
+  const titre = el("h2", null, ticket ? `Répondre à la demande ${numeroTicket(ticket.id)}` : "Nouvelle demande");
+  titre.id = "dm-titre";
+  const blocSur = el("div", "nd-sur");
+  const labSur = el("label", "dm-lab", "Indiquer le système, le rapport ou l'automatisation concernée");
+  labSur.htmlFor = "dm-sur";
+  const sur = el("select");
+  sur.id = "dm-sur";
+  sur.setAttribute("aria-label", "Indiquer le système, le rapport ou l'automatisation concernée, facultatif");
+  sur.dataset.aucun = "Ne rien indiquer";
+  sur.append(new Option("Choisir…", ""));
+  const sujets = new Map();
+  for (const [rubrique, choix] of ticket ? [] : sujetsDe(autos)) {
+    const og = el("optgroup");
+    og.label = rubrique;
+    for (const c of choix) {
+      sujets.set(c.v, c);
+      og.append(new Option(c.texte, c.v));
+    }
+    sur.append(og);
+  }
+  const connue = choisi && ([...sujets.values()].find((c) => c.id === choisi && c.rapport) || [...sujets.values()].find((c) => c.id === choisi));
+  blocSur.append(labSur, sur);
+  const zone = el("textarea", "dm-t");
+  zone.rows = 10;
+  const cleB = ticket ? "reponse|" + ticket.id : "ticket";
+  const garde = BROUILLONS.get(cleB);
+  const jointes = garde ? garde.jointes : [];
   const pied = el("div", "dm-pied");
   const message = el("p", "message");
   message.setAttribute("aria-live", "polite");
@@ -353,19 +364,19 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   envoyer.type = "submit";
   pied.append(message, envoyer);
   borner(zone, message);
+  const pj = blocDesPieces(fen, jointes, message);
   zone.id = "dm-zone";
   const labZone = el("label", "dm-lab", ticket ? "Votre réponse" : "Une question, une difficulté ou un besoin ?");
   labZone.htmlFor = "dm-zone";
   if (ticket) {
-    fen.append(x, titre, el("p", "dm-sujet", ticket.objet), labZone, zone, blocPieces, pied);
+    fen.append(x, titre, el("p", "dm-sujet", ticket.objet), labZone, zone, pj.bloc, pied);
     zone.placeholder = "Votre réponse à l'équipe…";
   } else {
-    fen.append(x, titre, labZone, zone, ...(sujets.size ? [blocSur] : []), blocPieces, pied);
+    fen.append(x, titre, labZone, zone, ...(sujets.size ? [blocSur] : []), pj.bloc, pied);
     const v = connue ? connue.v : garde ? garde.sur : "";
     if (sujets.has(v)) sur.value = v;
   }
   if (garde) zone.value = garde.texte;
-  montrerPieces();
   const garder = () => {
     BROUILLONS.set(cleB, { texte: zone.value, jointes, sur: sur.value });
   };
@@ -386,7 +397,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
     message.textContent = "Envoi…";
     let pieces;
     try {
-      pieces = await Promise.all(jointes.map(async (f) => ({ nom: f.name, contenu: await enBase64(f) })));
+      pieces = await pj.lire();
     } catch (_) {
       envoyer.disabled = false;
       message.className = "message erreur";
@@ -422,6 +433,179 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   zone.focus();
 }
 
+const AUTRE = "";
+const texteReponse = (x) => [x.libelle || (x.commentaire ? "" : "autre réponse"), x.commentaire, x.pieces && x.pieces.length
+  ? `${x.pieces.length} pièce${x.pieces.length > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
+const fermee = (q) => q.etat === "close" || q.etat === "sans_objet";
+
+function faitsDe(q) {
+  const dl = el("dl", "rt-dl");
+  for (const [mot, valeur] of q.faits) dl.append(el("dt", null, mot), el("dd", null, valeur));
+  return dl;
+}
+
+function dejaRepondu(q) {
+  const x = q.reponses[q.reponses.length - 1];
+  return x ? el("p", "qn-deja", `${x.nom} a répondu le ${quandCourt(aParis(x.le))} : ${texteReponse(x)}`) : null;
+}
+
+function sectionQuestion(r, q) {
+  const s = el("section", "fi-s");
+  s.append(el("h3", null, "La question"), el("p", "qn-q", q.question), faitsDe(q));
+  const dit = dejaRepondu(q);
+  if (dit) s.append(dit);
+  if (fermee(q)) s.append(el("p", "discret", `Question fermée : ${q.raison}`));
+  else if (!dit && !q.repondre) s.append(el("p", "discret", "Aucune réponse pour l'instant."));
+  if (q.repondre) {
+    const b = bouton(q.attendue ? "btn" : "btn btn-s", q.reponses.length ? "Changer la réponse" : "Répondre à la question");
+    b.type = "button";
+    b.addEventListener("click", () => ouvrirQuestion(r, q, b));
+    const p = el("p", "rt-rep");
+    p.append(b);
+    s.append(p);
+  }
+  return s;
+}
+
+function ouvrirQuestion(r, q, depuis, code) {
+  fermerDemande();
+  const voile = el("div", "doc-voile");
+  voile.setAttribute("role", "dialog");
+  voile.setAttribute("aria-modal", "true");
+  voile.setAttribute("aria-labelledby", "dm-titre");
+  const fen = el("form", "doc-fen dm qn");
+  fen.noValidate = true;
+  const x = boutonCroix("doc-x", 18);
+  x.setAttribute("aria-label", "Fermer");
+  x.addEventListener("click", fermerDemande);
+  const titre = el("h2", null, q.objet);
+  titre.id = "dm-titre";
+
+  const cleB = "question|" + q.cle;
+  const garde = BROUILLONS.get(cleB);
+  const jointes = garde ? garde.jointes : [];
+  let vu = q.reponses.length ? q.reponses[q.reponses.length - 1].rang : 0;
+
+  const pied = el("div", "dm-pied");
+  const message = el("p", "message");
+  message.setAttribute("aria-live", "polite");
+  const envoyer = bouton("btn", "Confirmer ma réponse");
+  envoyer.type = "submit";
+  pied.append(message, envoyer);
+  const erreur = (texte) => { message.className = "message erreur"; message.textContent = texte; };
+
+  const zone = el("textarea", "dm-t");
+  zone.id = "dm-zone";
+  zone.rows = 4;
+  borner(zone, message);
+  const labZone = el("label", "dm-lab");
+  labZone.htmlFor = "dm-zone";
+  const pj = blocDesPieces(fen, jointes, message);
+
+  const choix = el("fieldset", "qn-c");
+  choix.append(el("legend", "qn-q", q.question));
+  const coche = () => (choix.querySelector("input:checked") || {}).value;
+  const options = q.choix.length ? [...q.choix, { code: AUTRE, libelle: "Autre réponse" }] : [];
+  for (const c of options) {
+    const lab = el("label");
+    const i = el("input");
+    i.type = "radio";
+    i.name = "choix";
+    i.value = c.code;
+    lab.append(i, el("span", null, c.libelle));
+    choix.append(lab);
+  }
+  const voulu = garde && garde.choix !== undefined ? garde.choix : code;
+  for (const i of choix.querySelectorAll("input")) i.checked = i.value === voulu;
+  if (garde) zone.value = garde.texte;
+  const libre = () => !q.choix.length || coche() === AUTRE;
+  const accorder = () => { labZone.textContent = libre() ? "Votre réponse" : "Un commentaire, si besoin"; };
+  accorder();
+  const garder = () => BROUILLONS.set(cleB, { texte: zone.value, jointes, choix: coche() });
+  for (const ev of ["input", "change", "paste"]) fen.addEventListener(ev, garder);
+  choix.addEventListener("change", accorder);
+
+  const deja = el("div", "qn-d");
+  deja.setAttribute("aria-live", "polite");
+  const montrerDeja = () => {
+    const dit = dejaRepondu(q);
+    deja.replaceChildren(...(fermee(q) ? [el("p", "discret", `Question fermée : ${q.raison}`)] : []), ...(dit ? [dit, el("p", "discret", q.remplace
+      ? "Votre réponse remplacera la précédente." : "Si vous répondez aussi, nous vérifierons d'abord ce qui a déjà été fait avec la première réponse.")] : []));
+  };
+  montrerDeja();
+
+  fen.append(x, titre, faitsDe(q), deja, el("p", "qn-p", q.pourquoi), ...(q.risque ? [el("p", "qn-r", q.risque)] : []),
+             choix, labZone, zone, pj.bloc, pied);
+  fen.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (envoyer.getAttribute("aria-disabled")) return;
+    const c = coche(), texte = zone.value.trim();
+    if (c === undefined && q.choix.length) {
+      erreur("Choisissez une réponse, ou « Autre réponse ».");
+      choix.querySelector("input").focus();
+      return;
+    }
+    if (libre() && !texte && !jointes.length) {
+      erreur("Écrivez votre réponse, ou joignez un fichier.");
+      zone.focus();
+      return;
+    }
+    envoyer.setAttribute("aria-disabled", "true");
+    message.className = "message";
+    message.textContent = "Envoi…";
+    let pieces;
+    try {
+      pieces = await pj.lire();
+    } catch (_) {
+      envoyer.removeAttribute("aria-disabled");
+      erreur("Une pièce jointe n'a pas pu être lue. Retirez-la et réessayez.");
+      return;
+    }
+    const rep = await appeler("POST", `/api/questions/${q.cle}/reponse`, { choix: c || "", commentaire: texte, vu, pieces },
+                              "json", pieces.length ? DELAI_PIECES : undefined);
+    const recu = rep.donnees || {};
+    if (rep.statut === 200 && recu.question) {
+      BROUILLONS.delete(cleB);
+      const rang = recu.question.reponses.length;
+      const suite = rang < 2 ? "Votre réponse est enregistrée." : recu.question.remplace ? "Votre réponse remplace la précédente."
+        : "Votre réponse est enregistrée. Nous vérifions d'abord ce qui a déjà été fait avec la première réponse.";
+      fen.replaceChildren(x, titre, el("p", "dm-ok", suite), ...(rang < 2 && q.suite ? [el("p", "qn-p", q.suite)] : []));
+      x.focus();
+      noterReponse(r, recu.question);
+      return;
+    }
+    envoyer.removeAttribute("aria-disabled");
+    if (rep.statut === 409) {
+      const d = recu.derniere || {};
+      vu = d.rang || 0;
+      q = { ...q, reponses: d.rang ? [...q.reponses, d] : [] };
+      montrerDeja();
+      erreur(d.rang ? "Une réponse est arrivée entre-temps. Confirmez de nouveau pour envoyer la vôtre." : "La question a changé entre-temps. Confirmez de nouveau.");
+      deja.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    erreur(rep.statut === 401 ? "Votre session a expiré : reconnectez-vous." : recu.erreur ? `Envoi impossible : ${recu.erreur}.`
+      : "Envoi impossible pour l'instant. Réessayez dans quelques minutes.");
+  });
+  voile.append(fen);
+  voile.addEventListener("click", (e) => e.stopPropagation());
+  document.body.append(voile);
+  fenetreDemande = { voile, depuis };
+  (choix.querySelector("input:checked") || choix.querySelector("input") || zone).focus();
+  if (voulu === AUTRE) zone.focus();
+}
+
+let donneesRetours = null;
+function noterReponse(r, question) {
+  if (!donneesRetours) return;
+  const ici = donneesRetours[0].retours.find((y) => y.id === r.id);
+  if (!ici) return;
+  ici.questions = ici.questions.map((q) => (q.cle === question.cle ? question : q));
+  stocker(cleDe(SOURCE_RETOURS), donneesRetours[0]);
+  poser(vueRetours(donneesRetours), false);
+  if (panneauMode === "retour") { const f = fenetreDemande; ouvrirDetail(ici, null); if (f) f.voile.querySelector(".doc-x").focus(); }
+}
+
 function ouvrirDepuisLien(autos) {
   const q = new URLSearchParams(location.search);
   const cible = q.get("nouveau");
@@ -433,11 +617,12 @@ function ouvrirDepuisLien(autos) {
 
 function ticketDuLien() {
   const q = new URLSearchParams(location.search);
-  const n = q.get("ticket");
-  if (n === null) return "";
-  q.delete("ticket");
+  const n = q.get("ticket"), rang = q.get("question"), choix = q.get("choix");
+  if (n === null) return { ticket: "" };
+  for (const k of ["ticket", "question", "choix"]) q.delete(k);
   history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
-  return /^\d{1,6}$/.test(n) ? n : "";
+  if (!/^\d{1,6}$/.test(n)) return { ticket: "" };
+  return { ticket: n, rang: /^\d{1,2}$/.test(rang || "") ? Number(rang) : 0, choix: choix === null ? undefined : choix };
 }
 
 demarrer(async () => {
@@ -446,15 +631,20 @@ demarrer(async () => {
       "Vous pourrez poser ici une question, dire une difficulté ou un besoin, et suivre son état.")], true);
     return;
   }
-  const voulu = ticketDuLien();
+  const { ticket: voulu, rang, choix } = ticketDuLien();
   let ouvert = "";
   await suivre([SOURCE_RETOURS, SOURCES.autos], (d, premier) => {
     const ticket = voulu && d[0].retours.find((r) => numeroTicket(r.id) === voulu);
     if (voulu && !ticket && premier) filtres.q = voulu;
     if (ticket && filtres.q === voulu) filtres.q = "";
+    donneesRetours = d;
     const ouvrir = ticket && (ouvert !== ticket.id || panneauMode === "retour") && !fenetreDemande;
     poser(vueRetours(d), premier);
     if (premier) ouvrirDepuisLien(d[1].automatisations);
     if (ouvrir) { ouvrirDetail(ticket, null); ouvert = ticket.id; }
   });
+  if (!rang || fenetreDemande || panneauMode !== "retour") return;
+  const r = donneesRetours && donneesRetours[0].retours.find((y) => y.id === ouvert);
+  const q = r && (r.questions || []).find((y) => y.cle === `${r.id}.${rang}`);
+  if (q && q.repondre && !fermee(q)) ouvrirQuestion(r, q, document.querySelector("#panneau-corps .rt-rep .btn"), choix);
 });
