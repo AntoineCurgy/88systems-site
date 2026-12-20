@@ -72,8 +72,9 @@ $("f-adresse").addEventListener("submit", async (e) => {
   }
   if (donnees.ok !== true) return direConnexion(String(donnees.message || PANNE_SERVICE), true);
   $("adresse-envoyee").textContent = adresseSaisie;
+  document.querySelector("#f-code .envoye").hidden = donnees.deja === true;
   for (const c of cases()) c.value = "";
-  direConnexion(donnees.deja ? "Trop de codes demandés : aucun nouveau code n’est parti. Saisissez le dernier code reçu, il reste valable." : "");
+  direConnexion(donnees.deja ? "Trop de codes demandés : aucun nouveau code n’est parti. Saisissez le dernier code reçu, ou réessayez plus tard." : "");
   etape(2);
 });
 
