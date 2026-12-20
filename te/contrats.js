@@ -11,7 +11,8 @@ const STATUTS_CONTRAT = { attente: ["En attente de signature", "t-bleu"], signe:
   expire: ["Expiré", "t-ferme"], recu: ["Reçu", "t-vert"], reserves: ["Reçu, réserves mineures", "t-ambre"],
   bloquante: ["Réserve bloquante", "t-rouge"], tacite: ["Réputé reçu", "t-vert"], a_payer: ["À payer", "t-bleu"],
   echue: ["Échue", "t-ambre"], payee: ["Payée", "t-vert"], partielle: ["Payée en partie", "t-ambre"],
-  annulee: ["Annulée par avoir", "t-ferme"], avoir: ["Émis", "t-ferme"] };
+  annulee: ["Annulée", "t-ferme"], avoir: ["Émis", "t-ferme"] };
+const ANNULEE_PAR = { avoir: "Annulée par avoir", facture: "Annulée et remplacée" };
 const filtresContrats = { t: "", q: "" };
 let choisieContrat = null;
 
@@ -23,7 +24,7 @@ const signatairesContrat = (s) => (Array.isArray(s) ? s.map((x) => (x && typeof 
 
 function statutContrat(p) {
   const [mot, classe] = STATUTS_CONTRAT[p.statut] || ["Cas non prévu", "t-rouge"];
-  return el("span", "tag " + classe, mot);
+  return el("span", "tag " + classe, (p.statut === "annulee" && ANNULEE_PAR[p.annulee_par]) || mot);
 }
 
 function champsContrat(p) {
