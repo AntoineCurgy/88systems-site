@@ -1071,6 +1071,13 @@ function aujourdhuiParis() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 }
 
+function borneArrete(cible) {
+  const borne = cible && (cible.arrete_max || (cible.arrete_au_choix && cible.arrete_au_choix.arrete_max));
+  if (borne !== "veille") return aujourdhuiParis();
+  const [a, m, j] = aujourdhuiParis().split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1, j - 1)).toISOString().slice(0, 10);
+}
+
 function recalculParEmail(cible) {
   return !!(cible && (cible.arrete_par_email || (cible.arrete_au_choix && cible.arrete_au_choix.par_email)));
 }
@@ -1113,7 +1120,7 @@ function ouvrirArreteEmail(cible, nom, chemin, date, avis, relire, depuis) {
   champ.type = "date";
   champ.id = "ar-date";
   champ.min = "2020-01-01";
-  champ.max = aujourdhuiParis();
+  champ.max = borneArrete(cible);
   champ.required = true;
   const lab = el("label", "dm-lab", "Date d'arrêté");
   lab.htmlFor = "ar-date";
@@ -1193,7 +1200,7 @@ function ouvrirArrete(cible, nom, chemin, date, avis, relire, depuis) {
   champ.type = "date";
   champ.id = "ar-date";
   champ.min = "2020-01-01";
-  champ.max = aujourdhuiParis();
+  champ.max = borneArrete(cible);
   champ.required = true;
   const lab = el("label", "dm-lab", "Date d'arrêté");
   lab.htmlFor = "ar-date";
