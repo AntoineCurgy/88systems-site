@@ -275,6 +275,16 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   }
   const connue = choisi && ([...sujets.values()].find((c) => c.id === choisi && c.rapport) || [...sujets.values()].find((c) => c.id === choisi));
   blocSur.append(labSur, sur);
+  const systemes = ticket ? [] : (moi || {}).systemes_demande || [];
+  const blocSys = el("div", "nd-sur nd-sys");
+  const labSys = el("label", "dm-lab", "Système concerné (facultatif)");
+  labSys.htmlFor = "dm-sys";
+  const sys = el("select");
+  sys.id = "dm-sys";
+  sys.setAttribute("aria-label", "Système concerné, facultatif");
+  sys.dataset.aucun = "Ne rien indiquer";
+  sys.append(new Option("Sélectionner…", ""), ...systemes.map((s) => new Option(s, s)));
+  blocSys.append(labSys, sys);
   const zone = el("textarea", "dm-t");
   zone.rows = 10;
   const cleB = ticket ? "reponse|" + ticket.id : "ticket";
@@ -295,13 +305,14 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
     fen.append(x, titre, el("p", "dm-sujet", ticket.objet), labZone, zone, pj.bloc, pied);
     zone.placeholder = "Votre réponse à l'équipe…";
   } else {
-    fen.append(x, titre, labZone, zone, ...(sujets.size ? [blocSur] : []), pj.bloc, pied);
+    fen.append(x, titre, labZone, zone, ...(sujets.size ? [blocSur] : []), ...(systemes.length ? [blocSys] : []), pj.bloc, pied);
     const v = connue ? connue.v : garde ? garde.sur : "";
     if (sujets.has(v)) sur.value = v;
+    if (garde && systemes.includes(garde.sys)) sys.value = garde.sys;
   }
   if (garde) zone.value = garde.texte;
   const garder = () => {
-    BROUILLONS.set(cleB, { texte: zone.value, jointes, sur: sur.value });
+    BROUILLONS.set(cleB, { texte: zone.value, jointes, sur: sur.value, sys: sys.value });
   };
   fen.addEventListener("input", garder);
   fen.addEventListener("change", garder);
@@ -330,7 +341,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
     const c = sujets.get(sur.value) || { id: "GENERAL" };
     const r = await appeler("POST", "/api/demandes", ticket
       ? { id: ticket.automatisation, rapport: "", nature: "reponse", ticket: ticket.id, texte, pieces }
-      : { id: c.id, rapport: c.rapport || "", systeme: c.systeme || "", nature: "a_qualifier", depuis: "fenetre", texte, pieces },
+      : { id: c.id, rapport: c.rapport || "", systeme: sys.value, nature: "a_qualifier", depuis: "fenetre", texte, pieces },
                             "json", pieces.length ? DELAI_PIECES : undefined);
     if (r.statut === 200) {
       BROUILLONS.delete(cleB);
@@ -353,6 +364,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   document.body.append(voile);
   fenetreDemande = { voile, depuis };
   if (!ticket && sujets.size) menus.poser(sur);
+  if (systemes.length) menus.poser(sys);
   zone.focus();
 }
 

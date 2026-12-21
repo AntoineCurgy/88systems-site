@@ -630,6 +630,7 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }
 .dm .dd-o + .dd-g { margin-top: var(--s3); }
 .dm .dd-g ~ .dd-o { padding-left: var(--s4); }
 .nd-sur { margin: var(--s2) 0; }
+.nd-sur.nd-sys { margin-top: var(--s3); }
 
 .doc-fen.dm:has(.dd-p:not([hidden])) { overflow: visible; }
 .doc-fen.dm > h2 { border-radius: var(--r-carte) var(--r-carte) 0 0; }
@@ -667,6 +668,9 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }
 .rp .lien { font-size: var(--t-petit); }
 .rp .dm-ok { margin-bottom: var(--s3); }
 .rp-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s5); }
+.rg-f { display: grid; grid-template-columns: max-content 1fr; gap: var(--s1) var(--s3); margin: 0 0 var(--s3); font-size: var(--t-corps); }
+.rg-f dt { color: var(--discret); }
+.rg-f dd { margin: 0; }
 .rp-2 > div + div { border-left: 1px solid var(--filet); padding-left: var(--s5); }
 .rp-p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: var(--s3); }
 .rp-q { flex: 1 1 12rem; min-width: 0; margin: 0; font-size: var(--t-petit); color: var(--discret); overflow-wrap: anywhere; }
