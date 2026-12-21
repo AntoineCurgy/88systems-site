@@ -239,8 +239,7 @@ function sujetsDe(autos) {
   const applications = permises.filter((a) => a.ecran).map((a) => ({ v: "a|" + a.id, id: a.id, texte: a.ecran.nom || a.nom }));
   const rapports = permises.flatMap((a) => (a.rapports || []).filter((x) => x.acces !== false && x.sujet)
     .map((x) => ({ v: "r|" + a.id + "|" + x.sujet, id: a.id, rapport: String(x.sujet), texte: String(x.sujet) })));
-  return [["Systèmes", ((moi || {}).systemes_demande || []).map((s) => ({ v: "s|" + s, id: "GENERAL", systeme: s, texte: s }))],
-          ["Applications", applications.sort(parNom)], ["Rapports", rapports.sort(parNom)]].filter((g) => g[1].length);
+  return [["Applications", applications.sort(parNom)], ["Rapports", rapports.sort(parNom)]].filter((g) => g[1].length);
 }
 
 function ouvrirNouveau(autos, depuis, choisi, ticket) {
@@ -257,13 +256,13 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   const titre = el("h2", null, ticket ? `Répondre à la demande ${numeroTicket(ticket.id)}` : "Nouvelle demande");
   titre.id = "dm-titre";
   const blocSur = el("div", "nd-sur");
-  const labSur = el("label", "dm-lab", "Indiquer le système, le rapport ou l'automatisation concernée");
+  const labSur = el("label", "dm-lab", "Objet concerné (facultatif)");
   labSur.htmlFor = "dm-sur";
   const sur = el("select");
   sur.id = "dm-sur";
-  sur.setAttribute("aria-label", "Indiquer le système, le rapport ou l'automatisation concernée, facultatif");
+  sur.setAttribute("aria-label", "Objet concerné, facultatif");
   sur.dataset.aucun = "Ne rien indiquer";
-  sur.append(new Option("Choisir…", ""));
+  sur.append(new Option("Sélectionner…", ""));
   const sujets = new Map();
   for (const [rubrique, choix] of ticket ? [] : sujetsDe(autos)) {
     const og = el("optgroup");
