@@ -85,14 +85,22 @@ function etatDemande(r) {
   return r.etat === "corrige" ? "resolue" : "analyse";
 }
 const close = (r) => ["resolue", "refusee"].includes(etatDemande(r));
+const DE = (nom) => (/^[aeiouyàâäéèêëîïôöûüAEIOUYÀÂÉÈÊÎÔÛ]/.test(nom) ? "d’" : "de ") + nom;
+function depuisLe(r) {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec((r.attend || {}).depuis || "");
+  return m ? ` depuis le ${m[2]}/${m[1]}` : "";
+}
 function mentionDe(r) {
   if (attendue(r)) return ["Votre réponse attendue", true];
   if (close(r)) return null;
-  const etape = derniereEtape(r);
-  if (etape === "en_attente_retour") return r.sien ? ["Votre réponse attendue", true] : ["Réponse du demandeur", false];
-  if (etape === "livree") return r.sien ? ["Votre vérification attendue", true] : ["Vérification du demandeur", false];
-  if (r.type === "question" && (r.questions || []).length) return ["Réponse d’un collègue", false];
-  return ["88Systems s’en occupe", false];
+  const etape = derniereEtape(r), a = r.attend || {}, d = depuisLe(r), verif = etape === "livree";
+  const qui = a.qui || (etape === "en_attente_retour" || verif ? "demandeur" : "");
+  if (qui === "demandeur") return r.sien ? [(verif ? "Votre vérification attendue" : "Votre réponse attendue") + d, true]
+                                         : [(verif ? "Vérification du demandeur" : "Réponse du demandeur") + d, false];
+  if (qui === "metier") return a.vous ? ["Votre réponse attendue" + d, true] : ["Réponse " + DE(a.nom) + d, false];
+  if (qui === "tiers") return ["En attente " + DE(a.nom) + d, false];
+  if (qui === "question" || (!qui && r.type === "question" && (r.questions || []).length)) return ["Réponse d’un collègue" + d, false];
+  return ["88Systems s’en occupe" + d, false];
 }
 const actionAttendue = (r) => !!(mentionDe(r) || [])[1];
 const GROUPES = [["", "Tous", () => true], ["en_cours", "En cours", (r) => !close(r)],
@@ -117,7 +125,7 @@ function vueRetours([rets, autos]) {
   const barre = el("div", "gb-barre");
   barre.setAttribute("role", "group");
   barre.setAttribute("aria-label", "État");
-  const groupes = liste.some(attendue) ? [GROUPES[0], GROUPE_ATTENDU, ...GROUPES.slice(1)] : GROUPES;
+  const groupes = liste.some(actionAttendue) ? [GROUPES[0], GROUPE_ATTENDU, ...GROUPES.slice(1)] : GROUPES;
   if (!groupes.some((g) => g[0] === filtres.g)) filtres.g = "";
   for (const [v, texte, garde] of groupes) {
     const b = bouton("gb-o", texte);
@@ -185,7 +193,7 @@ function vueRetours([rets, autos]) {
   });
   table.append(cg, thead, tb);
   colonnesAuContenu(table, 6, true);
-  table.dataset.fixe = JSON.stringify({ "État": 200 });
+  table.dataset.fixe = JSON.stringify({ "État": 270 });
   repartirColonnes(table, "c");
   carte.append(table);
   const vide = el("p", "vide", "Aucune demande ne correspond.");
