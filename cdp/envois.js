@@ -7,6 +7,7 @@ const estSuivi = (e) => /^(\[Statut Ticket Portail des Rapports\]|(Tickets? \d+(
 const GROUPES_ENVOI = [["", "Tous", () => true],
                        ["rapports", "Rapports", (e) => / ?rapport /.test(" " + (e.motif || ""))],
                        ["suivi", "Suivi des demandes", estSuivi],
+                       ["questions", "Questions au métier", (e) => !!e.question],
                        ["codes", "Codes de connexion", estCode],
                        ["echecs", "En échec", (e) => e.resultat !== "parti"]];
 const filtresEnvois = { g: "", q: "" };
@@ -21,7 +22,24 @@ function motifSansClient(e) {
   return m.includes(" · ") && !/^(rapport|code)/.test(m) ? m.slice(m.indexOf(" · ") + 3) : m;
 }
 
+const ETAPES_QUESTION = { question: "Question", rappel: "Rappel", resultat: "Résultat" };
+function etapeQuestion(q) {
+  return (ETAPES_QUESTION[q.etape] || q.etape) + (q.etape === "rappel" && q.rappel > 1 ? ` ${q.rappel}` : "") + ` · ${q.numero || q.cle}.${q.rang}`;
+}
+function reponseQuestion(q) {
+  if (q.reponse === false) return q.etat === "close" || q.etat === "sans_objet" ? "Fermée sans réponse" : "Sans réponse";
+  if (!q.reponse) return "";
+  const p = parties(q.reponse.le), quand = p ? `${p.day}/${p.month} à ${p.hour}:${p.minute}` : q.reponse.le;
+  return `Répondue par ${q.reponse.nom} le ${quand}` + (q.reponse.libelle ? ` : ${q.reponse.libelle}` : "");
+}
+
 function pourquoi(e) {
+  if (e.question) {
+    const td = el("td", null, etapeQuestion(e.question));
+    const rep = reponseQuestion(e.question);
+    if (rep) td.append(el("br"), el("span", "discret", e.question.reponse ? "Répondue" : rep));
+    return td;
+  }
   const m = motifSansClient(e);
   const r = m.match(/^rapport (\S+)/);
   if (r) {
@@ -175,6 +193,11 @@ function ouvrirEnvoi(e, depuis) {
   etat.append(tagEnvoi(e), el("span", null, (pq.charAt(0).toUpperCase() + pq.slice(1)) || e.appelant || "—"));
   if (e.pieces) etat.append(el("span", null, pluriel(Number(e.pieces), "pièce jointe", "pièces jointes")));
   if (e.raison) etat.append(el("span", "ml-r", e.raison));
+  if (e.question) {
+    const q = e.question, rep = reponseQuestion(q);
+    champs.append(el("dt", null, "Question"), el("dd", null, `${etapeQuestion(q)}${q.objet ? " · " + q.objet : ""}`));
+    if (rep) champs.append(el("dt", null, "Réponse"), el("dd", null, rep));
+  }
   const corps = el("div", "ml-c");
   const attente = el("p", "chargement", "Chargement du message…");
   corps.append(attente);
