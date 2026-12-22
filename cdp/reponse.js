@@ -19,8 +19,8 @@ function confirmee(q) {
   const x = q.reponses[q.reponses.length - 1], titre = el("h1", null, "Merci, votre réponse est enregistrée");
   titre.tabIndex = -1;
   montrer(true, titre, el("p", "dm-ok", x.libelle || "Votre message est transmis."),
-    el("p", "qn-p", q.reponses.length < 2 ? `${q.suite} Vous recevrez le résultat par email.` : q.remplace ? "Votre réponse remplace la précédente." : DEJA_FAIT),
-    el("p", "rp-q", "Vous pouvez fermer cette page. Le lien de l'email permet encore de changer votre réponse."));
+    el("p", "qn-p", `${q.suite} Vous recevrez le résultat par email.`),
+    el("p", "rp-q", `Vous pouvez fermer cette page. Pour changer d'avis, faites une nouvelle demande au portail, ou écrivez à ${CONTACT}.`));
   titre.focus();
 }
 
@@ -30,7 +30,8 @@ function vueReponse(d, code, jeton) {
   document.title = q.objet;
   $("numero").textContent = `Demande ${d.numero}` + (d.ouverte ? ", ouverte par 88Systems" : "");
   const f = formulaireQuestion(fen, q, {
-    code, perdu: "Ce lien ne fonctionne plus : ouvrez le dernier email reçu.", poster: (corps, delai) => parLien("POST", "/reponse", corps, delai, jeton), fini: confirmee,
+    code, perdu: "Ce lien ne fonctionne plus : ouvrez le dernier email reçu.",
+    verrou: `Cette réponse est enregistrée et ne change plus. Pour changer d'avis, faites une nouvelle demande au portail, ou écrivez à ${CONTACT}.`, poster: (corps, delai) => parLien("POST", "/reponse", corps, delai, jeton), fini: confirmee,
   });
   const cas = el("div"), reponse = el("div"), deux = el("div", "rp-2");
   cas.append(f.pourquoi, f.faits, ...f.gestes, ...f.risque);
@@ -38,7 +39,7 @@ function vueReponse(d, code, jeton) {
   fen.append(el("h1", null, q.objet), deux);
   if (!q.repondre) {
     reponse.append(el("p", "qn-q", q.question), f.deja);
-    if (!fermee(q)) reponse.append(el("p", "discret", "Cette question est posée à une autre personne : vous pouvez la lire, sans y répondre."));
+    if (!fermee(q) && !q.verrouillee) reponse.append(el("p", "discret", "Cette question est posée à une autre personne : vous pouvez la lire, sans y répondre."));
     return montrer(false, fen);
   }
   const qui = el("p", "rp-q", `Vous répondez en tant que ${d.nom}.`), pasMoi = bouton("lien", "Ce n'est pas moi"), pied = el("div", "rp-p");

@@ -5,7 +5,7 @@ const PIECE_MO = 5;
 const PIECES_MO = 10;
 const PIECES_ACCEPTEES = ".png,.jpg,.jpeg,.gif,.webp,.pdf,.xlsx,.xls,.docx,.doc,.pptx,.csv,.txt,.eml,.msg";
 const DELAI_PIECES = 120000;
-const DEJA_FAIT = "Nous vérifions d'abord ce qui a déjà été fait avec la première réponse.";
+const VERROU = "Cette réponse est enregistrée et ne change plus. Pour changer d'avis, faites une nouvelle demande.";
 
 const quandCourt = (s) => {
   const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
@@ -144,8 +144,7 @@ function formulaireQuestion(fen, q, o) {
   deja.setAttribute("aria-live", "polite");
   const montrerDeja = () => {
     const dit = dejaRepondu(q);
-    deja.replaceChildren(...(fermee(q) ? [el("p", "discret", `Question fermée : ${q.raison}`)] : []), ...(dit ? [dit, el("p", "discret", q.remplace
-      ? "Votre réponse remplacera la précédente." : "Si vous répondez aussi, nous vérifierons d'abord ce qui a déjà été fait avec la première réponse.")] : []));
+    deja.replaceChildren(...(fermee(q) ? [el("p", "discret", `Question fermée : ${q.raison}`)] : []), ...(dit ? [dit, el("p", "discret", o.verrou || VERROU)] : []));
   };
   montrerDeja();
 
@@ -180,10 +179,10 @@ function formulaireQuestion(fen, q, o) {
     envoyer.removeAttribute("aria-disabled");
     if (rep.statut === 409) {
       const d = recu.derniere || {};
-      vu = d.rang || 0;
-      q = { ...q, reponses: d.rang ? [...q.reponses, d] : [] };
+      q = { ...q, reponses: d.rang ? [d] : [] };
       montrerDeja();
-      erreur(d.rang ? "Une réponse est arrivée entre-temps. Confirmez de nouveau pour envoyer la vôtre." : "La question a changé entre-temps. Confirmez de nouveau.");
+      if (d.rang) envoyer.setAttribute("aria-disabled", "true");
+      erreur(d.rang ? "Une réponse est arrivée entre-temps : c'est elle qui compte." : "La question a changé entre-temps. Confirmez de nouveau.");
       deja.scrollIntoView({ block: "nearest" });
       return;
     }

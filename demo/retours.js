@@ -372,11 +372,11 @@ function sectionQuestion(r, q) {
   const s = el("section", "fi-s");
   s.append(el("h3", null, "La question"), el("p", "qn-q", q.question), faitsQuestion(q), ...gestesDe(q));
   const dit = dejaRepondu(q);
-  if (dit) s.append(dit);
+  if (dit) s.append(dit, ...(q.verrouillee ? [el("p", "discret", VERROU)] : []));
   if (fermee(q)) s.append(el("p", "discret", `Question fermée : ${q.raison}`));
   else if (!dit && !q.repondre) s.append(el("p", "discret", "Aucune réponse pour l'instant."));
   if (q.repondre) {
-    const b = bouton(q.attendue ? "btn" : "btn btn-s", q.reponses.length ? "Changer la réponse" : "Répondre à la question");
+    const b = bouton(q.attendue ? "btn" : "btn btn-s", "Répondre à la question");
     b.type = "button";
     b.addEventListener("click", () => ouvrirQuestion(r, q, b));
     const p = el("p", "rt-rep");
@@ -407,9 +407,7 @@ function ouvrirQuestion(r, q, depuis, code) {
     perdu: "Votre session a expiré : reconnectez-vous.",
     fini: (recue) => {
       BROUILLONS.delete(cleB);
-      const premiere = recue.reponses.length < 2;
-      fen.replaceChildren(x, titre, el("p", "dm-ok", premiere ? "Votre réponse est enregistrée." : recue.remplace ? "Votre réponse remplace la précédente."
-        : "Votre réponse est enregistrée. " + DEJA_FAIT), ...(premiere && q.suite ? [el("p", "qn-p", q.suite)] : []));
+      fen.replaceChildren(x, titre, el("p", "dm-ok", "Votre réponse est enregistrée."), ...(q.suite ? [el("p", "qn-p", q.suite)] : []));
       x.focus();
       noterReponse(r, recue);
     },
