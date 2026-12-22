@@ -444,12 +444,12 @@ function ouvrirDepuisLien(autos) {
 
 function ticketDuLien() {
   const q = new URLSearchParams(location.search);
-  const n = q.get("ticket"), rang = q.get("question"), choix = q.get("choix");
+  const n = q.get("ticket"), rang = q.get("question"), choix = q.get("choix"), repondre = q.get("repondre") === "1";
   if (n === null) return { ticket: "" };
-  for (const k of ["ticket", "question", "choix"]) q.delete(k);
+  for (const k of ["ticket", "question", "choix", "repondre"]) q.delete(k);
   history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
   if (!/^\d{1,6}$/.test(n)) return { ticket: "" };
-  return { ticket: n, rang: /^\d{1,2}$/.test(rang || "") ? Number(rang) : 0, choix: choix === null ? undefined : choix };
+  return { ticket: n, rang: /^\d{1,2}$/.test(rang || "") ? Number(rang) : 0, choix: choix === null ? undefined : choix, repondre };
 }
 
 demarrer(async () => {
@@ -458,7 +458,7 @@ demarrer(async () => {
       "Vous pourrez poser ici une question, dire une difficulté ou un besoin, et suivre son état.")], true);
     return;
   }
-  const { ticket: voulu, rang, choix } = ticketDuLien();
+  const { ticket: voulu, rang, choix, repondre } = ticketDuLien();
   let ouvert = "";
   await suivre([SOURCE_RETOURS, SOURCES.autos], (d, premier) => {
     const ticket = voulu && d[0].retours.find((r) => numeroTicket(r.id) === voulu);
@@ -470,6 +470,11 @@ demarrer(async () => {
     if (premier) ouvrirDepuisLien(d[1].automatisations);
     if (ouvrir) { ouvrirDetail(ticket, null); ouvert = ticket.id; }
   });
+  if (repondre && !rang && !fenetreDemande && panneauMode === "retour") {
+    const r = donneesRetours && donneesRetours[0].retours.find((y) => y.id === ouvert);
+    if (r && r.repondre && !attendue(r)) ouvrirNouveau([], document.querySelector("#panneau-corps .rt-rep .btn"), null, r);
+    return;
+  }
   if (!rang || fenetreDemande || panneauMode !== "retour") return;
   const r = donneesRetours && donneesRetours[0].retours.find((y) => y.id === ouvert);
   const q = r && (r.questions || []).find((y) => y.cle === `${r.id}.${rang}`);
