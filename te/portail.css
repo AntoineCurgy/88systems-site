@@ -706,7 +706,11 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }
 .rt-l:hover, .rt-l:focus-visible { background-color: var(--survol); }
 .rt-l:focus-visible { outline: 2px solid var(--marque); outline-offset: -2px; }
 
-.rt-tete { display: flex; gap: var(--s1); margin: var(--s0) 0 var(--s3); }
+.rt-tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin: var(--s0) 0 var(--s3); }
+
+.rt-qui { display: block; font-size: var(--t-petit); line-height: 1.3; color: var(--discret); }
+.rt-tete .rt-qui { display: inline; }
+.rt-moi { color: var(--encre2); font-weight: 600; }
 .rt-dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--s0) var(--s3); margin: 0 0 var(--s3); font-size: var(--t-corps); }
 .rt-dl dt { color: var(--discret); }
 .rt-dl dd { margin: 0; }

@@ -62,20 +62,50 @@ menus();
 
 const jourCourtRetour = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}` : (iso || ""); };
 
-const ETATS_RETOUR = { recu: ["Reçu", "t-ferme"], en_cours: ["En cours", "t-ambre"], corrige: ["Traité", "t-vert"],
-                       referme: ["Sans suite", "t-ferme"] };
 const MOT_TYPE = { anomalie: "Anomalie", amelioration: "Amélioration", besoin: "Nouveau besoin", question: "Question",
                    a_qualifier: "À qualifier" };
-const GROUPES = [["", "Tous", () => true], ["ouverts", "Ouverts", (r) => r.etat === "recu" || r.etat === "en_cours"],
-                 ["corriges", "Traités", (r) => r.etat === "corrige"], ["refermes", "Sans suite", (r) => r.etat === "referme"]];
 const attendue = (r) => (r.questions || []).some((q) => q.attendue);
-const GROUPE_ATTENDU = ["attendues", "Mes réponses attendues", attendue];
+const ETATS_DEMANDE = { analyse: ["En cours d'analyse", "t-ferme"], decision: ["En attente de décision", "t-ambre"],
+                        acceptee: ["Acceptée", "t-ambre"], construction: ["En construction", "t-ambre"],
+                        livree: ["Livrée, à vérifier", "t-ambre"], resolue: ["Résolue", "t-vert"], refusee: ["Refusée", "t-ferme"] };
+const ETAT_DE_L_ETAPE = { recue: "analyse", cadree: "analyse", chiffree: "decision", acceptee: "acceptee",
+                          en_construction: "construction", bloquee: "construction", livree: "livree", resolue: "resolue", refusee: "refusee" };
+function etatDeLEtape(etape, type) {
+  if (etape === "qualifiee") return type === "besoin" || type === "amelioration" ? "decision" : "analyse";
+  return ETAT_DE_L_ETAPE[etape] || "";
+}
+function derniereEtape(r) {
+  const e = [...(r.etapes || [])].sort((a, b) => String(a.le).localeCompare(String(b.le)));
+  return e.length ? e[e.length - 1].etape : "";
+}
+function etatDemande(r) {
+  const e = [...(r.etapes || [])].sort((a, b) => String(a.le).localeCompare(String(b.le))).map((x) => etatDeLEtape(x.etape, r.type)).filter(Boolean);
+  if (e.length) return e[e.length - 1];
+  if (r.etat === "referme") return r.type === "question" ? "resolue" : "refusee";
+  return r.etat === "corrige" ? "resolue" : "analyse";
+}
+const close = (r) => ["resolue", "refusee"].includes(etatDemande(r));
+function mentionDe(r) {
+  if (attendue(r)) return ["Votre réponse attendue", true];
+  if (close(r)) return null;
+  const etape = derniereEtape(r);
+  if (etape === "en_attente_retour") return r.sien ? ["Votre réponse attendue", true] : ["Réponse du demandeur", false];
+  if (etape === "livree") return r.sien ? ["Votre vérification attendue", true] : ["Vérification du demandeur", false];
+  if (r.type === "question" && (r.questions || []).length) return ["Réponse d’un collègue", false];
+  return ["88Systems s’en occupe", false];
+}
+const actionAttendue = (r) => !!(mentionDe(r) || [])[1];
+const GROUPES = [["", "Tous", () => true], ["en_cours", "En cours", (r) => !close(r)],
+                 ["resolues", "Résolues", (r) => etatDemande(r) === "resolue"], ["refusees", "Refusées", (r) => etatDemande(r) === "refusee"]];
+const GROUPE_ATTENDU = ["attendues", "Mes actions attendues", actionAttendue];
 const SOURCE_RETOURS = { chemin: "/api/retours", verifier: (d) => Array.isArray(d.retours) };
 const filtres = { g: "", q: "" };
 
-function tagRetour(etat) {
-  const [mot, classe] = ETATS_RETOUR[etat] || ETATS_RETOUR.recu;
-  return el("span", "tag " + classe, mot);
+function etatEtMention(r) {
+  const [mot, classe] = ETATS_DEMANDE[etatDemande(r)];
+  const m = mentionDe(r), bloc = [el("span", "tag " + classe, mot)];
+  if (m) bloc.push(el("span", "rt-qui" + (m[1] ? " rt-moi" : ""), m[0]));
+  return bloc;
 }
 
 function vueRetours([rets, autos]) {
@@ -134,9 +164,10 @@ function vueRetours([rets, autos]) {
   const lignes = liste.map((r) => {
     const l = el("tr", "rt-l");
     l.tabIndex = 0;
-    l.setAttribute("aria-label", `${r.objet}, ${attendue(r) ? "À répondre" : (ETATS_RETOUR[r.etat] || ETATS_RETOUR.recu)[0]} : voir le détail`);
-    const e = el("td");
-    e.append(attendue(r) ? el("span", "tag t-ambre", "À répondre") : tagRetour(r.etat));
+    const m = mentionDe(r);
+    l.setAttribute("aria-label", `${r.objet}, ${ETATS_DEMANDE[etatDemande(r)][0]}${m ? ", " + m[0] : ""} : voir le détail`);
+    const e = el("td", "rt-etat");
+    e.append(...etatEtMention(r));
     const num = el("td", "mono");
     if (numeroTicket(r.id)) {
       const lien = bouton("lien rt-num", numeroTicket(r.id));
@@ -154,6 +185,7 @@ function vueRetours([rets, autos]) {
   });
   table.append(cg, thead, tb);
   colonnesAuContenu(table, 6, true);
+  table.dataset.fixe = JSON.stringify({ "État": 200 });
   repartirColonnes(table, "c");
   carte.append(table);
   const vide = el("p", "vide", "Aucune demande ne correspond.");
@@ -193,7 +225,10 @@ function filDe(r) {
     fil.push([h.date, h.quoi === "publie" ? `Traité, dans la version ${h.version} de l'automatisation`
       : "Reçu par l'équipe qui suit l'automatisation"]);
   }
-  for (const e of r.etapes || []) fil.push([e.le, `Étape : ${MOT_ETAPE[e.etape] || e.etape}`]);
+  for (const e of r.etapes || []) {
+    const t = etatDeLEtape(e.etape, r.type);
+    fil.push([e.le, t ? `État : ${ETATS_DEMANDE[t][0]}` : `${MOT_ETAPE[e.etape] || e.etape}`]);
+  }
   for (const m of r.emails || []) fil.push([aParis(m.le), `Email envoyé : ${m.objet}`]);
   for (const x of r.reponses || []) fil.push([x.le, `Réponse ${MOT_CANAL[x.canal] || ""} : ${x.texte}`.replace("  ", " ")]);
   for (const q of r.questions || []) for (const x of q.reponses) fil.push([aParis(x.le), `Réponse de ${x.nom} : ${texteReponse(x)}`]);
@@ -205,7 +240,7 @@ function ouvrirDetail(r, depuis) {
   const titre = el("h2", null, r.objet);
   titre.id = "panneau-titre";
   const tete = el("p", "rt-tete");
-  tete.append(attendue(r) ? el("span", "tag t-ambre", "À répondre") : tagRetour(r.etat), " ", el("span", "tag", MOT_TYPE[r.type] || "À qualifier"));
+  tete.append(...etatEtMention(r), " ", el("span", "tag", MOT_TYPE[r.type] || "À qualifier"));
   const dl = el("dl", "rt-dl");
   for (const [mot, valeur] of [["Demande", numeroTicket(r.id) || "—"], ["Automatisation", r.nom], ["Date", r.date], ["De", r.de || "—"]]) {
     dl.append(el("dt", null, mot), el("dd", null, valeur));

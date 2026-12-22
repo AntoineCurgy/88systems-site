@@ -111,8 +111,10 @@ function equilibrerColonnes(table) {
     const total = table.getBoundingClientRect().width;
     largeurs = veut.map((v, i) => (i === reste ? "" : Math.max(v, Math.round(total * v / somme)) + "px"));
   } else {
+    let propre = {};
+    try { propre = JSON.parse(table.dataset.fixe || "{}"); } catch (e) { propre = {}; }
     largeurs = titres.map((t, i) => (i === reste ? "" :
-      (REPARTITION.FIXE[t] || Math.max(tete[i], Math.min(centile(mesures[i], 0.95), REPARTITION.PLAFOND))) + "px"));
+      (propre[t] || REPARTITION.FIXE[t] || Math.max(tete[i], Math.min(centile(mesures[i], 0.95), REPARTITION.PLAFOND))) + "px"));
   }
   for (const c of (table.dataset.ccClasses || "").split(" ").filter(Boolean)) table.classList.remove(c);
   table.classList.add("eq");
