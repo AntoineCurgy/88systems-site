@@ -90,15 +90,20 @@ function depuisLe(r) {
   const m = /^\d{4}-(\d{2})-(\d{2})$/.exec((r.attend || {}).depuis || "");
   return m ? ` depuis\u00a0le\u00a0${m[2]}/${m[1]}` : "";
 }
+function nomCourt(de) {
+  const n = String(de || "").replace(/\s*\[i\]/g, "").replace(/\s*\([^)]*\)/g, "").split(/\s*[;,]\s*|\s+et\s+/)[0].trim();
+  if (/^(PCP|GCP)\d+$/.test(n)) return "88Systems";
+  return /^[A-ZÀÂÉÈÊÎÔÛ]/.test(n) ? n : "";
+}
 function mentionDe(r) {
   if (attendue(r)) return ["Votre réponse est attendue", true];
   if (close(r)) return null;
   const etape = derniereEtape(r), a = r.attend || {}, d = depuisLe(r), verif = etape === "livree", quoi = verif ? "vérification" : "réponse";
-  const qui = a.qui || (etape === "en_attente_retour" || verif ? "demandeur"
+  const qui = (verif && a.qui === "88systems" ? "" : a.qui) || (etape === "en_attente_retour" || verif ? "demandeur"
                         : r.type === "question" && (r.questions || []).length ? "question" : "");
   if (qui === "demandeur") return r.sien ? [`Votre ${quoi} est attendue${d}`, true]
-                                         : [`En attente d’une ${quoi} ${DE(r.de || "la personne qui l’a faite")}${d}`, false];
-  if (qui === "metier") return a.vous ? ["Votre réponse est attendue" + d, true] : ["En attente d’une réponse " + DE(a.nom) + d, false];
+                                         : [`En attente d’une ${quoi} ${DE(nomCourt(r.de) || "la personne qui l’a faite")}${d}`, false];
+  if (qui === "metier") return a.vous ? ["Votre réponse est attendue" + d, true] : ["En attente d’une réponse " + DE(nomCourt(a.nom) || a.nom) + d, false];
   if (qui === "question") return ["En attente d’une réponse " + (a.nom ? DE(a.nom) : "à notre question") + d, false];
   if (qui === "tiers") return ["En attente " + DE(a.nom) + d, false];
   return [(etatDemande(r) === "decision" ? "Décision attendue de 88Systems" : "Prise en charge par 88Systems") + d, false];
