@@ -65,7 +65,8 @@ const jourCourtRetour = (iso) => { const m = String(iso || "").match(/^(\d{4})-(
 const MOT_TYPE = { anomalie: "Anomalie", amelioration: "Amélioration", besoin: "Nouveau besoin", question: "Question",
                    a_qualifier: "À qualifier" };
 const attendue = (r) => (r.questions || []).some((q) => q.attendue);
-const ETATS_DEMANDE = { analyse: ["En cours d'analyse", "t-ferme"], decision: ["En attente de décision", "t-ambre"],
+const ETATS_DEMANDE = { analyse: ["En cours d'analyse", "t-ferme"], reponse: ["En attente de réponse", "t-ambre"],
+                        decision: ["En attente de décision", "t-ambre"], action: ["En attente d’une action", "t-ambre"],
                         acceptee: ["Acceptée", "t-ambre"], construction: ["En construction", "t-ambre"],
                         livree: ["Livrée, à vérifier", "t-ambre"], resolue: ["Résolue", "t-vert"], refusee: ["Refusée", "t-ferme"] };
 const ETAT_DE_L_ETAPE = { recue: "analyse", cadree: "analyse", chiffree: "decision", acceptee: "acceptee",
@@ -74,41 +75,74 @@ function etatDeLEtape(etape, type) {
   if (etape === "qualifiee") return type === "besoin" || type === "amelioration" ? "decision" : "analyse";
   return ETAT_DE_L_ETAPE[etape] || "";
 }
+const etapesTriees = (r) => [...(r.etapes || [])].sort((a, b) => String(a.le).localeCompare(String(b.le)));
 function derniereEtape(r) {
-  const e = [...(r.etapes || [])].sort((a, b) => String(a.le).localeCompare(String(b.le)));
+  const e = etapesTriees(r);
   return e.length ? e[e.length - 1].etape : "";
 }
 function etatDemande(r) {
-  const e = [...(r.etapes || [])].sort((a, b) => String(a.le).localeCompare(String(b.le))).map((x) => etatDeLEtape(x.etape, r.type)).filter(Boolean);
+  const e = etapesTriees(r).map((x) => etatDeLEtape(x.etape, r.type)).filter(Boolean);
   if (e.length) return e[e.length - 1];
   if (r.etat === "referme") return r.type === "question" ? "resolue" : "refusee";
   return r.etat === "corrige" ? "resolue" : "analyse";
 }
 const close = (r) => ["resolue", "refusee"].includes(etatDemande(r));
-const DE = (nom) => (/^[aeiouyàâäéèêëîïôöûüAEIOUYÀÂÉÈÊÎÔÛ]/.test(nom) ? "d’" : "de ") + nom;
-function depuisLe(r) {
-  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec((r.attend || {}).depuis || "");
-  return m ? ` depuis\u00a0le\u00a0${m[2]}/${m[1]}` : "";
+function jourMois(iso) {
+  const m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(iso || ""));
+  return m ? `${m[2]}/${m[1]}` : "";
+}
+const depuisLeJour = (iso) => (jourMois(iso) ? ` depuis\u00a0le\u00a0${jourMois(iso)}` : "");
+const leJour = (iso) => (jourMois(iso) ? `Le\u00a0${jourMois(iso)}` : "");
+const De = (nom) => (/^[aeiouyàâäéèêëîïôöûüAEIOUYÀÂÉÈÊÎÔÛ]/.test(nom) ? "D’" : "De ") + nom;
+function debutEtat(r) {
+  const e = etapesTriees(r), etat = etatDemande(r);
+  let debut = "";
+  for (let i = e.length - 1; i >= 0; i--) {
+    const t = etatDeLEtape(e[i].etape, r.type);
+    if (!t) continue;
+    if (t !== etat) break;
+    debut = e[i].le;
+  }
+  return e.length ? debut : etat === "analyse" ? r.date : "";
 }
 function nomCourt(de) {
   const n = String(de || "").replace(/\s*\[i\]/g, "").replace(/\s*\([^)]*\)/g, "").split(/\s*[;,]\s*|\s+et\s+/)[0].trim();
   if (/^(PCP|GCP)\d+$/.test(n)) return "88Systems";
   return /^[A-ZÀÂÉÈÊÎÔÛ]/.test(n) ? n : "";
 }
-function mentionDe(r) {
-  if (attendue(r)) return ["Votre réponse est attendue", true];
-  if (close(r)) return null;
-  const etape = derniereEtape(r), a = r.attend || {}, d = depuisLe(r), verif = etape === "livree", quoi = verif ? "vérification" : "réponse";
-  const qui = (verif && a.qui === "88systems" ? "" : a.qui) || (etape === "en_attente_retour" || verif ? "demandeur"
-                        : r.type === "question" && (r.questions || []).length ? "question" : "");
-  if (qui === "demandeur") return r.sien ? [`Votre ${quoi} est attendue${d}`, true]
-                                         : [`En attente d’une ${quoi} ${DE(nomCourt(r.de) || "la personne qui l’a faite")}${d}`, false];
-  if (qui === "metier") return a.vous ? ["Votre réponse est attendue" + d, true] : ["En attente d’une réponse " + DE(nomCourt(a.nom) || a.nom) + d, false];
-  if (qui === "question") return ["En attente d’une réponse " + (a.nom ? DE(a.nom) : "à notre question") + d, false];
-  if (qui === "tiers") return ["En attente " + DE(a.nom) + d, false];
-  return [(etatDemande(r) === "decision" ? "Décision attendue de 88Systems" : "Prise en charge par 88Systems") + d, false];
+function situation(r) {
+  const etat = etatDemande(r), etape = derniereEtape(r), a = r.attend || {}, debut = debutEtat(r);
+  const q = (r.questions || []).find((x) => x.attendue);
+  if (q) return ["reponse", "De votre part" + depuisLeJour(q.posee_le), true];
+  if (etat === "resolue" || etat === "refusee") return [etat, leJour(debut), false];
+  const auteur = r.sien ? "votre part" : nomCourt(r.de) || "la personne qui l’a faite";
+  if (etat === "livree") {
+    if (a.qui === "tiers") return ["action", De(a.nom) + depuisLeJour(a.depuis), false];
+    if (a.qui === "metier") return ["livree", "Par " + (a.vous ? "vous" : nomCourt(a.nom) || a.nom) + depuisLeJour(a.depuis || debut), !!a.vous];
+    return ["livree", "Par " + (r.sien ? "vous" : nomCourt(r.de) || "la personne qui l’a faite")
+              + depuisLeJour(a.qui === "demandeur" && a.depuis ? a.depuis : debut), !!r.sien];
+  }
+  const attente = etat === "decision" ? "decision" : "reponse";
+  if (a.qui === "demandeur" || (!a.qui && etape === "en_attente_retour")) {
+    const quand = a.qui ? a.depuis : (etapesTriees(r).slice(-1)[0] || {}).le;
+    return [attente, De(auteur) + depuisLeJour(quand), !!r.sien];
+  }
+  if (a.qui === "metier") return [attente, De(a.vous ? "votre part" : nomCourt(a.nom) || a.nom) + depuisLeJour(a.depuis), !!a.vous];
+  if (a.qui === "question" || (!a.qui && r.type === "question" && (r.questions || []).length)) {
+    const posees = (r.questions || []).map((x) => x.posee_le || "").filter(Boolean).sort();
+    return ["reponse", De(a.nom || "la personne interrogée") + depuisLeJour(a.depuis || posees.slice(-1)[0]), false];
+  }
+  if (a.qui === "tiers") return ["action", De(a.nom) + depuisLeJour(a.depuis), false];
+  const d = a.qui === "88systems" ? a.depuis : debut;
+  if (etat === "acceptee") return ["acceptee", leJour(debut), false];
+  if (etat === "decision") return ["decision", "De 88Systems" + depuisLeJour(d), false];
+  return [etat, "Par 88Systems" + depuisLeJour(d), false];
 }
-const actionAttendue = (r) => !!(mentionDe(r) || [])[1];
+function mentionDe(r) {
+  const [, texte, moi] = situation(r);
+  return texte ? [texte, moi] : null;
+}
+const actionAttendue = (r) => situation(r)[2];
 const GROUPES = [["", "Tous", () => true], ["en_cours", "En cours", (r) => !close(r)],
                  ["resolues", "Résolues", (r) => etatDemande(r) === "resolue"], ["refusees", "Refusées", (r) => etatDemande(r) === "refusee"]];
 const GROUPE_ATTENDU = ["attendues", "Mes actions attendues", actionAttendue];
@@ -116,7 +150,7 @@ const SOURCE_RETOURS = { chemin: "/api/retours", verifier: (d) => Array.isArray(
 const filtres = { g: "", q: "" };
 
 function etatEtMention(r) {
-  const [mot, classe] = ETATS_DEMANDE[etatDemande(r)];
+  const [cle] = situation(r), [mot, classe] = ETATS_DEMANDE[cle];
   const m = mentionDe(r), bloc = [el("span", "tag " + classe, mot)];
   if (m) bloc.push(el("span", "rt-qui" + (m[1] ? " rt-moi" : ""), m[0]));
   return bloc;
@@ -179,7 +213,7 @@ function vueRetours([rets, autos]) {
     const l = el("tr", "rt-l");
     l.tabIndex = 0;
     const m = mentionDe(r);
-    l.setAttribute("aria-label", `${r.objet}, ${ETATS_DEMANDE[etatDemande(r)][0]}${m ? ", " + m[0] : ""} : voir le détail`);
+    l.setAttribute("aria-label", `${r.objet}, ${ETATS_DEMANDE[situation(r)[0]][0]}${m ? ", " + m[0] : ""} : voir le détail`);
     const e = el("td", "rt-etat");
     e.append(...etatEtMention(r));
     const num = el("td", "mono");
@@ -199,7 +233,7 @@ function vueRetours([rets, autos]) {
   });
   table.append(cg, thead, tb);
   colonnesAuContenu(table, 6, true);
-  table.dataset.fixe = JSON.stringify({ "État": 340 });
+  table.dataset.fixe = JSON.stringify({ "État": 290 });
   repartirColonnes(table, "c");
   carte.append(table);
   const vide = el("p", "vide", "Aucune demande ne correspond.");
