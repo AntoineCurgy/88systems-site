@@ -60,9 +60,9 @@ function colonnesAuContenu(table, reste, tronquer) {
 }
 
 const REPARTITION = {
-  FIXE: { "Demande": 88, "Date": 96, "Heure": 80, "État": 120, "Résultat": 104, "Type": 144, "Automatisation": 192, "De": 176,
-    "À qui": 160, "Objet": 224, "Systèmes": 128, "Documentation": 152, "Télécharger": 152 },
-  TEXTE: { "Rapport": 1, "Email": 1, "Objet": 1 },
+  FIXE: { "Demande": 88, "Date": 96, "Heure": 80, "État": 120, "Résultat": 104, "Type": 144, "Automatisation": 192, "Sujet": 192, "De": 176,
+    "À qui": 160, "Objet": 224, "Résumé": 224, "Systèmes": 128, "Documentation": 152, "Télécharger": 152 },
+  TEXTE: { "Rapport": 1, "Email": 1, "Objet": 1, "Résumé": 1 },
   PLAFOND: 240,
 };
 

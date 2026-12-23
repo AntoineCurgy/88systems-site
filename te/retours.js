@@ -168,7 +168,7 @@ function vueRetours([rets, autos]) {
   }
   const thead = el("thead");
   const tr = el("tr");
-  for (const texte of ["Demande", "Date", "État", "Type", "Automatisation", "Objet", "De"]) {
+  for (const texte of ["Demande", "Date", "État", "Type", "Sujet", "Résumé", "De"]) {
     const th = el("th", null, texte);
     th.scope = "col";
     tr.append(th);
@@ -256,7 +256,7 @@ function ouvrirDetail(r, depuis) {
   const tete = el("p", "rt-tete");
   tete.append(...etatEtMention(r), " ", el("span", "tag", MOT_TYPE[r.type] || "À qualifier"));
   const dl = el("dl", "rt-dl");
-  for (const [mot, valeur] of [["Demande", numeroTicket(r.id) || "—"], ["Automatisation", r.nom], ["Date", r.date], ["De", r.de || "—"]]) {
+  for (const [mot, valeur] of [["Demande", numeroTicket(r.id) || "—"], ["Sujet", r.nom], ["Date", r.date], ["De", r.de || "—"]]) {
     dl.append(el("dt", null, mot), el("dd", null, valeur));
   }
   const posees = r.questions || [];
@@ -305,11 +305,11 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   const titre = el("h2", null, ticket ? `Répondre à la demande ${numeroTicket(ticket.id)}` : "Nouvelle demande");
   titre.id = "dm-titre";
   const blocSur = el("div", "nd-sur");
-  const labSur = el("label", "dm-lab", "Objet concerné (facultatif)");
+  const labSur = el("label", "dm-lab", "Sujet (facultatif)");
   labSur.htmlFor = "dm-sur";
   const sur = el("select");
   sur.id = "dm-sur";
-  sur.setAttribute("aria-label", "Objet concerné, facultatif");
+  sur.setAttribute("aria-label", "Sujet, facultatif");
   sur.dataset.aucun = "Ne rien indiquer";
   sur.append(new Option("Sélectionner…", ""));
   const sujets = new Map();
