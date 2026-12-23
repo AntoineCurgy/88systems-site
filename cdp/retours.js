@@ -59,6 +59,14 @@ var menus=(function(){
  menus.maj=function(racine){(racine||document).querySelectorAll('[data-menu]').forEach(function(x){if(x.majMenu)x.majMenu();});};
  menus.poser=poser;return menus;})();
 menus();
+function kcpCle(s){s=String(s||'').trim();if(!s)return null;var n=s.replace(/[\s\u00a0\u202f]/g,'');
+ var m=n.match(/^(\d{2})\/(\d{2})(?:\/(\d{2,4}))?(?![\d,.])/);
+ if(m)return [0,(m[3]?(m[3].length===2?'20'+m[3]:m[3]):'0000')+m[2]+m[1]];
+ var x=n.replace(/[\u20ac%]/g,'').replace(/\u2212/g,'-').replace(',','.');if(/^[-+]?\d+(\.\d+)?$/.test(x))return [1,parseFloat(x)];
+ return [2,s.toLowerCase()];}
+function kcpComparer(a,b,asc){var x=kcpCle(a),y=kcpCle(b);if(!x||!y)return x?-1:y?1:0;var c;
+ if(x[0]!==y[0])c=x[0]-y[0];else if(x[0]===2)c=x[1].localeCompare(y[1],'fr',{numeric:true});else c=x[1]<y[1]?-1:x[1]>y[1]?1:0;
+ return asc?c:-c;}
 
 const jourCourtRetour = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}` : (iso || ""); };
 
@@ -66,7 +74,7 @@ const MOT_TYPE = { anomalie: "Anomalie", amelioration: "Amélioration", besoin: 
                    a_qualifier: "À qualifier" };
 const attendue = (r) => (r.questions || []).some((q) => q.attendue);
 const ETATS_DEMANDE = { analyse: ["En cours d'analyse", "t-ferme"], reponse: ["En attente de réponse", "t-ambre"],
-                        decision: ["En attente de décision", "t-ambre"], action: ["En attente d’une action", "t-ambre"],
+                        decision: ["En attente de réponse", "t-ambre"],
                         acceptee: ["Acceptée", "t-ambre"], construction: ["En construction", "t-ambre"],
                         livree: ["Livrée, à vérifier", "t-ambre"], resolue: ["Résolue", "t-vert"], refusee: ["Refusée", "t-ferme"] };
 const ETAT_DE_L_ETAPE = { recue: "analyse", cadree: "analyse", chiffree: "decision", acceptee: "acceptee",
@@ -117,12 +125,12 @@ function situation(r) {
   if (etat === "resolue" || etat === "refusee") return [etat, leJour(debut), false];
   const auteur = r.sien ? "votre part" : nomCourt(r.de) || "la personne qui l’a faite";
   if (etat === "livree") {
-    if (a.qui === "tiers") return ["action", De(a.nom) + depuisLeJour(a.depuis), false];
+    if (a.qui === "tiers") return ["reponse", De(a.nom) + depuisLeJour(a.depuis), false];
     if (a.qui === "metier") return ["livree", "Par " + (a.vous ? "vous" : nomCourt(a.nom) || a.nom) + depuisLeJour(a.depuis || debut), !!a.vous];
     return ["livree", "Par " + (r.sien ? "vous" : nomCourt(r.de) || "la personne qui l’a faite")
               + depuisLeJour(a.qui === "demandeur" && a.depuis ? a.depuis : debut), !!r.sien];
   }
-  const attente = etat === "decision" ? "decision" : "reponse";
+  const attente = "reponse";
   if (a.qui === "demandeur" || (!a.qui && etape === "en_attente_retour")) {
     const quand = a.qui ? a.depuis : (etapesTriees(r).slice(-1)[0] || {}).le;
     return [attente, De(auteur) + depuisLeJour(quand), !!r.sien];
@@ -132,10 +140,10 @@ function situation(r) {
     const posees = (r.questions || []).map((x) => x.posee_le || "").filter(Boolean).sort();
     return ["reponse", De(a.nom || "la personne interrogée") + depuisLeJour(a.depuis || posees.slice(-1)[0]), false];
   }
-  if (a.qui === "tiers") return ["action", De(a.nom) + depuisLeJour(a.depuis), false];
+  if (a.qui === "tiers") return ["reponse", De(a.nom) + depuisLeJour(a.depuis), false];
   const d = a.qui === "88systems" ? a.depuis : debut;
   if (etat === "acceptee") return ["acceptee", leJour(debut), false];
-  if (etat === "decision") return ["decision", "De 88Systems" + depuisLeJour(d), false];
+  if (etat === "decision") return ["reponse", "De 88Systems" + depuisLeJour(d), false];
   return [etat, "Par 88Systems" + depuisLeJour(d), false];
 }
 function mentionDe(r) {
@@ -148,7 +156,8 @@ const GROUPES = [["", "Tous", () => true], ["en_cours", "En cours", (r) => !clos
 const GROUPE_ATTENDU = ["attendues", "Mes actions attendues", actionAttendue];
 const SOURCE_RETOURS = { chemin: "/api/retours", verifier: (d) => Array.isArray(d.retours) };
 const filtres = { g: "", q: "", e: "", u: "", a: "" };
-const ETATS_EN_COURS = ["analyse", "reponse", "decision", "action", "acceptee", "construction", "livree"];
+const tri = { col: -1, asc: true };
+const ETATS_EN_COURS = ["analyse", "reponse", "acceptee", "construction", "livree"];
 const NOM_PROPRE = /(?:88Systems|[A-ZÀÂÉÈÊÎÔÛÇ][\p{L}'’-]*(?:\s+(?:Le\s+)?[A-ZÀÂÉÈÊÎÔÛÇ][\p{L}'’-]*)*)/u;
 function nomsDe(de) {
   const t = String(de || "").replace(/\[i\].*$/s, "").replace(/\([^)]*\)?/g, " ").replace(/^[^:\n]*:\s*/, (m) => (/[A-Z]/.test(m[0]) && !/^\p{Ll}/u.test(m) ? m : ""));
@@ -170,7 +179,7 @@ function attendusDe(r) {
   return nomsDe(m[1]);
 }
 function listeDe(nom, noms, valeur, choisir) {
-  const lab = el("label", "rt-u");
+  const lab = el("label", "rt-u choix");
   lab.append(el("span", "sr", nom));
   const s = el("select");
   s.setAttribute("aria-label", nom);
@@ -269,13 +278,21 @@ function vueRetours([rets, autos]) {
   }
   const thead = el("thead");
   const tr = el("tr");
-  for (const texte of ["Demande", "Date", "État", "Type", "Sujet", "Résumé", "De"]) {
-    const th = el("th", null, texte);
+  const entetes = ["Demande", "Date", "État", "Type", "Sujet", "Résumé", "De"].map((texte, k) => {
+    const th = el("th");
     th.scope = "col";
+    const b = bouton("tri", texte);
+    b.type = "button";
+    b.title = "Trier par cette colonne";
+    b.addEventListener("click", () => { tri.asc = tri.col === k ? !tri.asc : true; tri.col = k; trier(); });
+    th.append(b);
     tr.append(th);
-  }
+    return th;
+  });
   thead.append(tr);
   const tb = el("tbody");
+  const valeurTri = (r, k) => [numeroTicket(r.id), r.date, ETATS_DEMANDE[situation(r)[0]][0], MOT_TYPE[r.type] || "À qualifier",
+                               r.nom, r.objet, r.de][k] || "";
   const lignes = liste.map((r) => {
     const l = el("tr", "rt-l");
     l.tabIndex = 0;
@@ -306,6 +323,14 @@ function vueRetours([rets, autos]) {
   const vide = el("p", "vide", "Aucune demande ne correspond.");
   vide.hidden = true;
 
+  function trier() {
+    entetes.forEach((th, k) => { if (k === tri.col) th.setAttribute("aria-sort", tri.asc ? "ascending" : "descending"); else th.removeAttribute("aria-sort"); });
+    if (tri.col < 0 || typeof kcpComparer === "undefined") return;
+    const ordre = lignes.map((x, n) => [x, n]);
+    ordre.sort((p, q) => kcpComparer(valeurTri(p[0][1], tri.col), valeurTri(q[0][1], tri.col), tri.asc) || p[1] - q[1]);
+    for (const [[l]] of ordre) tb.append(l);
+  }
+
   function filtrer() {
     for (const b of barre.children) b.setAttribute("aria-pressed", String(b.dataset.v === filtres.g));
     const garde = (groupes.find((g) => g[0] === filtres.g) || groupes[0])[2];
@@ -330,6 +355,7 @@ function vueRetours([rets, autos]) {
     carte.hidden = total === 0;
   }
   filtrer();
+  trier();
   const tete = el("div", "tete-fixe");
   tete.append(el("h1", null, "Demandes"), outils, avis);
   return [figerTete(tete), carte, vide];

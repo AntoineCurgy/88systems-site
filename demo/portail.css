@@ -625,6 +625,12 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }
 .dd-g{padding:6px var(--s2) 2px;font-size:var(--t-meta);font-weight:600;color:var(--discret)}
 .dd-rien{padding:6px var(--s2);color:var(--discret);font-size:var(--t-petit)}
 
+.tri{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;white-space:nowrap;text-align:inherit}
+.tri::after{content:'';display:inline-block;width:0;height:0;margin-left:5px;vertical-align:2px;border:4px solid transparent;border-bottom:0;border-top-color:currentColor}
+th:not([aria-sort]) .tri::after{opacity:.4}
+th[aria-sort=ascending] .tri::after{border-top:0;border-bottom:4px solid currentColor}
+.tri:focus-visible{outline:2px solid var(--surface);outline-offset:2px}
+
 .dm .dd-p { border-radius: var(--r-carte); box-shadow: var(--ombre-fen); }
 .dm .dd-g { font-weight: 600; font-size: var(--t-petit); color: var(--encre); }
 .dm .dd-o + .dd-g { margin-top: var(--s3); }
