@@ -81,8 +81,16 @@ function caseAuto(a) {
   return li;
 }
 
+function etatAgent(a) {
+  if (a.etape === 4) return "arrete";
+  if (a.etape !== 2 && a.etape !== 3) return "construction";
+  const propres = [autosParId.get(String(a.id))].filter(Boolean);
+  const vus = (propres.length ? propres : (a.appuie || []).map((x) => autosParId.get(String(x.id || x))).filter(Boolean)).map(statutDe);
+  return vus.includes("panne") ? "panne" : "ok";
+}
+const LEGENDE_AGENTS = [["ok", "fonctionnel"], ["panne", "interrompu"], ["construction", "en construction"], ["arrete", "arrêté"]];
 function caseAgent(a) {
-  const st = statutAg(a);
+  const st = etatAgent(a);
   const li = el("li");
   const lien = el("a", "case " + st + " ag-case" + (a.etape === 4 ? " ia-arrete" : ""));
   lien.href = "agents.html?" + new URLSearchParams({ id: a.id });
@@ -590,9 +598,15 @@ function vueAccueil([autosD0, rapsD, agD]) {
   grille.append(...[...autos].sort(parId).map(caseAuto));
   const gIA = el("ul", "grille grille-ia");
   gIA.append(...[...agents].sort((x, y) => Number(x.court) - Number(y.court)).map(caseAgent));
+  const legAg = el("p", "legende");
+  for (const [s, texte] of LEGENDE_AGENTS) {
+    const x = el("span");
+    x.append(pastille(s), texte);
+    legAg.append(x);
+  }
 
   deux.append(depli("autos", "Automatisations", leg, autos.length ? grille : el("p", "discret", "Aucune automatisation publiée.")),
-    depli("agents", "Agents IA", null, agents.length ? gIA : el("p", "discret", "Aucun agent IA publié.")));
+    depli("agents", "Agents IA", legAg, agents.length ? gIA : el("p", "discret", "Aucun agent IA publié.")));
   return [el("h1", null, "Tableau de bord"), el("div", "ac-voile"), deux,
     carteDuSI(autosD, agents)];
 }

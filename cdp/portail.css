@@ -1079,6 +1079,9 @@ input[type="search"]::-webkit-search-cancel-button:hover { background-color: var
 .case.ag-case:hover { background-color: var(--ia-f); box-shadow: 0 0 0 2px var(--ia) inset; }
 .case.ag-case.ia-arrete { background-color: var(--fond); color: var(--discret); }
 
+.case.ag-case.panne { background-color: var(--rouge-f); color: var(--rouge); }
+.pt.arrete, .case.arrete .pt { background-color: var(--pale); border: 0; }
+
 .tete-fixe .co-out { display: flex; align-items: center; gap: var(--s3); flex-wrap: nowrap; }
 .co-out .cherche { margin-left: auto; }
 .co-deux { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: var(--s3); align-items: start; margin-top: var(--s3); }
