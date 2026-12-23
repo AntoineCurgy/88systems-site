@@ -88,19 +88,20 @@ const close = (r) => ["resolue", "refusee"].includes(etatDemande(r));
 const DE = (nom) => (/^[aeiouyàâäéèêëîïôöûüAEIOUYÀÂÉÈÊÎÔÛ]/.test(nom) ? "d’" : "de ") + nom;
 function depuisLe(r) {
   const m = /^\d{4}-(\d{2})-(\d{2})$/.exec((r.attend || {}).depuis || "");
-  return m ? ` depuis le ${m[2]}/${m[1]}` : "";
+  return m ? ` depuis\u00a0le\u00a0${m[2]}/${m[1]}` : "";
 }
 function mentionDe(r) {
-  if (attendue(r)) return ["Votre réponse attendue", true];
+  if (attendue(r)) return ["Votre réponse est attendue", true];
   if (close(r)) return null;
-  const etape = derniereEtape(r), a = r.attend || {}, d = depuisLe(r), verif = etape === "livree";
-  const qui = a.qui || (etape === "en_attente_retour" || verif ? "demandeur" : "");
-  if (qui === "demandeur") return r.sien ? [(verif ? "Votre vérification attendue" : "Votre réponse attendue") + d, true]
-                                         : [(verif ? "Vérification du demandeur" : "Réponse du demandeur") + d, false];
-  if (qui === "metier") return a.vous ? ["Votre réponse attendue" + d, true] : ["Réponse " + DE(a.nom) + d, false];
+  const etape = derniereEtape(r), a = r.attend || {}, d = depuisLe(r), verif = etape === "livree", quoi = verif ? "vérification" : "réponse";
+  const qui = a.qui || (etape === "en_attente_retour" || verif ? "demandeur"
+                        : r.type === "question" && (r.questions || []).length ? "question" : "");
+  if (qui === "demandeur") return r.sien ? [`Votre ${quoi} est attendue${d}`, true]
+                                         : [`En attente d’une ${quoi} ${DE(r.de || "la personne qui l’a faite")}${d}`, false];
+  if (qui === "metier") return a.vous ? ["Votre réponse est attendue" + d, true] : ["En attente d’une réponse " + DE(a.nom) + d, false];
+  if (qui === "question") return ["En attente d’une réponse " + (a.nom ? DE(a.nom) : "à notre question") + d, false];
   if (qui === "tiers") return ["En attente " + DE(a.nom) + d, false];
-  if (qui === "question" || (!qui && r.type === "question" && (r.questions || []).length)) return ["Réponse d’un collègue" + d, false];
-  return ["88Systems s’en occupe" + d, false];
+  return [(etatDemande(r) === "decision" ? "Décision attendue de 88Systems" : "Prise en charge par 88Systems") + d, false];
 }
 const actionAttendue = (r) => !!(mentionDe(r) || [])[1];
 const GROUPES = [["", "Tous", () => true], ["en_cours", "En cours", (r) => !close(r)],
@@ -193,7 +194,7 @@ function vueRetours([rets, autos]) {
   });
   table.append(cg, thead, tb);
   colonnesAuContenu(table, 6, true);
-  table.dataset.fixe = JSON.stringify({ "État": 270 });
+  table.dataset.fixe = JSON.stringify({ "État": 340 });
   repartirColonnes(table, "c");
   carte.append(table);
   const vide = el("p", "vide", "Aucune demande ne correspond.");
