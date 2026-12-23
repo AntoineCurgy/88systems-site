@@ -701,6 +701,15 @@ input[type="checkbox"], input[type="radio"] { font: inherit; }
 .avec-retours .dm-b:not(.rf-b), .avec-retours .fi-s:has(.dm-f) { display: none; }
 .rt-outils { width: 100%; }
 .rt-sp { flex: 1; }
+
+.rt-pa { display: flex; flex-wrap: wrap; gap: var(--s1); align-items: center; width: 100%; }
+.rt-p { font: inherit; font-size: var(--t-petit); height: var(--h-controle); padding: 0 var(--s2); color: var(--encre2); background: var(--surface); border: 1px solid var(--bord); border-radius: var(--r-pilule); cursor: pointer; }
+.rt-p span { margin-left: var(--s0); color: var(--discret); font-variant-numeric: tabular-nums; }
+.rt-p:hover { background: var(--survol); }
+.rt-p:focus-visible { outline: 2px solid var(--marque); outline-offset: 2px; }
+.rt-p[aria-pressed="true"] { color: var(--marque); font-weight: 500; background: var(--rail-on); border-color: var(--trait); }
+.rt-p[aria-pressed="true"] span { color: var(--marque); }
+.rt-u select { font: inherit; font-size: var(--t-petit); height: var(--h-controle); max-width: 15rem; padding: 0 2rem 0 var(--s2); color: var(--encre); background-color: var(--surface); border: 1px solid var(--bord-champ); border-radius: var(--r-bouton); -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c5e62' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .65rem center; background-size: 14px; }
 .rt-l { cursor: pointer; }
 .rt-num { font-size: inherit; }
 .rt-l:hover, .rt-l:focus-visible { background-color: var(--survol); }

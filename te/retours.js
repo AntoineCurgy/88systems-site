@@ -147,7 +147,58 @@ const GROUPES = [["", "Tous", () => true], ["en_cours", "En cours", (r) => !clos
                  ["resolues", "Résolues", (r) => etatDemande(r) === "resolue"], ["refusees", "Refusées", (r) => etatDemande(r) === "refusee"]];
 const GROUPE_ATTENDU = ["attendues", "Mes actions attendues", actionAttendue];
 const SOURCE_RETOURS = { chemin: "/api/retours", verifier: (d) => Array.isArray(d.retours) };
-const filtres = { g: "", q: "" };
+const filtres = { g: "", q: "", e: "", u: "", a: "" };
+const ETATS_EN_COURS = ["analyse", "reponse", "decision", "action", "acceptee", "construction", "livree"];
+const NOM_PROPRE = /(?:88Systems|[A-ZÀÂÉÈÊÎÔÛÇ][\p{L}'’-]*(?:\s+(?:Le\s+)?[A-ZÀÂÉÈÊÎÔÛÇ][\p{L}'’-]*)*)/u;
+function nomsDe(de) {
+  const t = String(de || "").replace(/\[i\].*$/s, "").replace(/\([^)]*\)?/g, " ").replace(/^[^:\n]*:\s*/, (m) => (/[A-Z]/.test(m[0]) && !/^\p{Ll}/u.test(m) ? m : ""));
+  const noms = [];
+  for (let p of t.split(/\s*[;,\n]\s*|\s+(?:et|puis|par|rapportant|relayant|transféré par|remis par|sortis par|portée par)\s+/)) {
+    p = p.trim();
+    if (/^[a-z]+-[a-z]+$/.test(p)) p = p.split("-").map((x) => x[0].toUpperCase() + x.slice(1)).join(" ");
+    const m = NOM_PROPRE.exec(p);
+    if (m && !noms.includes(m[0].trim())) noms.push(m[0].trim());
+  }
+  const dedans = /\(([^)]*)\)/.exec(String(de || ""));
+  return noms.length || !dedans ? noms : nomsDe(dedans[1]);
+}
+function attendusDe(r) {
+  const t = ((mentionDe(r) || [""])[0] || "").replace(/\u00a0/g, " ");
+  const m = /^(?:Par|De|D’)\s*(.+?)(?:\s+depuis le .*)?$/.exec(t);
+  if (!m) return [];
+  if (m[1] === "vous" || m[1] === "votre part") return moi && moi.nom ? [moi.nom] : [];
+  return nomsDe(m[1]);
+}
+function listeDe(nom, noms, valeur, choisir) {
+  const lab = el("label", "rt-u");
+  lab.append(el("span", "sr", nom));
+  const s = el("select");
+  s.setAttribute("aria-label", nom);
+  const tous = el("option", null, nom);
+  tous.value = "";
+  s.append(tous);
+  for (const n of noms) {
+    const o = el("option", null, n);
+    o.value = n;
+    s.append(o);
+  }
+  s.value = noms.includes(valeur) ? valeur : "";
+  s.addEventListener("change", () => choisir(s.value));
+  lab.append(s);
+  return [lab, s];
+}
+function personnesDe(liste) {
+  const n = new Map();
+  for (const r of liste) for (const p of nomsDe(r.de)) n.set(p, (n.get(p) || 0) + 1);
+  const complet = new Map();
+  for (const p of n.keys()) if (!p.includes(" ")) {
+    const c = [...n.keys()].filter((x) => x.startsWith(p + " ")).sort((a, b) => n.get(b) - n.get(a))[0];
+    if (c) complet.set(p, c);
+  }
+  const garder = (p) => p.includes(" ") || p === "88Systems";
+  const de = (r) => [...new Set(nomsDe(r.de).map((p) => complet.get(p) || p).filter(garder))];
+  return { de, tous: [...new Set([...n.keys()].map((p) => complet.get(p) || p).filter(garder))].sort((a, b) => a.localeCompare(b, "fr")) };
+}
 
 function etatEtMention(r) {
   const [cle] = situation(r), [mot, classe] = ETATS_DEMANDE[cle];
@@ -169,7 +220,7 @@ function vueRetours([rets, autos]) {
   if (!groupes.some((g) => g[0] === filtres.g)) filtres.g = "";
   for (const [v, texte, garde] of groupes) {
     const b = bouton("gb-o", texte);
-    b.append(" ", el("span", null, liste.filter(garde).length));
+
     b.dataset.v = v;
     b.addEventListener("click", () => { filtres.g = v; filtrer(); });
     barre.append(b);
@@ -184,8 +235,24 @@ function vueRetours([rets, autos]) {
   lab.append(champ);
   const nouveau = bouton("btn rt-n", "＋ Nouvelle demande");
   nouveau.addEventListener("click", () => ouvrirNouveau(autos.automatisations, nouveau));
+  const gens = personnesDe(liste);
+  const attendus = [...new Set(liste.flatMap(attendusDe))].sort((a, b) => a.localeCompare(b, "fr"));
+  if (!gens.tous.includes(filtres.u)) filtres.u = "";
+  if (!attendus.includes(filtres.a)) filtres.a = "";
+  const [labU, choixU] = listeDe("Demandeur", gens.tous, filtres.u, (v) => { filtres.u = v; filtrer(); });
+  const [labA, choixA] = listeDe("En attente de", attendus, filtres.a, (v) => { filtres.a = v; filtrer(); });
+  const pastilles = el("div", "rt-pa");
+  pastilles.setAttribute("role", "group");
+  pastilles.setAttribute("aria-label", "État en cours");
+  for (const e of ["", ...ETATS_EN_COURS]) {
+    const b = bouton("rt-p", "");
+    b.dataset.e = e;
+    b.addEventListener("click", () => { filtres.e = filtres.e === e ? "" : e; filtrer(); });
+    pastilles.append(b);
+  }
   const outils = el("div", "outils ligne rt-outils");
-  outils.append(barre, el("span", "rt-sp"), lab, nouveau);
+  outils.append(barre, el("span", "rt-sp"), labU, labA, lab, nouveau, pastilles);
+  if (typeof menus !== "undefined") { menus.poser(choixU); menus.poser(choixA); }
 
   if (!liste.length) {
     return [el("h1", null, "Demandes"), outils, vueVide("Aucune demande pour l'instant",
@@ -243,11 +310,21 @@ function vueRetours([rets, autos]) {
     for (const b of barre.children) b.setAttribute("aria-pressed", String(b.dataset.v === filtres.g));
     const garde = (groupes.find((g) => g[0] === filtres.g) || groupes[0])[2];
     let total = 0;
+    const comptes = new Map();
     for (const [l, r] of lignes) {
       const texte = `${numeroTicket(r.id)} ${r.objet} ${r.demande} ${r.nom} ${r.de}`.toLowerCase();
-      const ok = garde(r) && (!filtres.q || texte.includes(filtres.q));
+      const avant = garde(r) && (!filtres.u || gens.de(r).includes(filtres.u)) && (!filtres.a || attendusDe(r).includes(filtres.a))
+        && (!filtres.q || texte.includes(filtres.q));
+      const ok = avant && (!filtres.e || situation(r)[0] === filtres.e);
       l.hidden = !ok;
       total += ok ? 1 : 0;
+      if (avant) comptes.set(situation(r)[0], (comptes.get(situation(r)[0]) || 0) + 1), comptes.set("", (comptes.get("") || 0) + 1);
+    }
+    for (const b of pastilles.children) {
+      const n = comptes.get(b.dataset.e) || 0;
+      b.replaceChildren(b.dataset.e ? ETATS_DEMANDE[b.dataset.e][0] : "Tout", " ", el("span", null, n));
+      b.setAttribute("aria-pressed", String(b.dataset.e === filtres.e));
+      b.hidden = b.dataset.e !== "" && n === 0 && b.dataset.e !== filtres.e;
     }
     vide.hidden = total > 0;
     carte.hidden = total === 0;
