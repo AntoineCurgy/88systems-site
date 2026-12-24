@@ -1285,7 +1285,8 @@ function fermerDemande() {
 }
 
 function boutonAcces(cible, avis) {
-  const quoi = cible.rapport ? `au rapport « ${cible.rapport} »` : `à l'automatisation « ${cible.nom} »`;
+  const quoi = cible.rapport ? `au rapport « ${cible.rapport} »`
+    : cible.application ? `à l'application « ${cible.application} »` : `à l'automatisation « ${cible.nom} »`;
   const b = bouton("btn btn-s acces-b");
   b.append(ico("cadenas", 14), "Demander l'accès");
   b.setAttribute("aria-label", "Demander l'accès " + quoi);

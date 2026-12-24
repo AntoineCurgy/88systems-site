@@ -21,6 +21,13 @@ function carteAppli(a) {
   li.append(el("h2", "ap-nom", nom));
   const quoi = e.description || a.objectif;
   li.append(el("p", "ap-quoi", quoi || ""));
+  if (!e.ecriture) {
+    li.classList.add("restreint");
+    const pied = el("div", "ap-pied");
+    pied.append(boutonAcces({ id: a.id, nom, application: nom }));
+    li.append(pied);
+    return li;
+  }
   const ouvrir = el("a", "btn b-l");
   ouvrir.href = url;
   ouvrir.setAttribute("aria-label", "Ouvrir " + nom);
@@ -37,7 +44,7 @@ function carteAppli(a) {
 function vueApplications([autos]) {
   const applis = autos.automatisations.filter((a) => a.ecran);
   const q = new URLSearchParams(location.search), voulu = q.get("ecran") || nomDeChemin();
-  const ouvert = voulu && applis.find((a) => a.id === voulu || (a.ecran.court && a.ecran.court === voulu));
+  const ouvert = voulu && applis.find((a) => a.ecran.ecriture && (a.id === voulu || (a.ecran.court && a.ecran.court === voulu)));
   q.delete("ecran");
   const reste = q.toString() ? "?" + q : "";
   if (ouvert) {
