@@ -383,7 +383,7 @@ const DROITS = (() => {
       });
       ret.addEventListener("click", () => {
         const b = el("div", "dr-ng"), oui = bouton("btn btn-s", "Retirer du portail"), non = bouton("btn btn-s", "Annuler");
-        b.append(el("p", "dr-c-s", "Retirer « " + p.nom + " » ? Cette personne perd ses groupes, ses droits et ses emails. Avec une adresse de l'entreprise, elle peut encore se connecter, sans voir aucun rapport."), oui, non);
+        b.append(el("p", "dr-c-s", "Retirer « " + p.nom + " » ? Cette personne perd ses groupes, ses droits et ses emails, et ne peut plus se connecter : une session ouverte se ferme."), oui, non);
         gestes.replaceWith(b); non.focus();
         non.addEventListener("click", () => fiche());
         oui.addEventListener("click", async () => { if (await retirerPersonne(p)) { choisi = (M.personnes.slice().sort(parNom)[0] || {}).ini; liste(); fiche(); } });
