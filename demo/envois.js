@@ -215,7 +215,7 @@ function ouvrirEnvoi(e, depuis) {
       return;
     }
     const texte = el("div", "ml-texte", e.apercu || "—");
-    attente.replaceWith(texte, el("p", "ml-n", "Seul le texte de cet email a été gardé, sans sa mise en forme."));
+    attente.replaceWith(texte, el("p", "ml-n", statut === 200 ? "Seul le texte de cet email a été gardé, sans sa mise en forme." : PANNE_SERVICE));
   });
 }
 

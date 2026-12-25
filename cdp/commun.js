@@ -356,8 +356,11 @@ function cleDe(source) { return (moi ? moi.adresse : "?") + ":" + (source.cle ||
 
 async function suivre(sources, rendre) {
   const caches = sources.map((s) => relire(cleDe(s)));
-  const complet = caches.every((c) => c !== null);
-  if (complet) rendre(caches, true);
+  let complet = caches.every((c) => c !== null);
+  if (complet) {
+    try { rendre(caches, true); }
+    catch (_) { complet = false; }
+  }
   let frais;
   try {
     frais = await Promise.all(sources.map(lire));
@@ -369,6 +372,25 @@ async function suivre(sources, rendre) {
   }
   sources.forEach((s, i) => stocker(cleDe(s), frais[i]));
   if (!complet || JSON.stringify(frais) !== JSON.stringify(caches)) rendre(frais, !complet);
+}
+
+async function relireEnPlace(sources, affiche, rendre, plusTard) {
+  let frais;
+  try {
+    frais = await Promise.all(sources.map(lire));
+  } catch (err) {
+    if (err instanceof SessionPerdue) return sessionPerdue();
+    horsLigne();
+    return plusTard();
+  }
+  sources.forEach((s, i) => stocker(cleDe(s), frais[i]));
+  if (JSON.stringify(frais) === JSON.stringify(affiche) && !estHorsLigne()) return plusTard();
+  rendre(frais);
+}
+
+function estHorsLigne() {
+  const m = $("maj");
+  return Boolean(m && m.textContent.includes("hors ligne"));
 }
 
 function horsLigne() {
@@ -675,9 +697,17 @@ function titreAuBandeau() {
 
 function poser(noeuds, premier) {
   const zone = $("contenu");
+  const a = premier ? null : document.activeElement;
+  const tape = a && zone.contains(a) && a.matches(".cherche input") ? [a.value, a.selectionStart, a.selectionEnd] : null;
   zone.replaceChildren(...noeuds);
   titreAuBandeau();
   suivreCoupes(zone);
+  const champ = tape && zone.querySelector(".cherche input");
+  if (champ) {
+    champ.value = tape[0];
+    champ.focus({ preventScroll: true });
+    champ.setSelectionRange(tape[1], tape[2]);
+  }
   if (premier) {
     const h1 = zone.querySelector("h1");
     if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }

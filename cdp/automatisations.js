@@ -162,16 +162,20 @@ function ligneAuto(a) {
   return b;
 }
 
+let affichees = null;
+function afficherAutos(d, premier) {
+  const ouverte = panneauMode === "fiche";
+  affichees = d;
+  poser(vueAutomatisations(d), premier);
+  if (premier || ouverte) suivreAdresse();
+}
+
 let relectureAutos = null;
 function relireAutosBientot() {
   if (relectureAutos) return;
   relectureAutos = setTimeout(() => {
     relectureAutos = null;
-    suivre([SOURCES.autos, SOURCES.agents], (dd, premier) => {
-      const ouverte = panneauMode === "fiche";
-      poser(vueAutomatisations(dd), premier);
-      if (premier || ouverte) suivreAdresse();
-    });
+    relireEnPlace([SOURCES.autos, SOURCES.agents], affichees, (d) => afficherAutos(d, false), relireAutosBientot);
   }, 15000);
 }
 
@@ -211,8 +215,4 @@ function suivreAdresse() {
 
 window.addEventListener("popstate", suivreAdresse);
 
-demarrer(() => suivre([SOURCES.autos, SOURCES.agents], (d, premier) => {
-  const ouverte = panneauMode === "fiche";
-  poser(vueAutomatisations(d), premier);
-  if (premier || ouverte) suivreAdresse();
-}));
+demarrer(() => suivre([SOURCES.autos, SOURCES.agents], afficherAutos));

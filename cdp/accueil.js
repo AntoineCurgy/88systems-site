@@ -580,6 +580,7 @@ function carteDesOutils(eco, autosD) {
 
 function vueAccueil([autosD0, rapsD, agD]) {
   majBandeau(rapsD.maj || autosD0.maj);
+  if (carteEnPanne) horsLigne();
   const autosD = { ...autosD0, automatisations: autosD0.automatisations.map((a) => a.publiee === false ? { ...a, statut: "construction" } : a) };
   const autos = autosD.automatisations;
   const agents = agD.agents.filter((a) => a.etape > 0);
@@ -711,9 +712,11 @@ function carteDuSI(autosD, agents) {
   const eco = (outilsVisibles() && ECO_OUTILS) || ecoDesFlux(autosD, agents);
   if (eco) return carteDesOutils(eco, autosD);
   const sec = el("section", "carte cf"), ch = el("div", "c-h"), h2 = el("h2", null, "La carte de votre système d'information");
-  ch.append(h2); sec.append(ch, el("p", "cf-sous", "Aucun système n'est encore relié par une automatisation."));
+  ch.append(h2); sec.append(ch, el("p", "cf-sous", carteEnPanne ? PANNE_SERVICE : "Aucun système n'est encore relié par une automatisation."));
   return sec;
 }
+
+let carteEnPanne = false;
 
 demarrer(async () => {
   let dernier = null;
@@ -722,9 +725,13 @@ demarrer(async () => {
     ECO_OUTILS = relire(cleDe(src));
     rafraichirCarte = () => appeler("GET", src.chemin).then(({ statut, donnees }) => {
       const neuf = statut === 200 && donnees && Array.isArray(donnees.outils) && Array.isArray(donnees.liaisons) ? donnees : null;
-      if (neuf) stocker(cleDe(src), neuf); else oublier(cleDe(src));
-      if (JSON.stringify(neuf) === JSON.stringify(ECO_OUTILS)) return;
-      ECO_OUTILS = neuf;
+      if (statut === 401) return;
+      const avant = carteEnPanne;
+      carteEnPanne = !neuf && statut !== 404;
+      if (neuf) stocker(cleDe(src), neuf); else if (!carteEnPanne) oublier(cleDe(src));
+      const carte = carteEnPanne ? ECO_OUTILS : neuf;
+      if (JSON.stringify(carte) === JSON.stringify(ECO_OUTILS) && avant === carteEnPanne) return;
+      ECO_OUTILS = carte;
       if (dernier) poser(vueAccueil(dernier), false);
     }).catch(() => {});
     rafraichirCarte();

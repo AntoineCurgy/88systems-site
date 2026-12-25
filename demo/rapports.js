@@ -164,13 +164,16 @@ function ligneRapport(r, avis, auto) {
   return tr;
 }
 
+let affiches = null;
+function afficherRapports(d, premier) { affiches = d; poser(vueRapports(d), premier); }
+
 let relectureRaf = null;
 function relireBientot() {
   if (relectureRaf) return;
   relectureRaf = setTimeout(() => {
     relectureRaf = null;
-    suivre([SOURCES.rapports, SOURCES.autos], (d, premier) => poser(vueRapports(d), premier));
+    relireEnPlace([SOURCES.rapports, SOURCES.autos], affiches, (d) => afficherRapports(d, false), relireBientot);
   }, 15000);
 }
 
-demarrer(() => suivre([SOURCES.rapports, SOURCES.autos], (d, premier) => poser(vueRapports(d), premier)));
+demarrer(() => suivre([SOURCES.rapports, SOURCES.autos], afficherRapports));

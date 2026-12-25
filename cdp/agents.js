@@ -50,11 +50,12 @@ function ouvrirFiche(id) {
 }
 
 function barreVue(autosD, nAgents) {
-  const nA = compter(autosD.automatisations);
+  const autos = autosD.automatisations.filter((a) => !a.a_venir), nA = compter(autos);
   const barreA = el("div", "gb-barre");
   barreA.setAttribute("role", "group");
   barreA.setAttribute("aria-label", "Vue");
-  for (const [v, t, k] of [["", "Toutes", autosD.automatisations.length], ["ok", "Fonctionnelles", nA.ok], ["panne", "Interrompues", nA.panne], ["construction", "En construction", nA.construction]]) {
+  for (const [v, t, k] of [["", "Toutes", autos.length], ["ok", "Fonctionnelles", nA.ok], ["panne", "Interrompues", nA.panne],
+                           ...(nA.construction ? [["construction", "En construction", nA.construction]] : [])]) {
     const a = el("a", "gb-o", t);
     a.href = "automatisations.html" + (v ? "?" + new URLSearchParams({ statut: v }) : "");
     a.setAttribute("aria-pressed", "false");
