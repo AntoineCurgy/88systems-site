@@ -107,7 +107,6 @@ function caseAgent(a) {
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CF_L = 960, CF_H = 420;
-const CF_COUL = { ok: "var(--vert)", partiel: "var(--ambre)", panne: "var(--rouge)", construction: "var(--pale)" };
 const CF_ACCES = /illisible|injoignable|indisponible|unavailable|ne r[ée]pond pas|timed? ?out|d[ée]lai d[ée]pass[ée]|connexion|connection|refus[ée]? d'acc[eè]s|http error|http \d{3}/i;
 let VUE_CARTE = 0;
 const sansAccents = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -232,127 +231,6 @@ function iaPlace(a) {
   if (p.type === "systeme" && typeof p.systeme === "string") return { type: "systeme", sys: p.systeme };
   if (p.type === "toutes") return { type: "toutes" };
   return null;
-}
-
-function iaTitre(a) { return `Agent IA ${a.court} · ${a.nom} · ${etapeAg(a)}`; }
-
-function iaPilule(g, x, y, texte, titre) {
-  const w = 8 + texte.length * 6.2, s = sv("g", {}, g);
-  sv("rect", { x: x - w / 2, y: y - 8, width: w, height: 16, rx: 8, class: "ia-pil" }, s);
-  sv("text", { x, y: y + 3.4, class: "ia-pil-t" }, s).textContent = texte;
-  sv("title", {}, s).textContent = titre;
-}
-
-function iaDessin(svg, parNom, agents, choisir) {
-  const fond = sv("g", { class: "ia-fond" }), haut = sv("g", { class: "ia-agents" }), parSys = new Map();
-  for (const a of agents) {
-    const p = iaPlace(a);
-    if (!p) continue;
-    if (p.type === "systeme" && parNom.has(p.sys)) {
-      if (!parSys.has(p.sys)) parSys.set(p.sys, []);
-      parSys.get(p.sys).push(a);
-    }
-  }
-  for (const [s, liste] of parSys) {
-    const n = parNom.get(s), w = cfLargeur(n), h = cfHauteur(n);
-    sv("rect", { x: n.x - w / 2 - 9, y: n.y - h / 2 - 9, width: w + 18, height: h + 18, rx: h / 2 + 9, class: "ia-lueur" }, fond);
-    iaPilule(haut, n.x, n.y + h / 2 + 15, liste.map((a) => "IA" + a.court).join(" · "), liste.map(iaTitre).join("\n"));
-    if (choisir) choisir(haut.lastElementChild, n.montrer);
-  }
-  svg.insertBefore(fond, svg.children[1]);
-  svg.append(haut);
-}
-
-function cfDessin(g, detail, agents) {
-  const centre = cfPlacer(g);
-  const svg = sv("svg", { viewBox: `0 0 ${CF_L} ${CF_H}`, role: "img", "aria-label": "Les systèmes et leurs échanges, avec leur statut" });
-  const defs = sv("defs", {}, svg);
-  for (const [s, c] of Object.entries(CF_COUL)) {
-    const m = sv("marker", { id: "cf-" + s, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
-    sv("path", { d: "M0,1 L9,5 L0,9 z", style: `fill:${c}` }, m);
-  }
-  const parNom = new Map(g.noeuds.map((n) => [n.nom, n]));
-  const couchL = sv("g", {}, svg), couchN = sv("g", {}, svg);
-  const focus = (els) => {
-    svg.classList.toggle("focus", Boolean(els));
-    svg.querySelectorAll(".on").forEach((e) => e.classList.remove("on"));
-    (els || []).forEach((e) => e.classList.add("on"));
-  };
-  const annuler = () => { focus(null); detail.replaceChildren(el("p", "cf-aide", CF_AIDE)); };
-  const choisir = (cible, f) => {
-    cible.setAttribute("tabindex", "0");
-    cible.setAttribute("role", "button");
-    cible.addEventListener("click", (e) => { e.stopPropagation(); f(); });
-    cible.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f(); } });
-  };
-  svg.addEventListener("click", annuler);
-  sortirDehors(svg, annuler);
-  svg.addEventListener("keydown", (e) => { if (e.key === "Escape") annuler(); });
-  const agentsDe = (nom) => (agents || []).filter((x) => { const p = iaPlace(x); return p && p.type === "systeme" && p.sys === nom; });
-  for (const l of g.liens) {
-    const A = parNom.get(l.a), B = parNom.get(l.b);
-    const dir = l.dirige.size === 1 && !l.controle ? [...l.dirige][0] : null;
-    const [D, F] = dir && dir.startsWith(l.b + ">") ? [B, A] : [A, B];
-    const seul = l.controle && !l.dirige.size;
-    const d = cfChemin(D, F, D === centre || F === centre);
-    const p = sv("path", { d, class: "cf-e" + (seul ? " ctl" : ""), style: `stroke:${CF_COUL[l.statut]};stroke-width:${Math.min(1.6 + l.autos.length * 0.7, 7)}` }, couchL);
-    if (dir) p.setAttribute("marker-end", `url(#cf-${l.statut})`);
-    const zone = sv("path", { d, class: "cf-z" }, couchL);
-    const titre = `${cfNom(D.nom)} ${seul ? "↔" : dir ? "→" : "⇄"} ${cfNom(F.nom)} · ${pluriel(l.autos.length, "automatisation", "automatisations")}`;
-    sv("title", {}, zone).textContent = titre;
-    l.el = p;
-    choisir(zone, () => { focus([p, A.el, B.el]); cfDetail(titre, l.autos, detail); });
-  }
-  for (const n of g.noeuds) {
-    const w = cfLargeur(n), h = cfHauteur(n);
-    const a = sv("g", { class: "cf-n" }, couchN);
-    sv("rect", { x: n.x - w / 2, y: n.y - h / 2, width: w, height: h, rx: h / 2, style: `stroke:${CF_COUL[n.statut]}` }, a);
-    sv("circle", { cx: n.x - w / 2 + 14, cy: n.y, r: 4, style: `fill:${CF_COUL[n.statut]}` }, a);
-    sv("text", { x: n.x + 8, y: n.y + 4.5, "text-anchor": "middle", class: n.grand ? "g" : "" }, a).textContent = cfNom(n.nom);
-    sv("title", {}, a).textContent = `${cfNom(n.nom)} · ${pluriel(n.autos.length, "automatisation", "automatisations")}`;
-    n.el = a;
-    n.montrer = () => {
-      const liens = g.liens.filter((l) => l.a === n.nom || l.b === n.nom);
-      const ags = agentsDe(n.nom);
-      focus([a, ...liens.map((l) => l.el), ...[...n.voisins].map((v) => parNom.get(v).el)]);
-      cfDetail(`${cfNom(n.nom)} · ${pluriel(n.autos.length, "automatisation", "automatisations")}` +
-        (ags.length ? ` · ${pluriel(ags.length, "agent IA", "agents IA")}` : ""), n.autos, detail, ags,
-        "automatisations.html?" + new URLSearchParams({ sys: n.nom }));
-    };
-    choisir(a, n.montrer);
-  }
-  return svg;
-}
-
-function carteDesFlux(autosD, agents) {
-  const g = grapheFlux(autosD);
-  const sec = el("section", "carte cf");
-  sec.setAttribute("aria-labelledby", "titre-cf");
-  const ch = el("div", "c-h");
-  const h2 = el("h2", null, "Carte des flux");
-  h2.id = "titre-cf";
-  const leg = el("p", "legende");
-  for (const [s, texte] of [["ok", "fonctionnel"], ["panne", "injoignable ou en échec"], ["construction", "en construction"]]) {
-    const x = el("span");
-    x.append(pastille(s), texte);
-    leg.append(x);
-  }
-  for (const [c, texte] of [["", "flux"], [" ctl", "contrôle"]]) {
-    const x = el("span", "cf-lg");
-    x.append(el("i", "cf-tr" + c), texte);
-    leg.append(x);
-  }
-  ch.append(h2, leg);
-  if (!g.noeuds.length) {
-    sec.append(ch, el("p", "cf-sous", "Aucun système n'est encore relié par une automatisation."));
-    return sec;
-  }
-  const detail = el("div", "cf-d");
-  detail.append(el("p", "cf-aide", CF_AIDE));
-  const corps = el("div", "cf-corps");
-  corps.append(cfDessin(g, detail, agents), detail);
-  sec.append(ch, corps);
-  return sec;
 }
 
 let ECO_OUTILS = null;
