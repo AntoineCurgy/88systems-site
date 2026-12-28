@@ -1,9 +1,21 @@
 "use strict";
 
+var choixDuJour=(function(){
+ var CLE='kcp-factures-choix',K=['compte','code_tva','projet'];
+ function lire(){var j=new Date().toLocaleDateString('sv'),m=null;try{m=JSON.parse(localStorage.getItem(CLE)||'null');}catch(e){}return m&&m.jour===j&&m.o&&typeof m.o==='object'?m:{jour:j,o:{}};}
+ function couple(d){var p=d&&d.querySelector('.pas'),x=d&&d.querySelector('input.four-ref,select.choix-four'),f='',i,o;
+  if(x&&x.tagName==='SELECT'){o=x.options[x.selectedIndex];f=x.value&&o&&o.dataset.yooz||'';}else if(x){i=x.value.lastIndexOf(' · ');f=i>0?x.value.slice(i+3).trim():'';}
+  if(!f){x=d&&d.querySelector('.cf input[data-four-prepare]');f=x&&x.dataset.fourPrepare||'';}
+  return p&&p.dataset.soc&&f?p.dataset.soc+'|'+f:'';}
+ return {couple:couple,retenir:function(d,corr){var c=couple(d),m=lire(),t;if(!c)return;t=m.o[c]=m.o[c]||{};
+   [corr||{}].concat((corr||{}).lignes||[]).forEach(function(l){K.forEach(function(k){if(!l[k])return;t[k]=[l[k]].concat((t[k]||[]).filter(function(v){return v!==l[k];})).slice(0,3);});});
+   try{localStorage.setItem(CLE,JSON.stringify(m));}catch(e){}},
+  ajouter:function(el,C){var k=el.dataset&&el.dataset.k,d=K.indexOf(k)>=0&&el.closest('.det'),t=d&&(lire().o[couple(d)]||{})[k]||[];
+   return t.map(function(v){return {code:v,jour:true};}).concat(C);}};})();
 var menus=(function(){
- function opts(el){var r=toutes(el),C=[],haut=[],pris={};try{C=JSON.parse(el.dataset.candidats||'[]');}catch(e){}
+ function opts(el){var r=toutes(el),C=[],haut=[],pris={};try{C=JSON.parse(el.dataset.candidats||'[]');}catch(e){}if(typeof choixDuJour!=='undefined')C=choixDuJour.ajouter(el,Array.isArray(C)?C:[]);
   C.forEach(function(c){var o=r.filter(function(x){return x.v.split(' · ')[0]===c.code;})[0]||(r.length?null:{v:c.code,t:c.code});if(!o||pris[o.v])return;pris[o.v]=1;
-   haut.push({v:o.v,t:o.t,g:'Déjà choisis pour ce fournisseur',n:c.ailleurs?'autres sociétés':c.fois+' fois'});});
+   haut.push({v:o.v,t:o.t,g:'Déjà choisis pour ce fournisseur',n:c.jour?'aujourd’hui':c.ailleurs?'autres sociétés':c.fois+' fois'});});
   return haut.length?haut.concat(r.filter(function(x){return !pris[x.v];}).map(function(x){return {v:x.v,t:x.t,s:x.s,n:x.n,g:x.g||'Toutes les valeurs'};})):r;}
  function toutes(el){if(el.tagName==='SELECT'){var r=[];[].forEach.call(el.querySelectorAll('option'),function(o){if(o.value===''){if(el.closest('.choix'))r.push({v:'',t:'Tous'});else if(el.dataset.aucun&&el.value)r.push({v:'',t:el.dataset.aucun});return;}
    r.push({v:o.value,t:o.textContent,g:o.parentNode.tagName==='OPTGROUP'?o.parentNode.label:''});});return r;}

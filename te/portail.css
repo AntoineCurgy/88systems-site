@@ -1157,6 +1157,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background-color: var
 .eco .n text { font-size: var(--t-petit); font-weight: 500; fill: var(--encre); text-anchor: middle; }
 .eco .n.g text { font-size: var(--t-titre-carte); }
 .eco .n[data-e="vif"] rect { stroke: var(--vert); }
+.eco .lien[data-p="panne"], .eco .n[data-p="panne"] rect { stroke: var(--rouge); }
 .eco .n[data-e="venir"] rect { stroke: var(--marque); stroke-dasharray: 2 5; }
 .eco .n.bleu rect { stroke: var(--marque); stroke-width: 2.2; stroke-dasharray: none; }
 .eco .n[data-e="seul"] { opacity: .35; }
@@ -1198,7 +1199,8 @@ input[type="search"]::-webkit-search-cancel-button:hover { background-color: var
 
 .eco .cf-g .legende:has(.cf-ai) { width: 100%; }
 .eco .legende .cf-ai { margin-left: auto; padding-left: var(--s3); border-left: 1px solid var(--bord); color: var(--discret); }
-.eco .pt-v, .eco .pt-a, .eco .pt-b { display: inline-block; width: 20px; border-top: 4px solid var(--vert); vertical-align: middle; }
+.eco .pt-v, .eco .pt-r, .eco .pt-a, .eco .pt-b { display: inline-block; width: 20px; border-top: 4px solid var(--vert); vertical-align: middle; }
+.eco .pt-r { border-top-color: var(--rouge); }
 .eco .pt-a { border-top: 2px solid var(--bord); }
 .eco .pt-b { border-top: 2px dashed var(--marque); }
 

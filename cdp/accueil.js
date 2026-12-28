@@ -445,7 +445,7 @@ function carteDesOutils(eco, autosD) {
     if (RANGEMENT.ouvert) setTimeout(() => remplirRangement(), 0);
   }
   if (bs.children.length) ch.append(bs);
-  for (const [c, texte] of [["pt-v", "relié par nos automatisations"], ["pt-a", "échange existant"], ["pt-b", "à venir"]]) {
+  for (const [c, texte] of [["pt-v", "relié par nos automatisations"], ["pt-r", "interrompu"], ["pt-a", "échange existant"], ["pt-b", "à venir"]]) {
     const x = el("span", "cf-lg"); x.append(el("i", c), texte); leg.append(x);
   }
   leg.append(el("span", "cf-lg cf-ai", CF_AIDE));
@@ -545,11 +545,15 @@ function carteDesOutils(eco, autosD) {
       l.vis = new Set(l.autos.filter(v.autos).map((a) => a.id));
       const vient = Boolean(v.avenir) && l.avenir.length > 0;
       l.el.dataset.e = l.vis.size ? "vif" : vient ? "venir" : l.auj ? "auj" : "rien";
+      l.el.dataset.p = l.autos.some((a) => l.vis.has(a.id) && statutDe(a) === "panne") ? "panne" : "";
       l.z.style.pointerEvents = vu(l) ? "" : "none";
     }
     for (const l of liens) if (l.el.dataset.e === "vif") g2.append(l.el, l.z);
+    for (const l of liens) if (l.el.dataset.p) g2.append(l.el, l.z);
     for (const n of N.values()) {
       const t = liens.filter((l) => (l.a === n.nom || l.b === n.nom) && vu(l));
+      const vifs = t.filter((l) => l.el.dataset.e === "vif");
+      n.el.dataset.p = vifs.length && vifs.every((l) => l.el.dataset.p) ? "panne" : "";
       n.el.classList.toggle("bleu", Boolean(v.avenir) && t.some((l) => l.el.dataset.e === "venir"));
       n.el.dataset.e = t.some((l) => l.el.dataset.e === "vif") ? "vif" : !t.length ? "seul" : t.every((l) => l.el.dataset.e === "venir") && !t.some((l) => l.auj) ? "venir" : "auj";
     }
