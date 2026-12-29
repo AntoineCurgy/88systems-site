@@ -24,6 +24,14 @@ function confirmee(q) {
   titre.focus();
 }
 
+function insecables(racine) {
+  const noeuds = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+  while (noeuds.nextNode()) {
+    const n = noeuds.currentNode;
+    n.data = n.data.replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0").replace(/« /g, "«\u00a0").replace(/ (?=[»:;?!%€])/g, "\u00a0");
+  }
+}
+
 function vueReponse(d, code, jeton) {
   const q = d.question, fen = el("form");
   fen.noValidate = true;
@@ -33,13 +41,15 @@ function vueReponse(d, code, jeton) {
     code, perdu: "Ce lien ne fonctionne plus : ouvrez le dernier email reçu.",
     verrou: `Cette réponse est enregistrée et ne change plus. Pour changer d'avis, faites une nouvelle demande au portail, ou écrivez à ${CONTACT}.`, poster: (corps, delai) => parLien("POST", "/reponse", corps, delai, jeton), fini: confirmee,
   });
-  const cas = el("div"), reponse = el("div"), deux = el("div", "rp-2");
-  cas.append(f.pourquoi, f.faits, ...f.gestes, ...f.risque);
+  const cas = el("div", "rp-b"), reponse = el("div", "rp-b"), deux = el("div", "rp-2");
+  reponse.append(el("h2", "rp-t", q.repondre ? "Votre réponse" : "La question"));
+  cas.append(el("h2", "rp-t", "La situation"), f.pourquoi, f.faits, ...f.gestes, ...f.risque);
   deux.append(cas, reponse);
   fen.append(el("h1", null, q.objet), deux);
   if (!q.repondre) {
     reponse.append(el("p", "qn-q", q.question), f.deja);
     if (!fermee(q) && !q.verrouillee) reponse.append(el("p", "discret", "Cette question est posée à une autre personne : vous pouvez la lire, sans y répondre."));
+    insecables(fen);
     return montrer(false, fen);
   }
   const qui = el("p", "rp-q", `Vous répondez en tant que ${d.nom}.`), pasMoi = bouton("lien", "Ce n'est pas moi"), pied = el("div", "rp-p");
@@ -49,6 +59,7 @@ function vueReponse(d, code, jeton) {
   qui.append(el("br"), pasMoi);
   pied.append(qui, f.envoyer);
   reponse.append(f.deja, f.choix, f.labZone, f.zone, f.pieces, pied, f.message);
+  insecables(fen);
   montrer(false, fen);
   if (code !== null) f.viser();
 }
