@@ -129,14 +129,16 @@ function ligneRapport(r, avis, auto) {
     nom.append(colonneAction(cadenas(14)), String(r.sujet));
     action.append(boutonAcces({ id: r.automatisation, nom: r.sujet, rapport: String(r.sujet) }, avis));
   } else {
-    nom.append(colonneAction(null), String(r.sujet));
+    nom.append(colonneAction(null));
     const outilsL = el("span", "dm-g");
     outilsL.append(boutonDemande({ id: r.automatisation, nom: r.sujet, rapport: String(r.sujet) }, "dm-b"));
     if (r.arrete_au_choix) outilsL.append(boutonArrete(r, String(r.sujet), "/api/rapports/" + encodeURIComponent(r.id) + "/rafraichir",
                                                        date, avis, relireBientot));
     if (r.rafraichir) nom.firstChild.append(boutonRafraichir(r, r.sujet, "/api/rapports/" + encodeURIComponent(r.id) + "/rafraichir",
                                                              date, avis, relireBientot, "Rafraîchir ce rapport"));
-    nom.append(outilsL);
+    const ligneNom = el("span", "nom-l");
+    ligneNom.append(el("span", "nom-t", String(r.sujet)), outilsL);
+    nom.append(ligneNom);
     const t = tag(etatAffiche(r));
     if (t) etat.append(t);
     const h = heureDe(r.produit_le);

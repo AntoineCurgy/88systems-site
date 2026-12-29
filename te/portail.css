@@ -1061,6 +1061,10 @@ div.la-tete-l { border-bottom: 0; padding-top: var(--s1); padding-bottom: var(--
 .la-tete > span { color: var(--surface); font-weight: 600; font-size: var(--t-petit); }
 .gd.eq td, .gd.eq tbody th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.gd.eq .nom-l { display: flex; align-items: center; }
+.gd.eq .nom-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gd.eq .nom-l > .dm-g { flex: none; }
+
 :where(.carte thead th) { position: relative; z-index: 1; }
 .carte thead th, .la-tete-w { background-color: transparent !important; border-right: 0 !important; border-radius: 0 !important; }
 .carte thead th::before, .la-tete-w::before { content: ""; position: absolute; z-index: -2; left: -1px; right: -1px; top: 0; bottom: 0;

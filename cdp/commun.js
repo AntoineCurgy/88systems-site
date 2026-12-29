@@ -120,7 +120,10 @@ function equilibrerColonnes(table) {
   table.classList.add("eq");
   table.style.tableLayout = "fixed";
   cols.forEach((c, i) => { c.style.width = largeurs[i]; });
-  table.querySelectorAll("tbody td, tbody th").forEach((c) => { if (c.scrollWidth > c.clientWidth + 1 && !c.title) c.title = c.textContent.trim(); });
+  table.querySelectorAll("tbody td, tbody th").forEach((c) => {
+    const t = c.querySelector(".nom-t") || c;
+    if (t.scrollWidth > t.clientWidth + 1 && !c.title) c.title = c.textContent.trim();
+  });
   table.dataset.eqLignes = String(toutes.length) + ":" + (toutes[0].textContent || "").slice(0, 40) + ":" + innerWidth;
 }
 
