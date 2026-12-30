@@ -5,7 +5,7 @@ const API = (HOTE === "localhost" || HOTE === "127.0.0.1" || HOTE === "")
   ? "http://localhost:8790"
   : "https://api-portail-cdp.88systems.io";
 const DELAI = 15000;
-const CONTACT = "acurgy-ext@compagniedephalsbourg.com";
+const CONTACT = "antoine.curgy@88systems.io";
 const ETATS = { ok: ["Fonctionnel", "t-vert"], interrompu: ["Interrompu", "t-rouge"], construction: ["En construction", "t-ferme"],
                 illisible: ["Illisible", "t-rouge"] };
 const STATUTS = { ok: "Fonctionnelle", panne: "Interrompue", construction: "En construction" };
