@@ -8,6 +8,7 @@ function retour() {
   const [page, requete = ""] = r.split("?");
   if (page === "carte") return pageCarte(new URLSearchParams(requete));
   if (page === "ecran") return pageEcran(new URLSearchParams(requete));
+  if (page === "doc") return pageDoc(new URLSearchParams(requete));
   if (page === "page") return pageReservee(new URLSearchParams(requete));
   return PAGES.includes(page) ? page + (requete ? "?" + requete : "") : "index.html";
 }
@@ -22,6 +23,12 @@ function pageCarte(q) {
 function pageEcran(q) {
   const aut = q.get("aut") || "";
   return /^[A-Za-z0-9_]{1,40}$/.test(aut) ? API + "/api/automatisations/" + aut + "/page" : "index.html";
+}
+
+function pageDoc(q) {
+  const aut = q.get("aut") || "", onglet = q.get("onglet") || "";
+  if (!/^[A-Za-z0-9_]{1,40}$/.test(aut)) return "index.html";
+  return API + "/api/automatisations/" + aut + "/documentation/documentation" + (/^[a-z]{1,20}$/.test(onglet) ? "#" + onglet : "");
 }
 
 function pageReservee(q) {
