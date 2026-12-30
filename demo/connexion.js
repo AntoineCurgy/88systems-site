@@ -26,9 +26,8 @@ function pageEcran(q) {
 }
 
 function pageDoc(q) {
-  const aut = q.get("aut") || "", onglet = q.get("onglet") || "";
-  if (!/^[A-Za-z0-9_]{1,40}$/.test(aut)) return "index.html";
-  return API + "/api/automatisations/" + aut + "/documentation/documentation" + (/^[a-z]{1,20}$/.test(onglet) ? "#" + onglet : "");
+  const aut = q.get("aut") || "";
+  return /^[A-Za-z0-9_]{1,40}$/.test(aut) ? API + "/api/automatisations/" + aut + "/documentation/documentation" : "index.html";
 }
 
 function pageReservee(q) {
