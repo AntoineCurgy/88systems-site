@@ -293,6 +293,8 @@ function carteDesOutils(eco, autosD) {
   for (const a of eco.parFlux ? [] : autosD.automatisations) {
     if (statutDe(a) === "construction") continue;
     const s = (a.systemes || []).map(trouver).filter(Boolean);
+    const dits = s.length >= 2 ? [] : eco.liaisons.filter((l) => (l.a_venir || []).some((e) => (e.automatisations || []).includes(a.id)));
+    if (dits.length) { for (const k of new Set(dits.map((l) => paire(l.a, l.b)))) P.get(k).autos.push(a); continue; }
     const q = s.length >= 2 ? s : s.length && portail ? [s[0], portail] : null;
     if (!q || q[0] === q[1]) continue;
     const k = paire(q[0], q[1]);
