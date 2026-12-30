@@ -159,9 +159,10 @@ const cfLargeur = (n) => Math.round(cfNom(n.nom).length * (n.grand ? 8.6 : 7.8) 
 const cfHauteur = (n) => n.grand ? 38 : 30;
 
 function cfBord(n, vx, vy) {
-  const dx = vx - n.x, dy = vy - n.y, w = cfLargeur(n) / 2 + 3, h = cfHauteur(n) / 2 + 3;
-  const k = Math.min(dx ? w / Math.abs(dx) : Infinity, dy ? h / Math.abs(dy) : Infinity, 1);
-  return { x: n.x + dx * k, y: n.y + dy * k };
+  const dx = vx - n.x, dy = vy - n.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+  const r = cfHauteur(n) / 2, m = cfLargeur(n) / 2 - r, plat = uy ? r / Math.abs(uy) : Infinity;
+  const t = Math.min(Math.abs(ux) * plat <= m ? plat : m * Math.abs(ux) + Math.sqrt(Math.max(0, r * r - m * m * uy * uy)), l);
+  return { x: n.x + ux * t, y: n.y + uy * t };
 }
 
 function cfOrdre(noeuds) {
