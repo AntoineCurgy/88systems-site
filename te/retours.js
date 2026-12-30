@@ -394,7 +394,7 @@ function filDe(r) {
   }
   for (const m of r.emails || []) fil.push([aParis(m.le), `Email envoyé : ${m.objet}`]);
   for (const x of r.reponses || []) fil.push([x.le, `Réponse ${MOT_CANAL[x.canal] || ""} : ${x.texte}`.replace("  ", " ")]);
-  for (const q of r.questions || []) for (const x of q.reponses) fil.push([aParis(x.le), `Réponse de ${x.nom} : ${texteReponse(x)}`]);
+  for (const q of r.questions || []) for (const x of q.reponses) if (!x.tue) fil.push([aParis(x.le), `Réponse de ${x.nom} : ${texteReponse(x)}`]);
   const cle = (q) => String(q || "").replace("T", " ");
   return fil.sort((a, b) => cle(a[0]).localeCompare(cle(b[0])));
 }

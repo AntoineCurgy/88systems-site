@@ -98,6 +98,7 @@ function gestesDe(q) {
 
 function dejaRepondu(q) {
   const x = q.reponses[q.reponses.length - 1];
+  if (x && x.tue) return el("p", "qn-deja", "Une réponse est déjà arrivée.");
   return x ? el("p", "qn-deja", `${x.nom} a répondu le ${quandCourt(aParis(x.le))} : ${texteReponse(x)}`) : null;
 }
 
