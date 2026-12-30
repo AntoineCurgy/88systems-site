@@ -727,6 +727,9 @@ th[aria-sort=ascending] .tri::after{border-top:0;border-bottom:4px solid current
 .rt-p:focus-visible { outline: 2px solid var(--marque); outline-offset: 2px; }
 .rt-p[aria-pressed="true"] { color: var(--marque); font-weight: 500; background: var(--rail-on); border-color: var(--trait); }
 .rt-p[aria-pressed="true"] span { color: var(--marque); }
+
+.rt-outils .dd-p { min-width: 17rem; }
+.rt-outils .dd-o small { font-variant-numeric: tabular-nums; }
 .rt-u select { font: inherit; font-size: var(--t-petit); height: var(--h-controle); max-width: 15rem; padding: 0 2rem 0 var(--s2); color: var(--encre); background-color: var(--surface); border: 1px solid var(--bord-champ); border-radius: var(--r-bouton); -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c5e62' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .65rem center; background-size: 14px; }
 .rt-l { cursor: pointer; }
 .rt-num { font-size: inherit; }

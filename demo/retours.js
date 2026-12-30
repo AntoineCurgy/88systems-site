@@ -17,8 +17,8 @@ var menus=(function(){
   C.forEach(function(c){var o=r.filter(function(x){return x.v.split(' · ')[0]===c.code;})[0]||(r.length?null:{v:c.code,t:c.code});if(!o||pris[o.v])return;pris[o.v]=1;
    haut.push({v:o.v,t:o.t,g:'Déjà choisis pour ce fournisseur',n:c.jour?'aujourd’hui':c.ailleurs?'autres sociétés':c.fois+' fois'});});
   return haut.length?haut.concat(r.filter(function(x){return !pris[x.v];}).map(function(x){return {v:x.v,t:x.t,s:x.s,n:x.n,g:x.g||'Toutes les valeurs'};})):r;}
- function toutes(el){if(el.tagName==='SELECT'){var r=[];[].forEach.call(el.querySelectorAll('option'),function(o){if(o.value===''){if(el.closest('.choix'))r.push({v:'',t:'Tous'});else if(el.dataset.aucun&&el.value)r.push({v:'',t:el.dataset.aucun});return;}
-   r.push({v:o.value,t:o.textContent,g:o.parentNode.tagName==='OPTGROUP'?o.parentNode.label:''});});return r;}
+ function toutes(el){if(el.tagName==='SELECT'){var r=[];[].forEach.call(el.querySelectorAll('option'),function(o){if(o.value===''){if(el.closest('.choix'))r.push({v:'',t:'Tous',n:o.dataset.note||''});else if(el.dataset.aucun&&el.value)r.push({v:'',t:el.dataset.aucun});return;}
+   r.push({v:o.value,t:o.textContent,n:o.dataset.note||'',g:o.parentNode.tagName==='OPTGROUP'?o.parentNode.label:''});});return r;}
   var dl=document.getElementById(el.getAttribute('list'));
   return dl?[].map.call(dl.options,function(o){return {v:o.value,t:o.value,s:o.label&&o.label!==o.value?o.label:'',n:o.dataset.note||''};}):[];}
  function vide(el){if(el.tagName==='SELECT'&&el.options[0]&&el.options[0].value==='')return el.options[0].textContent;return el.getAttribute('placeholder')||'Choisir…';}
@@ -206,7 +206,15 @@ function listeDe(nom, noms, valeur, choisir) {
   s.value = noms.includes(valeur) ? valeur : "";
   s.addEventListener("change", () => choisir(s.value));
   lab.append(s);
-  return [lab, s];
+  const maj = (compte, total) => {
+    const garde = s.value;
+    const rang = noms.filter((n) => compte.get(n) || n === garde)
+      .sort((a, b) => (compte.get(b) || 0) - (compte.get(a) || 0) || a.localeCompare(b, "fr"));
+    const note = (o, n) => { o.dataset.note = String(n).replace(/\B(?=(\d{3})+$)/g, "\u202f"); return o; };
+    s.replaceChildren(note(tous, total), ...rang.map((n) => { const o = el("option", null, n); o.value = n; return note(o, compte.get(n) || 0); }));
+    s.value = garde;
+  };
+  return [lab, s, maj];
 }
 function personnesDe(liste) {
   const n = new Map();
@@ -260,8 +268,8 @@ function vueRetours([rets, autos]) {
   const attendus = [...new Set(liste.flatMap(attendusDe))].sort((a, b) => a.localeCompare(b, "fr"));
   if (!gens.tous.includes(filtres.u)) filtres.u = "";
   if (!attendus.includes(filtres.a)) filtres.a = "";
-  const [labU, choixU] = listeDe("Demandeur", gens.tous, filtres.u, (v) => { filtres.u = v; filtrer(); });
-  const [labA, choixA] = listeDe("En attente de", attendus, filtres.a, (v) => { filtres.a = v; filtrer(); });
+  const [labU, choixU, majU] = listeDe("Demandeur", gens.tous, filtres.u, (v) => { filtres.u = v; filtrer(); });
+  const [labA, choixA, majA] = listeDe("En attente de", attendus, filtres.a, (v) => { filtres.a = v; filtrer(); });
   const pastilles = el("div", "rt-pa");
   pastilles.setAttribute("role", "group");
   pastilles.setAttribute("aria-label", "État en cours");
@@ -348,11 +356,15 @@ function vueRetours([rets, autos]) {
     const garde = (groupes.find((g) => g[0] === filtres.g) || groupes[0])[2];
     let total = 0;
     const comptes = new Map();
+    const parU = new Map([["", 0]]), parA = new Map([["", 0]]), plus = (m, noms) => { for (const n of ["", ...new Set(noms)]) m.set(n, (m.get(n) || 0) + 1); };
     for (const [l, r] of lignes) {
       const texte = `${numeroTicket(r.id)} ${r.objet} ${r.demande} ${r.nom} ${r.de}`.toLowerCase();
-      const avant = garde(r) && (!filtres.u || gens.de(r).includes(filtres.u)) && (!filtres.a || attendusDe(r).includes(filtres.a))
-        && (!filtres.q || texte.includes(filtres.q));
-      const ok = avant && (!filtres.e || situation(r)[0] === filtres.e);
+      const base = garde(r) && (!filtres.q || texte.includes(filtres.q)), etat = !filtres.e || situation(r)[0] === filtres.e;
+      const de = base ? gens.de(r) : [], qui = base ? attendusDe(r) : [];
+      const okU = !filtres.u || de.includes(filtres.u), okA = !filtres.a || qui.includes(filtres.a);
+      if (base && etat && okA) plus(parU, de);
+      if (base && etat && okU) plus(parA, qui);
+      const avant = base && okU && okA, ok = avant && etat;
       l.hidden = !ok;
       total += ok ? 1 : 0;
       if (avant) comptes.set(situation(r)[0], (comptes.get(situation(r)[0]) || 0) + 1), comptes.set("", (comptes.get("") || 0) + 1);
@@ -363,6 +375,8 @@ function vueRetours([rets, autos]) {
       b.setAttribute("aria-pressed", String(b.dataset.e === filtres.e));
       b.hidden = b.dataset.e !== "" && n === 0 && b.dataset.e !== filtres.e;
     }
+    majU(parU, parU.get(""));
+    majA(parA, parA.get(""));
     vide.hidden = total > 0;
     carte.hidden = total === 0;
   }
