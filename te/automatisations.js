@@ -124,7 +124,7 @@ function vueAutomatisations([donnees, agD]) {
   return [figerTete(tete), avecMenu(menu, enTeteW, sec, vide)];
 }
 
-const etatAuto = (st) => { const c = el("span", "la-et"); c.append(el("span", "tag " + ({ ok: "t-vert", panne: "t-rouge", construction: "t-ferme" })[st], STATUTS[st])); return c; };
+const etatAuto = (st, attendu) => { const c = el("span", "la-et"); c.append(el("span", "tag " + (attendu ? "t-ferme" : ({ ok: "t-vert", panne: "t-rouge", construction: "t-ferme" })[st]), attendu ? PAS_ENCORE : STATUTS[st])); return c; };
 function ligneAuto(a) {
   const st = statutDe(a);
   const b = el("div", "tiroir-l lb");
@@ -145,13 +145,13 @@ function ligneAuto(a) {
     d.textContent = `${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)} · ${motPassage(a.dernier.resultat)}`
                     + (a.test && a.dernier.resultat !== TEST ? " · " + TEST : "") + (a.rodage ? " · " + RODAGE : "");
     if (a.dernier.resultat === "alerte") d.classList.add("alerte");
-  } else d.append(el("span", "discret", "jamais lancée"));
+  } else d.append(el("span", "discret", a.premier_passage ? premierPassage(a) : "jamais lancée"));
   const outils = el("span", "la-o");
   outils.append(boutonDocumentation(a));
   const action = colonneAction(a.rafraichir ? boutonRafraichir(a, a.nom, "/api/automatisations/" + encodeURIComponent(a.id) + "/rafraichir",
                                                                 d, avisAutos, relireAutosBientot, "Rafraîchir cette automatisation") : null);
   la.append(el("span", "la-id mono", a.court || String(a.id).slice(-2)), action, nom,
-            el("span", "la-f la-sys", flux(a.flux)), etatAuto(st), histo, d, outils);
+            el("span", "la-f la-sys", flux(a.flux)), etatAuto(st, a.premier_passage), histo, d, outils);
   montrerRafraichissement(a, a.nom, d, avisAutos, relireAutosBientot);
   b.append(la);
   ouvrir.addEventListener("click", () => {

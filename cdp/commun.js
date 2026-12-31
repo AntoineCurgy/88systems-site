@@ -9,6 +9,8 @@ const CONTACT = "antoine.curgy@88systems.io";
 const ETATS = { ok: ["Fonctionnel", "t-vert"], interrompu: ["Interrompu", "t-rouge"], construction: ["En construction", "t-ferme"],
                 illisible: ["Illisible", "t-rouge"] };
 const STATUTS = { ok: "Fonctionnelle", panne: "Interrompue", construction: "En construction" };
+const PAS_ENCORE = "À venir";
+const premierPassage = (a) => "premier passage le " + jourCourt(a.premier_passage);
 const FIGE = "Historique figé";
 const TEST = "base de test";
 const RODAGE = "en rodage";
@@ -813,13 +815,13 @@ function ficheAutomatisation(a) {
   const nom = el("h2", "fi-nom", a.nom);
   nom.id = "panneau-titre";
   const statut = el("p", "fi-st " + st);
-  statut.append(pastille(st), STATUTS[st]);
+  statut.append(pastille(a.premier_passage ? "construction" : st), a.premier_passage ? PAS_ENCORE : STATUTS[st]);
   const objectif = a.objectif ? el("p", null, a.objectif) : el("p", "discret", "Objectif à écrire dans la feuille des réglages.");
   const sys = Array.isArray(a.systemes) && a.systemes.length ? a.systemes.join(", ") : flux(a.flux);
   const quand = el("p", null, [a.jours, a.heure].filter(Boolean).join(" à ") || "Non renseigné.");
   const dernier = a.fige ? el("p", null, FIGE)
     : a.dernier ? el("p", null, `${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)}`)
-    : el("p", "discret", "Jamais exécutée.");
+    : el("p", "discret", a.premier_passage ? "Premier passage le " + jourCourt(a.premier_passage) + "." : "Jamais exécutée.");
   const doc = a.documentation || {};
   const ens = doc.en_service;
   const version = ens && ens.version ? el("p", null, `Version ${ens.version}` + (ens.date ? ` · modifiée le ${dateLongue(ens.date)}` : ""))
