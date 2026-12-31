@@ -27,7 +27,7 @@ function vueAutomatisations([donnees, agD]) {
   majBandeau(donnees.maj);
   const autos = donnees.automatisations.filter((a) => !a.a_venir);
   if (!autos.length) {
-    return [el("h1", null, "Documentation"), vueVide("Aucune automatisation déployée",
+    return [el("h1", null, "Documentation"), ongletsDocumentation("automatisations"), vueVide("Aucune automatisation déployée",
       "Une automatisation fait chaque jour, seule, un travail répétitif entre vos logiciels, et vous en rend compte ici.")];
   }
   const n = compter(autos);
@@ -120,7 +120,7 @@ function vueAutomatisations([donnees, agD]) {
   outils.append(barre, el("span", "rt-sp"), lab);
   avisAutos.textContent = "";
   const tete = el("div", "tete-fixe");
-  tete.append(el("h1", null, "Documentation"), outils, avisAutos);
+  tete.append(el("h1", null, "Documentation"), ongletsDocumentation("automatisations"), outils, avisAutos);
   return [figerTete(tete), avecMenu(menu, enTeteW, sec, vide)];
 }
 

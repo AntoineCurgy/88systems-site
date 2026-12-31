@@ -6,32 +6,36 @@ function dateCarte(iso) {
 }
 
 function vueCartographie([d]) {
-  const carte = el("div", "carte ca");
-  if (d.publiee) {
-    const date = dateCarte(d.date);
-    carte.append(el("p", "ca-t", "La carte de votre système d'information"),
-      el("p", "discret", date ? `Mise à jour le ${date}.` : "Publiée."));
-    const lien = el("a", "btn ca-b");
-    lien.append(ico("carte", 15), "Ouvrir la cartographie");
-    lien.href = API + "/api/cartographie/page";
-    lien.target = "_blank";
-    lien.rel = "noopener";
-    lien.setAttribute("aria-label", "Ouvrir la cartographie (nouvel onglet)");
-    const gestes = el("div", "ca-g");
-    gestes.append(lien);
-    if (d.pdf) {
-      const pdf = el("a", "btn btn-s ca-b");
-      pdf.append(ico("telecharger", 15), "Télécharger en PDF");
-      pdf.href = API + "/api/cartographie/pdf";
-      pdf.setAttribute("aria-label", "Télécharger la cartographie en PDF");
-      gestes.append(pdf);
-    }
-    carte.append(gestes);
-  } else {
-    carte.append(el("p", "ca-t", "Cartographie en cours"),
+  const tete = el("div", "tete-fixe");
+  tete.append(el("h1", null, "Documentation"), ongletsDocumentation("cartographie"));
+  if (!d.publiee) {
+    const vide = el("div", "carte ca");
+    vide.append(el("p", "ca-t", "Cartographie en cours"),
       el("p", "discret", "La carte de votre système d'information sera ici dès qu'elle est publiée."));
+    return [figerTete(tete), vide];
   }
-  return [el("h1", null, "Cartographie"), carte];
+  const date = dateCarte(d.date), outils = el("div", "outils ligne ct-o");
+  outils.append(el("p", "discret", date ? `Mise à jour le ${date}` : "Publiée"), el("span", "rt-sp"));
+  if (d.pdf) {
+    const pdf = el("a", "btn btn-s");
+    pdf.append(ico("telecharger", 15), "Télécharger en PDF");
+    pdf.href = API + "/api/cartographie/pdf";
+    pdf.setAttribute("aria-label", "Télécharger la cartographie en PDF");
+    outils.append(pdf);
+  }
+  const grand = el("a", "btn btn-s");
+  grand.append(ico("carte", 15), "Ouvrir en grand");
+  grand.href = API + "/api/cartographie/page";
+  grand.target = "_blank";
+  grand.rel = "noopener";
+  grand.setAttribute("aria-label", "Ouvrir la cartographie en grand (nouvel onglet)");
+  outils.append(grand);
+  tete.append(outils);
+  const carte = el("div", "carte ct-c"), cadre = el("iframe");
+  cadre.src = API + "/api/cartographie/page?cadre=1";
+  cadre.title = "La carte de votre système d'information";
+  carte.append(cadre);
+  return [figerTete(tete), carte];
 }
 
 function lienVue() {

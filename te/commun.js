@@ -609,6 +609,19 @@ function pagesDuRail(pages) {
   }
 }
 
+function ongletsDocumentation(ici) {
+  const n = el("nav", "od");
+  n.setAttribute("aria-label", "Documentation");
+  for (const [page, titre, icone] of [["automatisations", "Automatisations", "livre"], ["cartographie", "Cartographie", "carte"]]) {
+    const a = el("a");
+    a.href = page + ".html";
+    a.append(ico(icone, 18), el("span", null, titre));
+    if (page === ici) a.setAttribute("aria-current", "page");
+    n.append(a);
+  }
+  return n;
+}
+
 function vueVide(titre, texte) {
   const c = el("div", "carte ca");
   c.append(el("p", "ca-t", titre), el("p", "discret", texte));
