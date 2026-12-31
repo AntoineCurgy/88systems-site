@@ -661,6 +661,16 @@ th[aria-sort=ascending] .tri::after{border-top:0;border-bottom:4px solid current
 .dm-pied .message { margin: 0; }
 .dm-ok { margin: var(--s1) 0 var(--s0); padding: var(--s2) var(--s2); border-left: 4px solid var(--vert); border-radius: 0 var(--r-bouton) var(--r-bouton) 0; background-color: var(--vert-f); font-size: var(--t-corps); }
 
+.dm-num { font-weight: 500; }
+.dm-txt { margin: var(--s2) 0 0; font-size: var(--t-corps); line-height: 1.5; }
+.dm-pas { list-style: none; display: flex; margin: var(--s3) 0 0; padding: 0; font-size: var(--t-petit); color: var(--discret); }
+.dm-pas li { flex: 1; position: relative; padding-top: 1.4rem; text-align: center; }
+.dm-pas li::before { content: ''; position: absolute; top: 0; left: 50%; width: 12px; height: 12px; margin-left: -6px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--bord); background-color: var(--surface); z-index: 1; }
+.dm-pas li + li::after { content: ''; position: absolute; top: 5px; right: 50%; width: 100%; height: 2px; background-color: var(--bord); }
+.dm-pas .pas-fait::before { background-color: var(--vert); border-color: var(--vert); }
+.dm-pas .pas-ici { color: var(--marque); font-weight: 500; }
+.dm-pas .pas-ici::before { border-color: var(--marque); }
+
 .qn-q { margin: 0 0 var(--s2); padding: 0; font-size: var(--t-corps); font-weight: 600; color: var(--encre); }
 .qn-c .qn-q { margin: 0; }
 .fi-s .rt-dl + p { margin-top: var(--s2); }

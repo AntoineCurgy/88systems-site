@@ -557,9 +557,9 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
                             "json", pieces.length ? DELAI_PIECES : undefined);
     if (r.statut === 200) {
       BROUILLONS.delete(cleB);
-      fen.replaceChildren(x, titre, el("p", "dm-ok", ticket
-        ? "Votre réponse est transmise à l'équipe. Elle apparaîtra dans l'historique de la demande à la prochaine mise à jour."
-        : "Votre demande est transmise. Elle apparaîtra dans ce tableau, avec son état, à la prochaine mise à jour."));
+      fen.replaceChildren(x, titre, ...(ticket
+        ? [el("p", "dm-ok", "Votre réponse est transmise à l'équipe. Elle apparaîtra dans l'historique de la demande à la prochaine mise à jour.")]
+        : avisDemande(titre, r.donnees)));
       x.focus();
       return;
     }

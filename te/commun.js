@@ -1365,6 +1365,15 @@ function boutonDemande(cible, classe, texte) {
   return b;
 }
 
+function avisDemande(titre, donnees) {
+  titre.textContent = "Merci, votre demande est enregistrée";
+  const numero = donnees && donnees.numero;
+  const pas = el("ol", "dm-pas");
+  for (const [mot, etat] of [["Enregistrée", "pas-fait"], ["Analyse", "pas-ici"], ["Réponse par email", null]]) pas.append(el("li", etat, mot));
+  return [el("p", "dm-ok dm-num", numero ? `Demande n°\u00a0${numero}` : "Votre demande est transmise."), pas,
+          el("p", "dm-txt", "L’équipe 88Systems va l’analyser et vous répondra.")];
+}
+
 function ouvrirDemande(cible, depuis) {
   fermerDemande();
   const voile = el("div", "doc-voile");
@@ -1431,7 +1440,7 @@ function ouvrirDemande(cible, depuis) {
     const r = await appeler("POST", "/api/demandes", { id: cible.id, rapport: cible.rapport || "", nature, texte });
     if (r.statut === 200) {
       BROUILLONS.delete(cleB);
-      fen.replaceChildren(x, titre, sur, el("p", "dm-ok", "Votre demande est transmise. L'équipe qui suit cette automatisation la traite."));
+      fen.replaceChildren(x, titre, sur, ...avisDemande(titre, r.donnees));
       x.focus();
       return;
     }
