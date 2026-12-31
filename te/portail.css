@@ -31,6 +31,7 @@
 
   --bord-champ: #b9bbbe;
   --bord-champ-survol: #a9abad;
+  --objectif: #e07a28;
   --vert-f: #e3f1e8;
   --rouge-f: #f6e3e3;
   --ambre-f: #fbf1df;
@@ -1067,6 +1068,9 @@ div.la-tete-l { border-bottom: 0; padding-top: var(--s1); padding-bottom: var(--
 .gd.eq .nom-l { display: flex; align-items: center; }
 .gd.eq .nom-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .gd.eq .nom-l > .dm-g { flex: none; }
+
+.tdb { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 18px; margin-left: var(--s1); border-radius: var(--r-pilule); background-color: var(--ambre-f); color: var(--objectif); }
+.tdb .ico { stroke-width: 2.6; }
 
 :where(.carte thead th) { position: relative; z-index: 1; }
 .carte thead th, .la-tete-w { background-color: transparent !important; border-right: 0 !important; border-radius: 0 !important; }

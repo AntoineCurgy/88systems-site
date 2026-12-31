@@ -114,6 +114,15 @@ function vueRapports([donnees, autos]) {
   return [figerTete(tete), avecMenu(menu, carte, vide)];
 }
 
+function pastilleTableau() {
+  const p = el("span", "tdb");
+  p.title = "Tableau de bord";
+  p.setAttribute("role", "img");
+  p.setAttribute("aria-label", p.title);
+  p.append(ico("tableau-de-bord", 13));
+  return p;
+}
+
 function ligneRapport(r, avis, auto) {
   const tr = el("tr");
   tr.dataset.r = "1";
@@ -137,7 +146,7 @@ function ligneRapport(r, avis, auto) {
     if (r.rafraichir) nom.firstChild.append(boutonRafraichir(r, r.sujet, "/api/rapports/" + encodeURIComponent(r.id) + "/rafraichir",
                                                              date, avis, relireBientot, "Rafraîchir ce rapport"));
     const ligneNom = el("span", "nom-l");
-    ligneNom.append(el("span", "nom-t", String(r.sujet)), outilsL);
+    ligneNom.append(...[el("span", "nom-t", String(r.sujet)), r.tableau ? pastilleTableau() : null, outilsL].filter(Boolean));
     nom.append(ligneNom);
     const t = tag(etatAffiche(r));
     if (t) etat.append(t);
