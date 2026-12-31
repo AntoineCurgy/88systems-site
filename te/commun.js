@@ -1059,15 +1059,7 @@ function montrerRafraichissement(cible, nom, date, avis, relire) {
 function boutonRafraichir(cible, nom, chemin, date, avis, relire, titre) {
   const b = bouton("dm-b rf-b");
   const email = actualiseParEmail(cible);
-  if (email) {
-    const m = el("span", "cmb");
-    const env = el("span", "cmb-e");
-    env.append(ico("envois", 9));
-    m.append(ico("rafraichir", 15), env);
-    b.prepend(m);
-  } else {
-    b.prepend(ico("rafraichir", 15));
-  }
+  b.prepend(ico("rafraichir", 15));
   b.title = email ? "Actualiser et recevoir par email" : titre;
   b.setAttribute("aria-label", (email ? "Actualiser et recevoir par email " : "Rafraîchir ") + nom);
   const occupe = () => rafraichissementOccupe(cible);
