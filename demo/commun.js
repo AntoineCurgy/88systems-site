@@ -12,6 +12,7 @@ const STATUTS = { ok: "Fonctionnelle", panne: "Interrompue", construction: "En c
 const PAS_ENCORE = "À venir";
 const premierPassage = (a) => "premier passage le " + jourCourt(a.premier_passage);
 const FIGE = "Historique figé";
+const TEST_DIT = "base test";
 const TEST = "base de test";
 const RODAGE = "en rodage";
 const PANNE_SERVICE = "Le service ne répond pas pour l'instant. Réessayez dans quelques minutes.";
@@ -190,7 +191,8 @@ function etatAffiche(r) { return r.construction ? "construction" : r.etat; }
 function rapportMontre(r) { return !r.acces || !(r.livrable === "interface" || r.construction); }
 
 function motPassage(resultat) {
-  return resultat === "échec" || resultat === "écarts" || resultat === "alerte" || resultat === TEST ? resultat : "abouti";
+  if (resultat === TEST) return TEST_DIT;
+  return resultat === "échec" || resultat === "écarts" || resultat === "alerte" ? resultat : "abouti";
 }
 
 function heureDe(iso) {
@@ -1059,7 +1061,7 @@ function montrerRafraichissement(cible, nom, date, avis, relire) {
 function boutonRafraichir(cible, nom, chemin, date, avis, relire, titre) {
   const b = bouton("dm-b rf-b");
   const email = actualiseParEmail(cible);
-  b.prepend(ico("rafraichir", 15));
+  b.prepend(ico("rafraichir", 11));
   b.title = email ? "Actualiser et recevoir par email" : titre;
   b.setAttribute("aria-label", (email ? "Actualiser et recevoir par email " : "Rafraîchir ") + nom);
   const occupe = () => rafraichissementOccupe(cible);
@@ -1444,7 +1446,7 @@ document.addEventListener("keydown", (e) => {
 
 const RESULTAT = { ok: ["Réussi", "t-vert"], "écarts": ["Écarts trouvés", "t-ferme"], alerte: ["Alerte", "t-ambre"],
                    "à voir": ["À voir", "t-ambre"], "échec": ["Échec", "t-rouge"],
-                   "base de test": ["Base de test", "t-ferme"] };
+                   "base de test": ["Base test", "t-ferme"] };
 
 const tagPassage = (r) => { const [mot, c] = RESULTAT[r] || [r, "t-ferme"]; return el("span", "tag " + c, mot); };
 function jourLisibleJ(iso) {

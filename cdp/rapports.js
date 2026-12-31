@@ -151,7 +151,7 @@ function ligneRapport(r, avis, auto) {
     const t = tag(etatAffiche(r));
     if (t) etat.append(t);
     const h = heureDe(r.produit_le);
-    date.textContent = (r.fige ? FIGE : jourCourt(r.jour) + (h ? " à " + h : "")) + (r.test ? " · " + TEST : "") + (r.rodage ? " · " + RODAGE : "");
+    date.textContent = (r.fige ? FIGE : jourCourt(r.jour) + (h ? " à " + h : "")) + (r.test ? " · " + TEST_DIT : "") + (r.rodage ? " · " + RODAGE : "");
     montrerRafraichissement(r, r.sujet, date, avis, relireBientot);
     if (r.livrable === "interface" || r.construction) {
     } else if (r.telechargeable) {

@@ -143,7 +143,7 @@ function ligneAuto(a) {
   if (a.fige) d.textContent = FIGE;
   else if (a.dernier) {
     d.textContent = `${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)} · ${motPassage(a.dernier.resultat)}`
-                    + (a.test && a.dernier.resultat !== TEST ? " · " + TEST : "") + (a.rodage ? " · " + RODAGE : "");
+                    + (a.test && a.dernier.resultat !== TEST ? " · " + TEST_DIT : "") + (a.rodage ? " · " + RODAGE : "");
     if (a.dernier.resultat === "alerte") d.classList.add("alerte");
   } else d.append(el("span", "discret", a.premier_passage ? premierPassage(a) : "jamais lancée"));
   const outils = el("span", "la-o");
