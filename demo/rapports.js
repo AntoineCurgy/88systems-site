@@ -13,12 +13,8 @@ function vueRapports([donnees, autos]) {
       "Un rapport vous donne chaque jour, dans un classeur et par email, l'état d'un contrôle entre vos logiciels.")];
   }
   const f = filtres;
-  const restreints = raps.filter((r) => !r.acces && !r.construction).length;
   const avis = el("p", "avis");
   avis.setAttribute("aria-live", "polite");
-
-  const sous = restreints ? el("p", "sous-titre") : null;
-  if (sous) sous.append(cadenas(14), `${restreints} en accès restreint`);
 
   const lab = el("label", "cherche");
   lab.append(el("span", "sr", "Rechercher un rapport"));
@@ -44,7 +40,7 @@ function vueRapports([donnees, autos]) {
   }
   const thead = el("thead");
   const tr = el("tr");
-  for (const [texte, classe] of [["Rapport"], ["Systèmes"], ["État"], ["Date"], ["Télécharger", "c"]]) {
+  for (const [texte, classe] of [["Rapport"], ["Systèmes"], ["État"], ["Dernière exécution"], ["Télécharger", "c"]]) {
     const th = el("th", classe);
     th.scope = "col";
     th.textContent = texte;
@@ -81,7 +77,7 @@ function vueRapports([donnees, autos]) {
   }
   filtrer();
   const tete = el("div", "tete-fixe");
-  tete.append(...[el("h1", null, "Rapports"), sous, avis].filter(Boolean));
+  tete.append(...[el("h1", null, "Rapports"), avis]);
   return [figerTete(tete), avecMenu(colonneGauche(lab, menu), carte, vide)];
 }
 
@@ -140,7 +136,7 @@ function ligneRapport(r, avis, auto) {
       b.setAttribute("aria-disabled", "true");
       b.setAttribute("aria-label", "Télécharger " + r.sujet + " (indisponible)");
       b.addEventListener("click", () => {
-        avis.textContent = `« ${r.sujet} » : le dernier passage n'a pas abouti, il n'y a rien à télécharger. Le rapport reviendra au prochain passage réussi.`;
+        avis.textContent = `« ${r.sujet} » : la dernière exécution n'a pas abouti, il n'y a rien à télécharger. Le rapport reviendra à la prochaine exécution réussie.`;
       });
       action.append(b);
     }

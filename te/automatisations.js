@@ -53,9 +53,9 @@ function vueAutomatisations([donnees, agD]) {
   const enTete = el("div", "lb la-tete-l");
   enTete.setAttribute("aria-hidden", "true");
   const lt = el("span", "la la-tete");
-  lt.append(el("span", null, "N°"), el("span", null, "Automatisation"),
+  lt.append(el("span", null, "Automatisation"),
             el("span", "la-sys", "Systèmes"), el("span", null, "État"),
-            el("span", "la-h", "Sept derniers passages"), el("span", "la-d", "Dernier passage"), el("span", "la-oh", "Documentation"));
+            el("span", "la-h", "Sept dernières exécutions"), el("span", "la-d", "Dernière exécution"), el("span", "la-oh", "Documentation"));
   enTete.append(lt);
   const enTeteW = el("div", "la-tete-w");
   enTeteW.append(enTete);
@@ -97,18 +97,18 @@ function ligneAuto(a) {
   nom.append(ouvrir);
   const histo = el("span", "la-h");
   const passages = Array.isArray(a.passages) ? a.passages.slice(-7) : [];
-  if (passages.length) histo.append(carres(passages)); else histo.append(el("span", "discret", "aucun passage au journal"));
+  if (passages.length) histo.append(carres(passages)); else histo.append(el("span", "discret", "aucune exécution au journal"));
   const d = el("span", "la-d mono");
   if (a.fige) d.textContent = FIGE;
   else if (a.dernier) {
-    d.textContent = `${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)} · ${motPassage(a.dernier.resultat)}`
-                    + (a.test && a.dernier.resultat !== TEST ? " · " + TEST_DIT : "") + (a.rodage ? " · " + RODAGE : "");
+    const mot = motPassage(a.dernier.resultat);
+    d.textContent = [`${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)}`, mot === ABOUTI ? "" : mot,
+                     a.test && a.dernier.resultat !== TEST ? TEST_DIT : "", a.rodage ? RODAGE : ""].filter(Boolean).join(" · ");
     if (a.dernier.resultat === "alerte") d.classList.add("alerte");
   } else d.append(el("span", "discret", a.premier_passage ? premierPassage(a) : "jamais lancée"));
   const outils = el("span", "la-o");
   outils.append(boutonDocumentation(a));
-  la.append(el("span", "la-id mono", a.court || String(a.id).slice(-2)), nom,
-            el("span", "la-f la-sys", flux(a.flux)), etatAuto(st, a.premier_passage), histo, d, outils);
+  la.append(nom, el("span", "la-f la-sys", flux(a.flux)), etatAuto(st, a.premier_passage), histo, d, outils);
   b.append(la);
   ouvrir.addEventListener("click", () => {
     const id = String(a.id);

@@ -10,7 +10,7 @@ const ETATS = { ok: ["Fonctionnel", "t-vert"], interrompu: ["Interrompu", "t-rou
                 illisible: ["Illisible", "t-rouge"] };
 const STATUTS = { ok: "Fonctionnelle", panne: "Interrompue", construction: "En construction" };
 const PAS_ENCORE = "À venir";
-const premierPassage = (a) => "premier passage le " + jourCourt(a.premier_passage);
+const premierPassage = (a) => "première exécution le " + jourCourt(a.premier_passage);
 const FIGE = "Historique figé";
 const TEST_DIT = "base test";
 const TEST = "base de test";
@@ -190,9 +190,10 @@ function etatAffiche(r) { return r.construction ? "construction" : r.etat; }
 
 function rapportMontre(r) { return r.livrable !== "interface" || !(r.acces || r.construction); }
 
+const ABOUTI = "abouti";
 function motPassage(resultat) {
   if (resultat === TEST) return TEST_DIT;
-  return resultat === "échec" || resultat === "alerte" ? resultat : "abouti";
+  return resultat === "échec" || resultat === "alerte" ? resultat : ABOUTI;
 }
 
 function heureDe(iso) {
@@ -833,6 +834,19 @@ function sectionFiche(titre, ...enfants) {
   return s;
 }
 
+function identifiantAuto(a) {
+  const p = el("p"), doc = boutonDocumentation(a);
+  if (!doc.href) { p.textContent = String(a.id); return p; }
+  const l = el("a", "fi-id", String(a.id));
+  l.href = doc.href;
+  l.target = "_blank";
+  l.rel = "noopener";
+  l.title = "Ouvrir la documentation";
+  l.setAttribute("aria-label", `${a.id}, ouvrir la documentation (nouvel onglet)`);
+  p.append(l);
+  return p;
+}
+
 function ficheAutomatisation(a) {
   const st = statutDe(a);
   const nom = el("h2", "fi-nom", a.nom);
@@ -844,7 +858,7 @@ function ficheAutomatisation(a) {
   const quand = el("p", null, [a.jours, a.heure].filter(Boolean).join(" à ") || "Non renseigné.");
   const dernier = a.fige ? el("p", null, FIGE)
     : a.dernier ? el("p", null, `${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)}`)
-    : el("p", "discret", a.premier_passage ? "Premier passage le " + jourCourt(a.premier_passage) + "." : "Jamais exécutée.");
+    : el("p", "discret", a.premier_passage ? "Première exécution le " + jourCourt(a.premier_passage) + "." : "Jamais exécutée.");
   const doc = a.documentation || {};
   const ens = doc.en_service;
   const version = ens && ens.version ? el("p", null, `Version ${ens.version}` + (ens.date ? ` · modifiée le ${dateLongue(ens.date)}` : ""))
@@ -873,6 +887,7 @@ function ficheAutomatisation(a) {
     sectionFiche("Planification", quand),
     sectionFiche("Dernière exécution", dernier),
     sectionFiche("Rapports produits", raps),
+    sectionFiche("Identifiant", identifiantAuto(a)),
     sectionFiche("Version", version),
     sectionFiche("Date de parution", parution),
     sectionFiche("Une demande, un retour, une correction ?", boutonDemande({ id: a.id, nom: a.nom }, "btn dm-f", "Faire une demande")),

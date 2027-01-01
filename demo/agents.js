@@ -9,20 +9,22 @@ function enTete() {
   const w = el("div", "la-tete-w");
   const l = el("div", "lb la-tete-l");
   const g = el("span", "ag1 la-tete");
-  for (const t of ["", "N°", "Agent", "Rôle", "Étape", "Banc d'essai", "Garde"]) g.append(el("span", null, t));
+  for (const t of ["", "N°", "Agent", "Date de parution", "Statut", "Banc d'essai", "Garde"]) g.append(el("span", null, t));
   l.append(g, el("span", "la-tete-ch"));
   w.append(l);
   return w;
 }
 
 function ligneAgent(a) {
-  const b = bouton("tiroir-l lb");
+  const b = el("div", "tiroir-l lb");
   b.dataset.ouvrePanneau = "1";
   b.dataset.agent = a.id;
-  b.setAttribute("aria-expanded", "false");
+  const ouvrir = bouton("lb-o");
+  ouvrir.setAttribute("aria-expanded", "false");
+  ouvrir.append(el("strong", null, a.nom));
   const g = el("span", "ag1");
   const nom = el("span", "la-nom");
-  nom.append(el("strong", null, a.nom), el("span", "la-f", a.sert));
+  nom.append(ouvrir, el("span", "la-f", a.sert));
   const banc = el("span", "ag1-b");
   banc.append(el("span", "mono", bancAg(a)), jaugeBanc(a));
   const garde = el("span", "ag1-g");
@@ -31,9 +33,9 @@ function ligneAgent(a) {
   pt.removeAttribute("aria-hidden");
   pt.setAttribute("role", "img");
   pt.setAttribute("aria-label", etapeAg(a));
-  g.append(pt, el("span", "la-id mono", a.court), nom, el("span", "ag1-r", a.phrase), tagEtape(a), banc, garde);
+  g.append(pt, el("span", "la-id mono", a.court), nom, el("span", "ag1-p", a.depuis ? dateLongue(a.depuis) : "—"), tagEtape(a), banc, garde);
   b.append(g, ico("chevron", 16));
-  b.addEventListener("click", () => {
+  ouvrir.addEventListener("click", () => {
     if (params().get("id") !== a.id) history.pushState(null, "", location.pathname + "?" + new URLSearchParams({ id: a.id }));
     ouvrirFiche(a.id);
   });
@@ -43,8 +45,11 @@ function ligneAgent(a) {
 function ouvrirFiche(id) {
   const a = agentsVus.find((x) => x.id === id);
   if (!a) return fermerPanneau(false);
-  const depuis = document.querySelector(`[data-agent="${id}"]`);
-  for (const b of document.querySelectorAll("[data-agent]")) b.setAttribute("aria-expanded", String(b === depuis));
+  const depuis = document.querySelector(`[data-agent="${id}"] .lb-o`);
+  for (const b of document.querySelectorAll("[data-agent] .lb-o")) {
+    b.setAttribute("aria-expanded", String(b === depuis));
+    b.closest("[data-agent]").classList.toggle("ouverte", b === depuis);
+  }
   ouvrirPanneau("fiche", ficheAgent(a), depuis);
 }
 
@@ -65,7 +70,9 @@ function vueAgents([autosD, agD]) {
     const sec = el("section", "carte grp-c");
     const h2 = el("h2", "grp", GROUPES_AG[e]);
     h2.append(" ", el("span", "g-cpt", liste.length));
-    sec.append(h2, ...liste.map(ligneAgent));
+    const lignes = liste.map(ligneAgent);
+    lignes[0].classList.add("premier");
+    sec.append(h2, ...lignes);
     groupes.push(sec);
   }
   if (groupes[0]) groupes[0].classList.add("sous-tete");
@@ -76,7 +83,10 @@ function vueAgents([autosD, agD]) {
 
 auFermer = (mode) => {
   if (mode !== "fiche") return;
-  for (const b of document.querySelectorAll("[data-agent]")) b.setAttribute("aria-expanded", "false");
+  for (const b of document.querySelectorAll("[data-agent] .lb-o")) {
+    b.setAttribute("aria-expanded", "false");
+    b.closest("[data-agent]").classList.remove("ouverte");
+  }
   if (params().has("id")) history.replaceState(null, "", location.pathname);
 };
 

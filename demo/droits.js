@@ -630,7 +630,7 @@ const DROITS = (() => {
         const on = jours.includes(code), ok = passe.includes(code), b = bouton("dr-j1" + (on ? " on" : ""), court);
         b.disabled = !ok || !jours.length;
         b.setAttribute("aria-pressed", String(on));
-        if (!ok) b.title = "Pas de passage ce jour-là";
+        if (!ok) b.title = "Pas d'exécution ce jour-là";
         b.addEventListener("click", () => poser(on ? jours.filter((x) => x !== code) : jours.concat([code])));
         js.append(b);
       }
@@ -683,27 +683,37 @@ const DROITS = (() => {
   const administre = () => localStorage.getItem(CLE_ADMIN) !== "0";
   function poserBandeau() {
     const av = $("avatar");
-    if (!av || document.querySelector(".dr-sw")) return;
-    const sw = el("label", "dr-sw"), i = el("input");
-    i.type = "checkbox";
-    i.checked = administre();
-    i.addEventListener("change", () => {
-      localStorage.setItem(CLE_ADMIN, i.checked ? "1" : "0");
-      document.body.classList.toggle("dr-admin", i.checked);
-      note(i.checked ? "Administration : vous voyez tout, et vous seul ces boutons" : "Vous voyez le portail comme vos utilisateurs");
-    });
-    sw.append(i, el("i"), el("span", null, "Administrer"));
-    const u = bouton("comme-o dr-haut dr-adm");
+    if (!av || document.querySelector(".dr-haut")) return;
+    const u = bouton("comme-o dr-haut");
     u.append(svg("gens"), "Utilisateurs");
     u.addEventListener("click", () => ouvrir("u"));
-    const outils = $("plus-outils"), o = document.querySelector(".comme-o");
-    if (outils) outils.append(u, sw); else (o || av).before(sw, u);
+    const outils = $("plus-outils");
+    if (outils) outils.append(u); else av.before(u);
     document.body.classList.add("dr-on");
     document.body.classList.toggle("dr-admin", administre());
   }
+  function petitOeil() {
+    const av = $("avatar");
+    if (!av || document.querySelector(".dr-voir")) return;
+    const b = bouton("dr-voir");
+    b.innerHTML = SVG.oeil;
+    const dire = () => {
+      const a = administre();
+      b.setAttribute("aria-pressed", String(a));
+      b.title = a ? "Cacher qui voit chaque ligne" : "Afficher qui voit chaque ligne";
+      b.setAttribute("aria-label", b.title);
+    };
+    b.addEventListener("click", () => {
+      localStorage.setItem(CLE_ADMIN, administre() ? "0" : "1");
+      document.body.classList.toggle("dr-admin", administre());
+      dire();
+    });
+    dire();
+    av.before(b);
+  }
   function compte(aut, sujet) {
     const n = bouton("d-n");
-    const poser = () => { n.textContent = qui(aut).size + " pers."; };
+    const poser = () => { const k = qui(aut).size; n.textContent = String(k); n.title = k + (k > 1 ? " personnes" : " personne") + " : voir qui"; n.setAttribute("aria-label", n.title); };
     poser();
     vues.add(poser);
     n.addEventListener("click", (e) => {
@@ -729,29 +739,22 @@ const DROITS = (() => {
     return n;
   }
   function poserLignes() {
-    for (const tr of document.querySelectorAll("tr[data-aut]")) {
-      if (tr.dataset.dr || !tr.dataset.aut) continue;
-      const aut = tr.dataset.aut, th = tr.querySelector("th");
-      const r = M.rapports.find((y) => y.automatisation === aut);
-      if (!th || !r) continue;
-      tr.dataset.dr = "1";
-      const g = el("span", "dr-g2 dr-adm");
-      const o = el("span", "dr-oeil-p");
-      const poser = () => { o.replaceChildren(oeil(aut)); tr.classList.toggle("dr-masque", M.caches.has(aut)); };
+    for (const r of document.querySelectorAll("tr[data-aut], .tiroir-l[data-auto], .tiroir-l[data-agent]")) {
+      const aut = r.dataset.aut || r.dataset.auto || r.dataset.agent, ou = r.querySelector("th, .la-nom");
+      if (r.dataset.dr || !aut || !ou) continue;
+      r.dataset.dr = "1";
+      const nom = (r.querySelector(".nom-t, .lb-o") || ou).textContent.trim();
+      const g = el("span", "dr-l"), o = el("span", "dr-oeil-p");
+      const poser = () => { o.replaceChildren(oeil(aut)); r.classList.toggle("dr-masque", M.caches.has(aut)); };
       poser();
       vues.add(poser);
-      g.append(o, compte(aut, th.textContent.trim() || r.sujet));
-      th.prepend(g);
-    }
-    for (const row of document.querySelectorAll(".tiroir-l[data-auto], .tiroir-l[data-agent]")) {
-      if (row.dataset.dr) continue;
-      row.dataset.dr = "1";
-      const aut = row.dataset.auto || row.dataset.agent, w = el("div", "dr-w"), o = el("span", "dr-oeil-p dr-adm");
-      const poser = () => { o.replaceChildren(oeil(aut)); row.classList.toggle("dr-masque-l", M.caches.has(aut)); };
-      poser();
-      vues.add(poser);
-      row.parentNode.insertBefore(w, row);
-      w.append(o, row);
+      g.append(o);
+      if (!r.dataset.agent || M.droits[aut]) g.append(compte(aut, nom));
+      g.addEventListener("click", (e) => e.stopPropagation());
+      const fleche = ou.querySelector(":scope > .rf-col"), ligne = ou.querySelector(":scope > .nom-l");
+      if (ligne) ligne.prepend(g); else if (fleche) fleche.after(g); else ou.prepend(g);
+      ou.classList.add("dr-ou");
+      petitOeil();
     }
   }
 

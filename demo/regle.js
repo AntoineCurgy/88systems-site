@@ -51,7 +51,7 @@ function vueAvis(d, avis, jeton) {
   fen.noValidate = true;
   envoyer.type = "submit";
   message.setAttribute("role", "status");
-  const suite = el("p", "qn-p", refuser ? "Elle ne partira pas vers Sage. Dites en une phrase pourquoi vous la refusez." : "Elle partira vers Sage au passage de demain matin.");
+  const suite = el("p", "qn-p", refuser ? "Elle ne partira pas vers Sage. Dites en une phrase pourquoi vous la refusez." : "Elle partira vers Sage demain matin.");
   fen.append(el("h1", null, titre), faits(d.regle), suite);
   if (refuser) {
     zone.id = "motif";
