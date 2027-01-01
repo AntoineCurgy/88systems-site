@@ -38,7 +38,7 @@ function vueRapports([donnees, autos]) {
   }
   const thead = el("thead");
   const tr = el("tr");
-  for (const [texte, classe] of [["Rapport"], ["Systèmes"], ["État"], ["Dernière exécution"], ["Télécharger", "c"]]) {
+  for (const [texte, classe] of [["Rapport"], ["Systèmes"], ["État", "c"], ["Dernière exécution"], ["Télécharger", "c"]]) {
     const th = el("th", classe);
     th.scope = "col";
     th.textContent = texte;
@@ -95,7 +95,7 @@ function ligneRapport(r, avis, auto) {
   const nom = el("th");
   nom.scope = "row";
   const f = el("td", "td-f", flux(r.flux));
-  const etat = el("td");
+  const etat = el("td", "c");
   etat.append(tagStatut(auto, STATUTS_RAPPORT));
   const date = el("td", "la-d mono gd-date");
   ecrireExecution(date, auto);

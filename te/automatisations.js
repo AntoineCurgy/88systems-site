@@ -51,7 +51,7 @@ function vueAutomatisations([donnees, agD]) {
   enTete.setAttribute("aria-hidden", "true");
   const lt = el("span", "la la-tete");
   lt.append(el("span", null, "Automatisation"),
-            el("span", "la-sys", "Systèmes"), el("span", null, "État"),
+            el("span", "la-sys", "Systèmes"), el("span", "la-et", "État"),
             el("span", "la-h", "Sept dernières exécutions"), el("span", "la-d", "Dernière exécution"), el("span", "la-oh", "Documentation"));
   enTete.append(lt);
   const enTeteW = el("div", "la-tete-w");

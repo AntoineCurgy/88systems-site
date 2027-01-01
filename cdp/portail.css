@@ -390,6 +390,8 @@ tbody th { font-weight: 500; }
 .la:not(.ag-la) .la-h { display: flex; justify-content: center; }
 
 .la-h .histo { min-width: calc(7 * .8rem + 6 * 3px); }
+
+.la-et { text-align: center; }
 .la-sys { color: var(--marque); }
 .la:not(.ag-la) .la-d { justify-self: start; }
 
