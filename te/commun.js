@@ -1371,7 +1371,7 @@ function avisDemande(titre, donnees) {
   const pas = el("ol", "dm-pas");
   for (const [mot, etat] of [["Enregistrée", "pas-fait"], ["Analyse", "pas-ici"], ["Réponse par email", null]]) pas.append(el("li", etat, mot));
   return [el("p", "dm-ok dm-num", numero ? `Demande n°\u00a0${numero}` : "Votre demande est transmise."), pas,
-          el("p", "dm-txt", "L’équipe 88Systems va l’analyser et vous répondra.")];
+          el("p", "dm-txt", "L’équipe 88Systems est en train d’analyser votre demande et vous fera un retour sous peu.")];
 }
 
 function ouvrirDemande(cible, depuis) {
