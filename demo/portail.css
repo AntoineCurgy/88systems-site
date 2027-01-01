@@ -375,6 +375,8 @@ tbody th { font-weight: 500; }
 }
 .lb.premier { border-top: 0; }
 .lb:hover { background-color: var(--survol); }
+
+.lb:has(.la-o .btn:hover, .dr-l:hover):not(.ouverte) { background-color: transparent; }
 .lb[aria-expanded="true"] { background-color: var(--rail-on); }
 .lb .ico { color: var(--discret); }
 .lb .btn .ico { color: inherit; }
