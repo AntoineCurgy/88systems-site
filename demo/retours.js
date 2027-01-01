@@ -130,7 +130,6 @@ function nomCourt(de) {
   if (/^(PCP|GCP)\d+$/.test(n)) return "88Systems";
   return /^[A-ZÀÂÉÈÊÎÔÛ]/.test(n) ? n : "";
 }
-const PAS_ENVOYEE = ", pas encore envoyée";
 function situation(r) {
   const etat = etatDemande(r), etape = derniereEtape(r), a = r.attend || {}, debut = debutEtat(r);
   const q = (r.questions || []).find((x) => x.attendue);
@@ -149,9 +148,9 @@ function situation(r) {
     return [attente, De(auteur) + depuisLeJour(quand), !!r.sien];
   }
   if (a.qui === "metier") return [attente, De(a.vous ? "votre part" : nomCourt(a.nom) || a.nom) + depuisLeJour(a.depuis), !!a.vous];
-  if (a.qui === "question" || (!a.qui && r.type === "question" && (r.questions || []).length)) {
+  if (a.qui === "question") {
     const posees = (r.questions || []).map((x) => x.posee_le || "").filter(Boolean).sort();
-    return ["reponse", De(a.nom || "la personne interrogée") + (a.prete ? PAS_ENVOYEE : depuisLeJour(a.depuis || posees.slice(-1)[0])), false];
+    return ["reponse", De(a.nom || "la personne interrogée") + depuisLeJour(a.depuis || posees.slice(-1)[0]), false];
   }
   if (a.qui === "tiers") return ["reponse", De(a.nom) + depuisLeJour(a.depuis), false];
   const d = a.qui === "88systems" ? a.depuis : debut;
@@ -184,7 +183,7 @@ function nomsDe(de) {
   return noms.length || !dedans ? noms : nomsDe(dedans[1]);
 }
 function attendusDe(r) {
-  const t = ((mentionDe(r) || [""])[0] || "").replace(/\u00a0/g, " ").replace(PAS_ENVOYEE, "");
+  const t = ((mentionDe(r) || [""])[0] || "").replace(/\u00a0/g, " ");
   const m = /^(?:Par|De|D’)\s*(.+?)(?:\s+depuis le .*)?$/.exec(t);
   if (!m) return [];
   if (m[1] === "vous" || m[1] === "votre part") return moi && moi.nom ? [moi.nom] : [];
