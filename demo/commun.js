@@ -192,7 +192,7 @@ function rapportMontre(r) { return !r.acces || !(r.livrable === "interface" || r
 
 function motPassage(resultat) {
   if (resultat === TEST) return TEST_DIT;
-  return resultat === "échec" || resultat === "écarts" || resultat === "alerte" ? resultat : "abouti";
+  return resultat === "échec" || resultat === "alerte" ? resultat : "abouti";
 }
 
 function heureDe(iso) {

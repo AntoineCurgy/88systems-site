@@ -4,8 +4,6 @@ const filtres = { statut: "", q: "", origine: { g: null } };
 let donneesAutos = null;
 let lignesAutos = [];
 let rafraichirFiltres = () => {};
-const avisAutos = el("p", "avis");
-avisAutos.setAttribute("aria-live", "polite");
 
 function params() { return new URLSearchParams(location.search); }
 
@@ -88,7 +86,7 @@ function vueAutomatisations([donnees, agD]) {
   const enTete = el("div", "lb la-tete-l");
   enTete.setAttribute("aria-hidden", "true");
   const lt = el("span", "la la-tete");
-  lt.append(el("span", null, "N°"), el("span"), el("span", null, "Automatisation"),
+  lt.append(el("span", null, "N°"), el("span", null, "Automatisation"),
             el("span", "la-sys", "Systèmes"), el("span", null, "État"),
             el("span", "la-h", "Sept derniers passages"), el("span", "la-d", "Dernier passage"), el("span", "la-oh", "Documentation"));
   enTete.append(lt);
@@ -117,9 +115,8 @@ function vueAutomatisations([donnees, agD]) {
   rafraichirFiltres();
   const outils = el("div", "outils ligne");
   outils.append(barre, el("span", "rt-sp"), lab);
-  avisAutos.textContent = "";
   const tete = el("div", "tete-fixe");
-  tete.append(el("h1", null, "Documentation"), ongletsDocumentation("automatisations"), outils, avisAutos);
+  tete.append(el("h1", null, "Documentation"), ongletsDocumentation("automatisations"), outils);
   return [figerTete(tete), avecMenu(menu, enTeteW, sec, vide)];
 }
 
@@ -147,11 +144,8 @@ function ligneAuto(a) {
   } else d.append(el("span", "discret", a.premier_passage ? premierPassage(a) : "jamais lancée"));
   const outils = el("span", "la-o");
   outils.append(boutonDocumentation(a));
-  const action = colonneAction(a.rafraichir ? boutonRafraichir(a, a.nom, "/api/automatisations/" + encodeURIComponent(a.id) + "/rafraichir",
-                                                                d, avisAutos, relireAutosBientot, "Rafraîchir cette automatisation") : null);
-  la.append(el("span", "la-id mono", a.court || String(a.id).slice(-2)), action, nom,
+  la.append(el("span", "la-id mono", a.court || String(a.id).slice(-2)), nom,
             el("span", "la-f la-sys", flux(a.flux)), etatAuto(st, a.premier_passage), histo, d, outils);
-  montrerRafraichissement(a, a.nom, d, avisAutos, relireAutosBientot);
   b.append(la);
   ouvrir.addEventListener("click", () => {
     const id = String(a.id);
@@ -161,21 +155,10 @@ function ligneAuto(a) {
   return b;
 }
 
-let affichees = null;
 function afficherAutos(d, premier) {
   const ouverte = panneauMode === "fiche";
-  affichees = d;
   poser(vueAutomatisations(d), premier);
   if (premier || ouverte) suivreAdresse();
-}
-
-let relectureAutos = null;
-function relireAutosBientot() {
-  if (relectureAutos) return;
-  relectureAutos = setTimeout(() => {
-    relectureAutos = null;
-    relireEnPlace([SOURCES.autos, SOURCES.agents], affichees, (d) => afficherAutos(d, false), relireAutosBientot);
-  }, 15000);
 }
 
 function ouvrirFiche(id) {
