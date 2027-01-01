@@ -828,22 +828,6 @@ main table td.rt-o .mono { font-size: var(--t-petit); color: var(--discret); }
 .fi-s .o-l .o-p { text-decoration: none; color: var(--encre); }
 .fi-s .rt-dl { margin: 0; }
 
-.ag1 { display: grid; grid-template-columns: 1rem 2.2rem minmax(13rem, 2.4fr) minmax(8.5rem, 1fr) minmax(5.5rem, .8fr) minmax(9.5rem, 1fr) minmax(13rem, 1.3fr); column-gap: var(--s4); align-items: center; width: 100%; font-size: var(--t-corps); }
-.ag1-p { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ag1-corps .grp { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
-.ag1-b { display: inline-flex; align-items: center; gap: var(--s1); white-space: nowrap; }
-.ag1-b .mono { font-size: var(--t-petit); color: var(--encre2); min-width: 3.6rem; }
-.ag1-g { display: flex; align-items: center; gap: var(--s0); font-size: var(--t-petit); color: var(--encre2); }
-.ag1-g .cad { margin: 0; }
-.ag1 .tag { white-space: nowrap; }
-.ag1-corps { display: flex; flex-direction: column; gap: var(--s3); }
-.ag1-corps .lb { padding: var(--s2) var(--s0); }
-@media (max-width: 89.99rem) { .ag1 { grid-template-columns: 1rem 2.2rem minmax(13rem, 1fr) 7.75rem 5.5rem 9.5rem 13rem; column-gap: var(--s2); } }
-@media (max-width: 60rem) {
-  .ag1 { grid-template-columns: 1rem 2.2rem minmax(0, 1fr) auto; }
-  .ag1-p, .ag1-b, .ag1-g, .ag1-corps .la-tete-w { display: none; }
-}
-
 .ag-anneau { --e: 0; background-image: conic-gradient(var(--ia) calc(var(--e, 0) * 1%), var(--ia-f) 0); }
 .ag-anneau strong { color: var(--ia); }
 .ac-deux { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
@@ -936,7 +920,7 @@ body.dr-admin .dr-l { display: inline-flex; }
 body.dr-admin .la-nom.dr-ou { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
 body.dr-admin .la-nom.dr-ou:has(> .la-f) > .dr-l { grid-row: 1 / span 2; }
 .la-nom > .dr-l { margin-left: -4px; }
-.ag1 .dr-l { min-width: calc(22px + var(--s0) + 1.75rem); }
+[data-agent] .dr-l { min-width: calc(22px + var(--s0) + 1.75rem); }
 body.dr-admin .la-nom.dr-ou > :not(.dr-l) { grid-column: 2; }
 .dr-voir { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; color: var(--clair); background-color: transparent; border: 0; border-radius: var(--r-bouton); opacity: .55; cursor: pointer; }
 .dr-voir:hover, .dr-voir:focus-visible { opacity: 1; }
@@ -1085,7 +1069,6 @@ thead th button, thead th a { color: inherit !important; }
 
 .la-tete-w { background-color: var(--marque); padding: 0 var(--s3); box-shadow: none; }
 div.la-tete-l { border-bottom: 0; padding-top: var(--s1); padding-bottom: var(--s1); min-height: 0; }
-.ag1-corps div.la-tete-l { padding-top: var(--s1); padding-bottom: var(--s1); }
 .la-tete > span { color: var(--surface); font-weight: 600; font-size: var(--t-petit); }
 .gd.eq td, .gd.eq tbody th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -1165,7 +1148,6 @@ input[type="search"]::-webkit-search-cancel-button:hover { background-color: var
   .mg-o { padding-left: var(--s1); padding-right: var(--s1); }
   .mg-l .la:not(.ag-la) { grid-template-columns: minmax(7rem, 1fr) 6rem 6.25rem 10.5rem 7.75rem 8.75rem; column-gap: var(--s1); }
   .mg-l .la:not(.ag-la):not(.la-tete) .la-d { white-space: normal; }
-  .ag1.la-tete > span:not(:last-child)::after { right: calc(-1 * var(--s2) / 2); }
   .mg-l .la-tete > span:not(:empty):not(:last-child)::after { right: calc(-1 * var(--s1) / 2); }
 }
 @media (min-width: 75rem) and (max-width: 84.99rem) {
