@@ -305,7 +305,7 @@ function vueRetours([rets, autos]) {
   const thead = el("thead");
   const tr = el("tr");
   const entetes = ["Demande", "Date", "État", "Type", "Sujet", "Résumé", "De"].map((texte, k) => {
-    const th = el("th");
+    const th = el("th", k < 2 ? "c" : null);
     th.scope = "col";
     const b = bouton("tri", texte);
     b.type = "button";
@@ -326,15 +326,8 @@ function vueRetours([rets, autos]) {
     l.setAttribute("aria-label", `${r.objet}, ${ETATS_DEMANDE[situation(r)[0]][0]}${m ? ", " + m[0] : ""} : voir le détail`);
     const e = el("td", "rt-etat");
     e.append(...etatEtMention(r));
-    const num = el("td", "mono");
-    if (numeroTicket(r.id)) {
-      const lien = bouton("lien rt-num", numeroTicket(r.id));
-      lien.type = "button";
-      lien.tabIndex = -1;
-      lien.setAttribute("aria-label", `Ouvrir la demande ${numeroTicket(r.id)}`);
-      num.append(lien);
-    }
-    l.append(num, el("td", "mono gd-date", jourCourtRetour(r.date)), e, el("td", null, MOT_TYPE[r.type] || "À qualifier"),
+    l.append(el("td", "mono c", numeroTicket(r.id)), el("td", "mono c", jourCourtRetour(r.date)), e,
+             el("td", null, MOT_TYPE[r.type] || "À qualifier"),
              el("td", null, r.nom), el("td", "rt-o", r.objet), el("td", "discret", r.de || ""));
     l.addEventListener("click", (ev) => { ev.stopPropagation(); ouvrirDetail(r, l); });
     l.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ouvrirDetail(r, l); } });

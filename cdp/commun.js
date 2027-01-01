@@ -63,7 +63,7 @@ function colonnesAuContenu(table, reste, tronquer) {
 }
 
 const REPARTITION = {
-  FIXE: { "Demande": 88, "Date": 96, "Heure": 80, "État": 120, "Résultat": 104, "Type": 144, "Automatisation": 192, "Sujet": 192, "De": 176,
+  FIXE: { "Demande": 112, "Date": 96, "Heure": 80, "État": 120, "Résultat": 104, "Type": 144, "Automatisation": 192, "Sujet": 192, "De": 176,
     "À qui": 160, "Objet": 224, "Résumé": 224, "Systèmes": 128, "Documentation": 152, "Télécharger": 152 },
   TEXTE: { "Rapport": 1, "Email": 1, "Objet": 1, "Résumé": 1 },
   PLAFOND: 240,
@@ -840,19 +840,6 @@ function sectionFiche(titre, ...enfants) {
   return s;
 }
 
-function identifiantAuto(a) {
-  const p = el("p"), doc = boutonDocumentation(a);
-  if (!doc.href) { p.textContent = String(a.id); return p; }
-  const l = el("a", "fi-id", String(a.id));
-  l.href = doc.href;
-  l.target = "_blank";
-  l.rel = "noopener";
-  l.title = "Ouvrir la documentation";
-  l.setAttribute("aria-label", `${a.id}, ouvrir la documentation (nouvel onglet)`);
-  p.append(l);
-  return p;
-}
-
 function ficheAutomatisation(a) {
   const st = statutDe(a);
   const nom = el("h2", "fi-nom", a.nom);
@@ -890,7 +877,7 @@ function ficheAutomatisation(a) {
     sectionFiche("Planification", quand),
     sectionFiche("Dernière exécution", dernier),
     sectionFiche("Rapports produits", raps),
-    sectionFiche("Identifiant", identifiantAuto(a)),
+    sectionFiche("Identifiant", el("p", null, String(a.id))),
     sectionFiche("Version", version),
     sectionFiche("Date de parution", parution),
     sectionFiche("Une demande, un retour, une correction ?", boutonDemande({ id: a.id, nom: a.nom }, "btn dm-f", "Faire une demande")),
@@ -996,6 +983,9 @@ function carres(passages) {
   }
   return h;
 }
+
+document.addEventListener("keydown", (e) => { if (e.key === "Tab") document.documentElement.dataset.clavier = "1"; });
+document.addEventListener("pointerdown", () => { delete document.documentElement.dataset.clavier; });
 
 (function anciennesAncres() {
   if (pageCourante() !== "index.html" || !/^#(accueil|rapports|automatisations|parametres|aide)\b/.test(location.hash)) return;

@@ -88,6 +88,9 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 p { margin: 0; }
 a { color: var(--marque); }
 :focus-visible { outline: 2px solid var(--marque); outline-offset: 2px; }
+
+tr:focus-visible, .lb-o:focus-visible { outline: none; }
+[data-clavier] tr:focus-visible > *, [data-clavier] div.lb:has(.lb-o:focus-visible) { background-color: var(--survol); }
 [tabindex="-1"]:focus { outline: none; }
 [hidden] { display: none !important; }
 
@@ -362,6 +365,10 @@ tbody th { font-weight: 500; }
 .gd tbody + tbody .gd-b th { border-top: .6rem solid var(--surface); }
 .act { text-align: right; white-space: nowrap; }
 .gd .gd-date { text-align: left; }
+
+.carte .gd tr > .c:first-child { padding-right: var(--s3); }
+.gd th.c .tri { position: relative; }
+.gd th.c .tri::after { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); }
 .d-fichier { display: block; color: var(--discret); font-size: var(--t-meta); }
 .restreint td { color: var(--discret); }
 .restreint .cad { color: var(--rouge); }
@@ -416,8 +423,6 @@ div.lb.ouverte { background-color: var(--rail-on); box-shadow: inset 3px 0 0 var
 div.lb.ouverte .la-nom strong { font-weight: 500; }
 .lb-o { padding: 0; border: 0; background-color: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .lb-o::after { content: ""; position: absolute; inset: 0; }
-.lb-o:focus-visible { outline: none; }
-div.lb:has(.lb-o:focus-visible) { outline: 2px solid var(--marque); outline-offset: -2px; }
 .la-o { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--s00); }
 .la:not(.ag-la) .la-o { justify-content: center; }
 .la-tete .la-oh { text-align: center; }
@@ -447,7 +452,6 @@ div.lb:has(.lb-o:focus-visible) { outline: 2px solid var(--marque); outline-offs
 .fi-s.fi-2c h3 { margin: 0; color: var(--encre2); font-weight: 600; }
 .fi-s.fi-2c > :not(h3) { margin: 0; justify-self: start; }
 .fi-s.fi-2c > .fi-r { justify-self: stretch; }
-.fi-id { color: var(--marque); font-variant-numeric: tabular-nums; }
 .fi-onglets { margin: 0 0 var(--s2); }
 .fen-tt { flex: 1; min-width: 0; }
 .fen-tt h2, .fen-tt .r-titre, .fen-tt .fi-nom { margin: 0; font-size: var(--t-titre-carte); line-height: 1.35; }
@@ -764,9 +768,7 @@ th[aria-sort=ascending] .tri::after{border-top:0;border-bottom:4px solid current
 .rt-outils .dd-o small { font-variant-numeric: tabular-nums; }
 .rt-u select { font: inherit; font-size: var(--t-petit); height: var(--h-controle); max-width: 15rem; padding: 0 2rem 0 var(--s2); color: var(--encre); background-color: var(--surface); border: 1px solid var(--bord-champ); border-radius: var(--r-bouton); -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c5e62' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .65rem center; background-size: 14px; }
 .rt-l { cursor: pointer; }
-.rt-num { font-size: inherit; }
-.rt-l:hover, .rt-l:focus-visible { background-color: var(--survol); }
-.rt-l:focus-visible { outline: 2px solid var(--marque); outline-offset: -2px; }
+.rt-l:hover { background-color: var(--survol); }
 
 .rt-tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin: var(--s0) 0 var(--s3); }
 
@@ -1133,7 +1135,6 @@ input[type="search"]::-webkit-search-cancel-button:hover { background-color: var
 .co-tab th { text-align: left; }
 .co-tab .mt { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .co-tab tbody tr { cursor: pointer; }
-.co-tab tbody tr:focus-visible { outline: 2px solid var(--marque); outline-offset: -2px; }
 .co-tab tbody tr[aria-selected=true] > * { background-color: var(--survol); }
 .co-tab tbody tr[aria-selected=true] > :first-child { box-shadow: inset 3px 0 0 var(--marque); }
 .co-num { font-weight: 500; font-variant-numeric: tabular-nums; }
