@@ -339,8 +339,7 @@ function carteDesOutils(eco, autosD) {
     ouvrirFicheSurPlace(x, a); li.append(x); u.append(li); } return u; };
   const aVenir = (es, replie = false) => {
     const d = el("div", "p-av");
-    const lance = (e) => (e.automatisations || []).length > 0 && e.pour !== "plan";
-    for (const [titre, xs] of [["En construction", es.filter(lance)], ["Envisagé", es.filter((e) => !lance(e))]]) {
+    for (const [titre, xs] of [["En construction", es.filter((e) => e.lance)], ["Envisagé", es.filter((e) => !e.lance)]]) {
       if (!xs.length) continue;
       const h = el("p", "p-g"), u = el("ul", "p-l p-v");
       for (const x of xs) u.append(el("li", null, x.quoi));
@@ -516,7 +515,9 @@ async function ouvrirOeilCarte(depuis, autosD) {
     .filter((e) => (e.automatisations || []).some((id) => tourne.has(id))).map((e) => `${[l.a, l.b].sort().join(" ⇄ ")} · ${e.quoi}`)));
   const onglets = [["systeme", "Systèmes", ""], ["lien", "Flux", ""],
     ["automatisation", "En service", ""],
-    ["livrable", "À venir", ""]];
+    ["chantier", "En construction", ""], ["envisage", "Envisagé", ""]];
+  const DANS_LA_CARTE = 2;
+  const sorteDe = (e) => (e.sorte !== "livrable" ? e.sorte : e.lance ? "chantier" : "envisage");
   const bar = el("div", "oc-o"), zone = el("div", "fi-s oc");
   const dessines = (ECO_OUTILS && ECO_OUTILS.outils) || [];
   const centreVu = [donnees.centre, CARTE_FLUX.centre].find((c) => c && dessines.includes(c)) || dessines[0];
@@ -530,11 +531,11 @@ async function ouvrirOeilCarte(depuis, autosD) {
   }
   for (const e of donnees.elements.filter((x) => x.sorte === "livrable" && !deja.has(x.cle))) e.parent.split(" ⇄ ").forEach((x) => compter(x, "avenir"));
   const parties = onglets.map(([sorte, nom, aide]) => {
-    let els = donnees.elements.filter((e) => e.sorte === sorte && !deja.has(e.cle));
+    let els = donnees.elements.filter((e) => sorteDe(e) === sorte && !deja.has(e.cle));
     if (sorte === "automatisation") els = els.filter((e) => { const a = autos.get(e.cle.split(" · ")[1]); return a && tourne.has(a.id) && surCarte(a); })
       .map((e) => { const a = autos.get(e.cle.split(" · ")[1]); const s = [...(a.systemes || [])].sort((x, y) => x.localeCompare(y, "fr"));
         return { ...e, libelle: a.nom || e.libelle, systemes: s.slice(0, 2).join(" · ") + (s.length > 2 ? ` · +${s.length - 2}` : "") }; });
-    const tableau = sorte === "livrable" || sorte === "automatisation";
+    const tableau = sorte !== "systeme" && sorte !== "lien";
     if (sorte === "automatisation") els = els.map((e) => ({ ...e, parent: e.systemes }));
     if (tableau) els = [...els].sort((x, y) => x.parent.localeCompare(y.parent, "fr") || x.libelle.localeCompare(y.libelle, "fr"));
     const s = el("div");
@@ -588,8 +589,15 @@ async function ouvrirOeilCarte(depuis, autosD) {
     bar.append(b);
     return b;
   });
-  parties[0].click();
-  ouvrirPanneau("carte", [titre, bar, zone], depuis);
+  const maitre = el("div", "gb-barre oc-m");
+  const ouvrirVolet = (i) => {
+    [...maitre.children].forEach((y, j) => y.setAttribute("aria-pressed", String(i === j)));
+    parties.forEach((b, j) => { b.hidden = (j >= DANS_LA_CARTE) !== (i === 1); });
+    parties[i ? DANS_LA_CARTE : 0].click();
+  };
+  ["La carte", "Le tableau de droite"].forEach((t, i) => { const b = bouton("gb-o", t); b.addEventListener("click", () => ouvrirVolet(i)); maitre.append(b); });
+  ouvrirVolet(0);
+  ouvrirPanneau("carte", [titre, maitre, bar, zone], depuis);
 }
 
 function carteDuSI(autosD, agents) {
