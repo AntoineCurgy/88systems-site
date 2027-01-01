@@ -262,7 +262,7 @@ a.gb-o { text-decoration: none; }
 .mg-g .mg { position: static; margin-top: 0; max-height: calc(100vh - var(--hb) - var(--tete, 0px) - var(--s4) - 3.5rem); }
 .mg-g .cherche { height: var(--h-controle); }
 .mg-g .cherche input { width: 100%; }
-.contenu:has(.mg-g) .tete-fixe:not(:has(.sous-titre, .od)) { padding-top: var(--s0); padding-bottom: 0; gap: 0; }
+.contenu:has(.mg-g) .tete-fixe:not(:has(.sous-titre, .od)) { padding-top: 1.125rem; padding-bottom: 0; gap: 0; }
 .mg-t { flex: 1; min-width: 0; }
 .mg-n { min-width: 1.5rem; padding: 0 var(--s0); border-radius: var(--r-pilule); color: var(--marque); font-size: var(--t-petit); line-height: 1.3rem; text-align: center; font-variant-numeric: tabular-nums; }
 .mg-o:hover:not(:disabled) { background-color: var(--survol); }
