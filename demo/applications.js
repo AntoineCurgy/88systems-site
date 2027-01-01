@@ -31,7 +31,7 @@ function carteAppli(a) {
   const ouvrir = el("a", "btn b-l");
   ouvrir.href = url;
   ouvrir.setAttribute("aria-label", "Ouvrir " + nom);
-  ouvrir.append("Ouvrir");
+  ouvrir.append(ico("externe", 15), "Ouvrir");
   ouvrir.target = "_blank";
   ouvrir.rel = "noopener";
   const pied = el("div", "ap-pied");
