@@ -1,18 +1,6 @@
 "use strict";
 
-const ORDRE_DOMAINES = ["Contrôles de cohérence", "Flux entre systèmes", "Lettrages", "Grands livres", "Référentiels"];
-const filtres = { e: "", q: "", domaine: { g: null } };
-
-function ordreDomaines(raps) {
-  const vus = [...new Set(raps.map((r) => r.domaine || "Autres"))];
-  return vus.sort((a, b) => {
-    const ia = ORDRE_DOMAINES.indexOf(a), ib = ORDRE_DOMAINES.indexOf(b);
-    if (ia >= 0 && ib >= 0) return ia - ib;
-    if (ia >= 0) return -1;
-    if (ib >= 0) return 1;
-    return a.localeCompare(b, "fr");
-  });
-}
+const filtres = { q: "", etat: { g: null } };
 
 function urlRapport(r) { return API + "/api/rapports/" + encodeURIComponent(r.id); }
 
@@ -32,9 +20,6 @@ function vueRapports([donnees, autos]) {
   const sous = restreints ? el("p", "sous-titre") : null;
   if (sous) sous.append(cadenas(14), `${restreints} en accès restreint`);
 
-  const domaines = ordreDomaines(raps);
-
-  const ligne = el("div", "outils ligne");
   const lab = el("label", "cherche");
   lab.append(el("span", "sr", "Rechercher un rapport"));
   const champ = el("input");
@@ -43,24 +28,11 @@ function vueRapports([donnees, autos]) {
   champ.value = f.q;
   champ.addEventListener("input", () => { f.q = champ.value.trim().toLowerCase(); filtrer(); });
   lab.append(champ);
-  const pe = el("div", "gb-barre");
-  pe.setAttribute("role", "group");
-  pe.setAttribute("aria-label", "État");
-  const dansFiltre = (r, v) => !v || (v === "acces" ? Boolean(r.acces) : etatAffiche(r) === v);
-  const avecConstruction = raps.some((r) => dansFiltre(r, "construction"));
-  for (const [v, texte] of [["", "Tous"], ["ok", "Fonctionnels"], ["interrompu", "Interrompus"],
-                            ...(avecConstruction ? [["construction", "En construction"]] : []), ["acces", "Mes accès"]]) {
-    const b = bouton("gb-o", texte);
-    b.append(" ", el("span", null, raps.filter((r) => dansFiltre(r, v)).length));
-    b.dataset.v = v;
-    b.addEventListener("click", () => { f.e = v; filtrer(); });
-    pe.append(b);
-  }
-  ligne.append(pe, el("span", "rt-sp"), lab);
-  const outils = ligne;
-  const domaineDe = (r) => r.domaine || "Autres";
-  const menu = menuGroupes(raps, domaines.map((g) => [g, g]), domaineDe, f.domaine,
-                           { titre: "Domaines", tout: "Tous les rapports" }, () => filtrer());
+  const etat = (e) => (r) => etatAffiche(r) === e;
+  const menu = menuGroupes(raps, [["ok", "Fonctionnels", etat("ok")], ["interrompu", "Interrompus", etat("interrompu")],
+                                  ...(raps.some(etat("construction")) ? [["construction", "En construction", etat("construction")]] : []),
+                                  ["acces", "Mes accès", (r) => Boolean(r.acces)]], null, f.etat,
+                           { titre: "États", tout: "Tous les rapports" }, () => filtrer());
 
   const carte = el("div", "carte gd-c");
   const table = el("table", "gd");
@@ -95,9 +67,8 @@ function vueRapports([donnees, autos]) {
   vide.hidden = true;
 
   function filtrer() {
-    for (const b of pe.children) b.setAttribute("aria-pressed", String(b.dataset.v === f.e));
     let total = 0;
-    const autres = (r) => dansFiltre(r, f.e) && (!f.q || String(r.sujet).toLowerCase().includes(f.q));
+    const autres = (r) => (!f.q || String(r.sujet).toLowerCase().includes(f.q));
     menu.poser(autres, Boolean(f.q));
     for (const [l, r] of lignes) {
       const ok = autres(r) && menu.dans(r);
@@ -110,8 +81,8 @@ function vueRapports([donnees, autos]) {
   }
   filtrer();
   const tete = el("div", "tete-fixe");
-  tete.append(...[el("h1", null, "Rapports"), sous, outils, avis].filter(Boolean));
-  return [figerTete(tete), avecMenu(menu, carte, vide)];
+  tete.append(...[el("h1", null, "Rapports"), sous, avis].filter(Boolean));
+  return [figerTete(tete), avecMenu(colonneGauche(lab, menu), carte, vide)];
 }
 
 function pastilleTableau() {

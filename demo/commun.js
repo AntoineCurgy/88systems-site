@@ -226,6 +226,7 @@ function menuGroupes(items, groupes, groupeDe, choix, libelles, quandChoisi) {
   const menu = el("nav", "carte mg");
   menu.setAttribute("aria-label", libelles.titre);
   if (choix.g === null || (choix.g && !groupes.some(([g]) => g === choix.g))) choix.g = "";
+  const condition = new Map(groupes.map(([g, , garde]) => [g, garde || ((x) => groupeDe(x) === g)]));
   const boutons = [["", libelles.tout], ...groupes].map(([g, texte]) => {
     const b = bouton("mg-o");
     const n = el("span", "mg-n");
@@ -236,16 +237,22 @@ function menuGroupes(items, groupes, groupeDe, choix, libelles, quandChoisi) {
   });
   menu.poser = (autres, cherche) => {
     const restants = items.filter(autres);
-    if (choix.g && (cherche || !restants.some((x) => groupeDe(x) === choix.g))) choix.g = "";
+    if (choix.g && (cherche || !restants.some(condition.get(choix.g)))) choix.g = "";
     for (const [b, g, n] of boutons) {
-      const k = g ? restants.filter((x) => groupeDe(x) === g).length : restants.length;
+      const k = g ? restants.filter(condition.get(g)).length : restants.length;
       b.setAttribute("aria-pressed", String(g === choix.g));
       b.disabled = Boolean(g) && k === 0;
       n.textContent = String(k);
     }
   };
-  menu.dans = (x) => !choix.g || groupeDe(x) === choix.g;
+  menu.dans = (x) => !choix.g || condition.get(choix.g)(x);
   return menu;
+}
+
+function colonneGauche(recherche, menu) {
+  const g = el("div", "mg-g");
+  g.append(recherche, menu);
+  return g;
 }
 
 function avecMenu(menu, ...liste) {

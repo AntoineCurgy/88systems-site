@@ -262,6 +262,12 @@ a.gb-o { text-decoration: none; }
 .mg-l { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
 .mg { position: sticky; top: calc(var(--hb) + var(--tete, 0px) + var(--s0)); margin-top: var(--s0); max-height: calc(100vh - var(--hb) - var(--tete, 0px) - var(--s4)); overflow-y: auto; padding: var(--s1); }
 .mg-o { display: flex; align-items: center; gap: var(--s1); width: 100%; padding: var(--s1) var(--s2); border: 0; border-radius: var(--r-bouton); background-color: transparent; color: var(--encre); font: inherit; font-size: var(--t-corps); text-align: left; cursor: pointer; }
+
+.mg-g { position: sticky; top: calc(var(--hb) + var(--tete, 0px) + var(--s0) + 3.5px); margin-top: calc(var(--s0) + 3.5px); display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.mg-g .mg { position: static; margin-top: 0; max-height: calc(100vh - var(--hb) - var(--tete, 0px) - var(--s4) - 3.5rem); }
+.mg-g .cherche { height: var(--h-controle); }
+.mg-g .cherche input { width: 100%; }
+.contenu:has(.mg-g) .tete-fixe:not(:has(.sous-titre)) { padding-top: var(--s0); padding-bottom: 0; gap: 0; }
 .mg-t { flex: 1; min-width: 0; }
 .mg-n { min-width: 1.5rem; padding: 0 var(--s0); border-radius: var(--r-pilule); color: var(--marque); font-size: var(--t-petit); line-height: 1.3rem; text-align: center; font-variant-numeric: tabular-nums; }
 .mg-o:hover:not(:disabled) { background-color: var(--survol); }

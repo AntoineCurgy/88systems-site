@@ -363,7 +363,7 @@ function vueRetours([rets, autos]) {
       const de = base ? gens.de(r) : [], qui = base ? attendusDe(r) : [];
       const okU = !filtres.u || de.includes(filtres.u), okA = !filtres.a || qui.includes(filtres.a);
       if (base && etat && okA) plus(parU, de);
-      if (base && etat && okU) plus(parA, qui);
+      if (base && etat && okU && qui.length) plus(parA, qui);
       const avant = base && okU && okA, ok = avant && etat;
       l.hidden = !ok;
       total += ok ? 1 : 0;
