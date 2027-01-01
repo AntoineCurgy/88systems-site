@@ -584,7 +584,7 @@ function sectionQuestion(r, q) {
   s.append(el("h3", null, "La question"), el("p", "qn-q", q.question), faitsQuestion(q), ...gestesDe(q));
   const dit = dejaRepondu(q);
   if (dit) s.append(dit, ...(q.verrouillee ? [el("p", "discret", VERROU)] : []));
-  if (fermee(q)) s.append(el("p", "discret", `Question fermée : ${q.raison}`));
+  if (fermee(q)) s.append(el("p", "discret", motFermee(q)));
   else if (!dit && !q.repondre) s.append(el("p", "discret", "Aucune réponse pour l'instant."));
   if (q.repondre) {
     const b = bouton(q.attendue ? "btn" : "btn btn-s", "Répondre à la question");

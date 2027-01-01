@@ -82,6 +82,7 @@ const AUTRE = "";
 const texteReponse = (x) => [x.libelle || (x.commentaire ? "" : "autre réponse"), x.commentaire, x.pieces && x.pieces.length
   ? `${x.pieces.length} pièce${x.pieces.length > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
 const fermee = (q) => q.etat === "close" || q.etat === "sans_objet";
+const motFermee = (q) => (q.raison ? `Question fermée : ${q.raison}` : "Question fermée.");
 
 function valeurFait(valeur) {
   if (!valeur.trim().startsWith("•")) return el("dd", null, valeur);
@@ -153,7 +154,7 @@ function formulaireQuestion(fen, q, o) {
   deja.setAttribute("aria-live", "polite");
   const montrerDeja = () => {
     const dit = dejaRepondu(q);
-    deja.replaceChildren(...(fermee(q) ? [el("p", "discret", `Question fermée : ${q.raison}`)] : []), ...(dit ? [dit, el("p", "discret", o.verrou || VERROU)] : []));
+    deja.replaceChildren(...(fermee(q) ? [el("p", "discret", motFermee(q))] : []), ...(dit ? [dit, el("p", "discret", o.verrou || VERROU)] : []));
   };
   montrerDeja();
 
