@@ -5,7 +5,7 @@ const API = (HOTE === "localhost" || HOTE === "127.0.0.1" || HOTE === "")
   ? "http://localhost:8790"
   : "https://api-portail-demo.88systems.io";
 const DELAI = 15000;
-const CONTACT = "antoine.curgy@88systems.io";
+const CONTACT = "support@88systems.io";
 const ETATS = { ok: ["Fonctionnel", "t-vert"], interrompu: ["Interrompu", "t-rouge"], construction: ["En construction", "t-ferme"],
                 illisible: ["Illisible", "t-rouge"] };
 const STATUTS = { ok: "Fonctionnelle", panne: "Interrompue", construction: "En construction" };
@@ -850,7 +850,8 @@ function ficheAutomatisation(a) {
   for (const r of produits) {
     const li = el("li");
     const etatR = st === "construction" ? "construction" : (r.etat === "a_valider" ? "ok" : r.etat);
-    const t = r.acces ? tag(etatR) : el("span", "tag t-ferme", "Accès restreint");
+    const pareil = etatR === st || (etatR === "interrompu" && st === "panne");
+    const t = !r.acces ? el("span", "tag t-ferme", "Accès restreint") : pareil ? null : tag(etatR);
     li.append(el("span", null, r.sujet));
     if (t) li.append(t);
     raps.append(li);
@@ -871,53 +872,16 @@ function ficheAutomatisation(a) {
     ...(actions.childElementCount ? [actions] : [])];
 }
 
-function journalAutomatisation(id, d) {
-  const hist = (d.passages || []).filter((x) => x.id === id);
-  const inc = (d.incidents || []).filter((i) => i.id === id);
-  const sec = el("section", "jx-b jx-premier");
-  if (!hist.length) { sec.append(el("p", "discret", "Aucune exécution ces sept derniers jours.")); return sec; }
-  if (inc.length) sec.append(el("p", "jx-depuis", `Incident ouvert depuis le ${depuisLeJ(inc[0])} : ${inc[0].passages} exécutions au même résultat.`));
-  const ol = el("ol", "jx-ch");
-  hist.forEach((x, n) => {
-    const li = el("li");
-    li.style.setProperty("--c", COULEUR_FICHE[x.resultat] || "var(--pale)");
-    li.append(el("span", "jx-q", `${jourLisibleJ(x.date)} à ${heureJ(x)}`), " · ", tagPassage(x.resultat), " · ",
-              el("span", "jx-m", duree(x.duree)), el("br"),
-              el("span", "jx-m", n > 0 && x.detail === hist[n - 1].detail ? "même description que la veille" : (x.detail || "—")));
-    ol.append(li);
-  });
-  sec.append(ol, el("p", "jx-code", `Code ${hist[0].version || "—"}`));
-  return sec;
-}
-
-let journalPortail = null;
-let ongletAuto = "fiche";
-async function journalSiPermis() {
-  if (!(moi && moi.onglet_journaux)) return false;
-  if (journalPortail === null) {
-    const { statut, donnees } = await appeler("GET", "/api/journaux");
-    if (statut === 401) { sessionPerdue(); return false; }
-    journalPortail = statut === 200 && donnees && Array.isArray(donnees.passages) ? donnees : false;
-  }
-  return journalPortail;
-}
-
-function ouvrirAutomatisation(a, onglet, d, depuis) {
+let autoOuverte = null;
+function ouvrirAutomatisation(a, depuis) {
   const enfants = ficheAutomatisation(a);
   for (const x of enfants) if (x.classList && x.classList.contains("fi-s")) x.classList.add("fi-2c");
-  if (!d) { ouvrirPanneau("fiche", enfants, depuis); return; }
-  const actions = enfants.filter((x) => x.classList && x.classList.contains("r-act"));
-  const journal = sectionFiche("Journal des sept derniers jours", journalAutomatisation(String(a.id), d));
-  journal.classList.add("fi-journal");
   const corps = $("panneau-corps");
-  const relue = panneauMode === "fiche" && autoOuverte === String(a.id) ? corps.scrollTop : null;
-  ouvrirPanneau("fiche", [...enfants.filter((x) => !actions.includes(x)), journal, ...actions], depuis);
+  const relue = panneauMode === "fiche" && autoOuverte === String(a.id) ? corps.scrollTop : 0;
+  ouvrirPanneau("fiche", enfants, depuis);
   autoOuverte = String(a.id);
-  ongletAuto = onglet === "journal" ? "journal" : "fiche";
-  corps.scrollTop = relue !== null ? relue : ongletAuto === "journal"
-    ? Math.max(0, journal.getBoundingClientRect().top - corps.getBoundingClientRect().top + corps.scrollTop) : 0;
+  corps.scrollTop = relue;
 }
-let autoOuverte = null;
 
 function surPlace(lien, ouvrir) {
   lien.dataset.ouvrePanneau = "1";
@@ -928,7 +892,7 @@ function surPlace(lien, ouvrir) {
   });
 }
 function ouvrirFicheSurPlace(lien, a) {
-  surPlace(lien, () => journalSiPermis().then((d) => ouvrirAutomatisation(a, "fiche", d, lien)));
+  surPlace(lien, () => ouvrirAutomatisation(a, lien));
 }
 
 let autosParId = new Map();
@@ -1483,7 +1447,6 @@ const duree = (s) => {
   return n < 60 ? `${n} s` : `${Math.floor(n / 60)} min ${String(n % 60).padStart(2, "0")}`;
 };
 
-const COULEUR_FICHE = { "échec": "var(--rouge)", alerte: "var(--ambre)", "à voir": "var(--ambre)", ok: "var(--vert)" };
 let faitsAutos = null;
 async function faitsDe(id) {
   if (!faitsAutos) {
@@ -1493,13 +1456,7 @@ async function faitsDe(id) {
   }
   return (faitsAutos || []).find((a) => a.id === id) || {};
 }
-const heureJ = (p) => (p.heure || "").slice(0, 5);
-function depuisLeJ(i) {
-  const [j, h] = String(i.ouvert || "").split(" ");
-  return `${jourLisibleJ(j).toLowerCase()} à ${(h || "").slice(0, 5)}`;
-}
-
-async function ouvrirPassage(p, d, depuis) {
+async function ouvrirPassage(p, depuis) {
   const a = await faitsDe(p.id);
-  ouvrirAutomatisation(a.id ? a : { id: p.id, nom: p.nom, statut: "ok" }, "journal", d, depuis);
+  ouvrirAutomatisation(a.id ? a : { id: p.id, nom: p.nom, statut: "ok" }, depuis);
 }

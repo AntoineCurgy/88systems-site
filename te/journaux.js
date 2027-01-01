@@ -62,10 +62,11 @@ function vue(d) {
       const a = el("td", "rt-o");
       a.append(el("span", "mono discret", p.id.replace("AUT_", "") + " "), p.nom);
       const det = el("td", "discret", p.detail);
+      det.title = p.detail || "";
       det.style.whiteSpace = "nowrap"; det.style.overflow = "hidden"; det.style.textOverflow = "ellipsis";
       l.append(el("td", "mono gd-date", (p.heure || "").slice(0, 5)), a, r, el("td", "mono", duree(p.duree)), det);
       l.tabIndex = 0;
-      const ouvrir = (ev) => { ev.stopPropagation(); ouvrirPassage(p, d, l); };
+      const ouvrir = (ev) => { ev.stopPropagation(); ouvrirPassage(p, l); };
       l.addEventListener("click", ouvrir);
       l.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ouvrir(ev); } });
       tb.append(l);

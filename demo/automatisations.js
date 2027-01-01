@@ -23,7 +23,6 @@ function libelleGroupe(origine) {
 
 function vueAutomatisations([donnees, agD]) {
   donneesAutos = donnees;
-  journalPortail = null;
   majBandeau(donnees.maj);
   const autos = donnees.automatisations.filter((a) => !a.a_venir);
   if (!autos.length) {
@@ -157,7 +156,7 @@ function ligneAuto(a) {
   ouvrir.addEventListener("click", () => {
     const id = String(a.id);
     if (params().get("id") !== id) history.pushState(null, "", adresseAvec((q) => q.set("id", id)));
-    ouvrirFiche(id, "journal");
+    ouvrirFiche(id);
   });
   return b;
 }
@@ -179,7 +178,7 @@ function relireAutosBientot() {
   }, 15000);
 }
 
-async function ouvrirFiche(id, onglet) {
+function ouvrirFiche(id) {
   if (!donneesAutos) return;
   const a = donneesAutos.automatisations.find((x) => String(x.id) === id || (x.anciens || []).includes(id));
   if (!a) return fermerPanneau(false);
@@ -192,9 +191,7 @@ async function ouvrirFiche(id, onglet) {
     r.querySelector(".lb-o").setAttribute("aria-expanded", String(r === rangee));
   }
 
-  const d = await journalSiPermis();
-  const surJournal = onglet === "journal" && d && d.passages.some((x) => x.id === String(a.id));
-  ouvrirAutomatisation(a, surJournal ? "journal" : "fiche", d, depuis);
+  ouvrirAutomatisation(a, depuis);
   if (rangee) rangee.scrollIntoView({ block: "nearest" });
 }
 
@@ -210,7 +207,7 @@ auFermer = (mode) => {
 function suivreAdresse() {
   rafraichirFiltres();
   const id = params().get("id");
-  if (id) ouvrirFiche(id, panneauMode === "fiche" ? ongletAuto : "fiche"); else if (panneauMode === "fiche") fermerPanneau(false);
+  if (id) ouvrirFiche(id); else if (panneauMode === "fiche") fermerPanneau(false);
 }
 
 window.addEventListener("popstate", suivreAdresse);
