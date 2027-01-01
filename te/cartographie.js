@@ -30,7 +30,7 @@ function vueCartographie([d]) {
   grand.rel = "noopener";
   grand.setAttribute("aria-label", "Ouvrir la cartographie en grand (nouvel onglet)");
   outils.append(grand);
-  tete.append(outils);
+  if (!d.bandeau) tete.append(outils);
   const carte = el("div", "carte ct-c"), cadre = el("iframe");
   cadre.src = API + "/api/cartographie/page?cadre=1";
   cadre.title = "La carte de votre système d'information";
