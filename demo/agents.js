@@ -1,7 +1,6 @@
 "use strict";
 
 let agentsVus = [];
-const filtreAg = { e: "" };
 const GROUPES_AG = { 1: "Agents en essai", 2: "Agents en recette", 3: "Agents en service", 4: "Agents arrêtés" };
 
 function params() { return new URLSearchParams(location.search); }
@@ -49,48 +48,16 @@ function ouvrirFiche(id) {
   ouvrirPanneau("fiche", ficheAgent(a), depuis);
 }
 
-function barreVue(autosD, nAgents) {
-  const autos = autosD.automatisations.filter((a) => !a.a_venir), nA = compter(autos);
-  const barreA = el("div", "gb-barre");
-  barreA.setAttribute("role", "group");
-  barreA.setAttribute("aria-label", "Vue");
-  for (const [v, t, k] of [["", "Toutes", autos.length], ["ok", "Fonctionnelles", nA.ok], ["panne", "Interrompues", nA.panne],
-                           ...(nA.construction ? [["construction", "En construction", nA.construction]] : [])]) {
-    const a = el("a", "gb-o", t);
-    a.href = "automatisations.html" + (v ? "?" + new URLSearchParams({ statut: v }) : "");
-    a.setAttribute("aria-pressed", "false");
-    a.append(" ", el("span", null, k));
-    barreA.append(a);
-  }
-  barreA.append(filtreAgentsIA(nAgents, true));
-  return barreA;
-}
-
 function vueAgents([autosD, agD]) {
   majBandeau(agD.maj || autosD.maj);
   autosParId = new Map(autosD.automatisations.map((x) => [String(x.id), x]));
   agentsVus = agD.agents.filter((a) => a.etape > 0);
   if (!agentsVus.length) {
-    const vide = el("div", "outils ligne");
-    vide.append(barreVue(autosD, 0));
-    return [el("h1", null, "Documentation"), ongletsDocumentation("automatisations"), vide, vueVide(agD.source === "absente" ? "Aucun agent IA publié" : agD.source === "illisible" ? "Liste des agents illisible" : "Aucun agent IA en essai",
+    return [el("h1", null, "Documentation"), ongletsDocumentation("agents"), vueVide(agD.source === "absente" ? "Aucun agent IA publié" : agD.source === "illisible" ? "Liste des agents illisible" : "Aucun agent IA en essai",
       "Un agent IA s'appuie sur vos automatisations pour traiter une tâche de bout en bout. Ceux en essai apparaîtront ici.")];
   }
-  const n = (e) => agentsVus.filter((a) => a.etape === e).length;
-  const barre = el("div", "gb-barre");
-  barre.setAttribute("role", "group");
-  barre.setAttribute("aria-label", "Étape");
-  for (const [v, t, k] of [["", "Tous", agentsVus.length], ["1", "En essai", n(1)], ["2", "En recette", n(2)], ["3", "En service", n(3)], ["4", "Arrêtés", n(4)]].filter((x) => x[0] !== "4" || x[2])) {
-    const b = bouton("gb-o", t);
-    b.append(" ", el("span", null, k));
-    b.dataset.v = v;
-    b.addEventListener("click", () => { filtreAg.e = v; filtrer(); });
-    barre.append(b);
-  }
-  const outils = el("div", "outils ligne");
-  outils.append(barreVue(autosD, agentsVus.length), el("span", "rt-sp"), barre);
   const tete = el("div", "tete-fixe");
-  tete.append(el("h1", null, "Documentation"), ongletsDocumentation("automatisations"), outils);
+  tete.append(el("h1", null, "Documentation"), ongletsDocumentation("agents"));
   const groupes = [];
   for (const e of [3, 2, 1, 4]) {
     const liste = agentsVus.filter((a) => a.etape === e);
@@ -99,16 +66,11 @@ function vueAgents([autosD, agD]) {
     const h2 = el("h2", "grp", GROUPES_AG[e]);
     h2.append(" ", el("span", "g-cpt", liste.length));
     sec.append(h2, ...liste.map(ligneAgent));
-    groupes.push([sec, e]);
+    groupes.push(sec);
   }
-  function filtrer() {
-    for (const b of barre.children) b.setAttribute("aria-pressed", String(b.dataset.v === filtreAg.e));
-    for (const [sec, e] of groupes) sec.hidden = filtreAg.e !== "" && String(e) !== filtreAg.e;
-  }
-  filtrer();
-  if (groupes[0]) groupes[0][0].classList.add("sous-tete");
+  if (groupes[0]) groupes[0].classList.add("sous-tete");
   const corps = el("div", "ag1-corps");
-  corps.append(enTete(), ...groupes.map(([sec]) => sec));
+  corps.append(enTete(), ...groupes);
   return [figerTete(tete), corps];
 }
 

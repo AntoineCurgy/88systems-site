@@ -1,6 +1,6 @@
 "use strict";
 
-const filtres = { statut: "", q: "", origine: { g: null } };
+const filtres = { q: "", etat: { g: null } };
 let donneesAutos = null;
 let lignesAutos = [];
 let rafraichirFiltres = () => {};
@@ -14,15 +14,10 @@ function adresseAvec(changer) {
   return location.pathname + (s ? "?" + s : "");
 }
 
-function libelleGroupe(origine) {
-  if (!origine) return "Origine non renseignée";
-  return /^Tous/.test(origine) ? origine : "Depuis " + origine;
-}
-
 function vueAutomatisations([donnees, agD]) {
   donneesAutos = donnees;
   majBandeau(donnees.maj);
-  const autos = donnees.automatisations.filter((a) => !a.a_venir);
+  const autos = donnees.automatisations;
   if (!autos.length) {
     return [el("h1", null, "Documentation"), ongletsDocumentation("automatisations"), vueVide("Aucune automatisation déployée",
       "Une automatisation fait chaque jour, seule, un travail répétitif entre vos logiciels, et vous en rend compte ici.")];
@@ -35,11 +30,6 @@ function vueAutomatisations([donnees, agD]) {
   const champ = el("input");
   champ.type = "search";
   champ.placeholder = "Rechercher";
-  const stAdresse = params().get("statut");
-  if (stAdresse !== null) {
-    if (["", "ok", "panne", "construction"].includes(stAdresse)) f.statut = stAdresse;
-    history.replaceState(null, "", adresseAvec((q) => q.delete("statut")));
-  }
   const sysAdresse = params().get("sys");
   if (sysAdresse) {
     f.q = sysAdresse.trim().toLowerCase();
@@ -49,33 +39,10 @@ function vueAutomatisations([donnees, agD]) {
   champ.addEventListener("input", () => { f.q = champ.value.trim().toLowerCase(); rafraichirFiltres(); });
   lab.append(champ);
 
-  const barre = el("div", "gb-barre");
-  barre.setAttribute("role", "group");
-  barre.setAttribute("aria-label", "État");
-  for (const [v, texte, k] of [["", "Toutes", autos.length], ["ok", "Fonctionnelles", n.ok], ["panne", "Interrompues", n.panne],
-                               ...(n.construction ? [["construction", "En construction", n.construction]] : [])]) {
-    const b = bouton("gb-o", texte);
-    b.append(" ", el("span", null, k));
-    b.dataset.v = v;
-    b.addEventListener("click", () => { f.statut = v; rafraichirFiltres(); });
-    barre.append(b);
-  }
-  barre.append(filtreAgentsIA(((agD && agD.agents) || []).filter((a) => a.etape > 0).length, false));
-  const parOrigine = new Map();
-  for (const a of autos) {
-    const k = a.origine || "";
-    if (!parOrigine.has(k)) parOrigine.set(k, []);
-    parOrigine.get(k).push(a);
-  }
-  const lancees = (l) => l.filter((a) => statutDe(a) !== "construction").length;
-  const origines = [...parOrigine.keys()].sort((a, b) => {
-    const la = parOrigine.get(a), lb = parOrigine.get(b);
-    return (lancees(lb) - lancees(la)) || (lb.length - la.length) || a.localeCompare(b, "fr");
-  });
-  const SANS = "\u0000sans";
-  const origineDe = (a) => a.origine || SANS;
-  const menu = menuGroupes(autos, origines.map((o) => [o || SANS, libelleGroupe(o)]), origineDe, f.origine,
-                           { titre: "Systèmes de départ", tout: "Toutes les automatisations" }, () => rafraichirFiltres());
+  const etat = (e) => (a) => statutDe(a) === e;
+  const menu = menuGroupes(autos, [["ok", "Fonctionnelles", etat("ok")], ["panne", "Interrompues", etat("panne")],
+                                   ...(n.construction ? [["construction", "En construction", etat("construction")]] : [])], null, f.etat,
+                           { titre: "États", tout: "Toutes les automatisations" }, () => rafraichirFiltres());
   lignesAutos = [];
   const sec = el("section", "carte grp-c sous-tete");
   for (const a of [...autos].sort((x, y) => ((statutDe(x) === "construction") - (statutDe(y) === "construction")) || parId(x, y))) {
@@ -96,10 +63,8 @@ function vueAutomatisations([donnees, agD]) {
   vide.hidden = true;
 
   rafraichirFiltres = () => {
-    for (const b of barre.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === f.statut));
     let total = 0;
-    const autres = (a) => (!f.statut || statutDe(a) === f.statut)
-      && (!f.q || [a.id, a.court, a.nom, a.flux, a.objectif, ...(a.anciens || [])].join(" ").toLowerCase().includes(f.q));
+    const autres = (a) => (!f.q || [a.id, a.court, a.nom, a.flux, a.objectif, ...(a.anciens || [])].join(" ").toLowerCase().includes(f.q));
     menu.poser(autres, Boolean(f.q));
     let premiere = true;
     for (const [b, a] of lignesAutos) {
@@ -113,11 +78,9 @@ function vueAutomatisations([donnees, agD]) {
     enTeteW.hidden = sec.hidden = total === 0;
   };
   rafraichirFiltres();
-  const outils = el("div", "outils ligne");
-  outils.append(barre, el("span", "rt-sp"), lab);
   const tete = el("div", "tete-fixe");
-  tete.append(el("h1", null, "Documentation"), ongletsDocumentation("automatisations"), outils);
-  return [figerTete(tete), avecMenu(menu, enTeteW, sec, vide)];
+  tete.append(el("h1", null, "Documentation"), ongletsDocumentation("automatisations"));
+  return [figerTete(tete), avecMenu(colonneGauche(lab, menu), enTeteW, sec, vide)];
 }
 
 const etatAuto = (st, attendu) => { const c = el("span", "la-et"); c.append(el("span", "tag " + (attendu ? "t-ferme" : ({ ok: "t-vert", panne: "t-rouge", construction: "t-ferme" })[st]), attendu ? PAS_ENCORE : STATUTS[st])); return c; };

@@ -18,13 +18,15 @@ function vueCartographie([d]) {
   outils.append(el("p", "discret", date ? `Mise à jour le ${date}` : "Publiée"), el("span", "rt-sp"));
   if (d.pdf) {
     const pdf = el("a", "btn btn-s");
-    pdf.append(ico("telecharger", 15), "Télécharger en PDF");
+    pdf.append(ico("telecharger", 15));
+    pdf.title = "Télécharger en PDF";
     pdf.href = API + "/api/cartographie/pdf";
     pdf.setAttribute("aria-label", "Télécharger la cartographie en PDF");
     outils.append(pdf);
   }
   const grand = el("a", "btn btn-s");
-  grand.append(ico("carte", 15), "Ouvrir en grand");
+  grand.append(ico("carte", 15));
+  grand.title = "Ouvrir en grand";
   grand.href = API + "/api/cartographie/page";
   grand.target = "_blank";
   grand.rel = "noopener";

@@ -188,7 +188,7 @@ function pastille(statut) {
 
 function etatAffiche(r) { return r.construction ? "construction" : r.etat; }
 
-function rapportMontre(r) { return !r.acces || !(r.livrable === "interface" || r.construction); }
+function rapportMontre(r) { return r.livrable !== "interface" || !(r.acces || r.construction); }
 
 function motPassage(resultat) {
   if (resultat === TEST) return TEST_DIT;
@@ -619,7 +619,7 @@ function pagesDuRail(pages) {
 function ongletsDocumentation(ici) {
   const n = el("nav", "od");
   n.setAttribute("aria-label", "Documentation");
-  for (const [page, titre, icone] of [["automatisations", "Automatisations", "livre"], ["cartographie", "Cartographie", "carte"]]) {
+  for (const [page, titre, icone] of [["automatisations", "Automatisations", "livre"], ["agents", "Agents IA", "agents"], ["cartographie", "Cartographie", "carte"]]) {
     const a = el("a");
     a.href = page + ".html";
     a.append(ico(icone, 18), el("span", null, titre));
@@ -949,14 +949,6 @@ function ficheAgent(a) {
 }
 
 function ouvrirAgentSurPlace(lien, a) { surPlace(lien, () => ouvrirPanneau("fiche", ficheAgent(a), lien)); }
-
-function filtreAgentsIA(n, actif) {
-  const a = el("a", "gb-o ia");
-  a.href = actif ? "automatisations.html" : "agents.html";
-  a.setAttribute("aria-pressed", String(Boolean(actif)));
-  a.append("Agents IA ", el("span", null, n));
-  return a;
-}
 
 function compter(autos) {
   const n = { ok: 0, panne: 0, construction: 0 };

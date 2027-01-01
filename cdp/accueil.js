@@ -463,10 +463,9 @@ function carteDesOutils(eco, autosD) {
   return sec;
 }
 
-function vueAccueil([autosD0, rapsD, agD]) {
-  majBandeau(rapsD.maj || autosD0.maj);
+function vueAccueil([autosD, rapsD, agD]) {
+  majBandeau(rapsD.maj || autosD.maj);
   if (carteEnPanne) horsLigne();
-  const autosD = { ...autosD0, automatisations: autosD0.automatisations.map((a) => a.publiee === false ? { ...a, statut: "construction" } : a) };
   const autos = autosD.automatisations;
   const agents = agD.agents.filter((a) => a.etape > 0);
   autosParId = new Map(autos.map((a) => [String(a.id), a]));

@@ -280,7 +280,9 @@ function vueRetours([rets, autos]) {
     pastilles.append(b);
   }
   const outils = el("div", "outils ligne rt-outils");
-  outils.append(barre, el("span", "rt-sp"), labU, labA, lab, nouveau, pastilles);
+  const ligne2 = el("div", "rt-l2");
+  ligne2.append(pastilles, el("span", "rt-sp"), labU, labA);
+  outils.append(barre, el("span", "rt-sp"), lab, nouveau, ligne2);
   if (typeof menus !== "undefined") { menus.poser(choixU); menus.poser(choixA); }
 
   if (!liste.length) {

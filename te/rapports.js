@@ -13,7 +13,7 @@ function vueRapports([donnees, autos]) {
       "Un rapport vous donne chaque jour, dans un classeur et par email, l'état d'un contrôle entre vos logiciels.")];
   }
   const f = filtres;
-  const restreints = raps.filter((r) => !r.acces).length;
+  const restreints = raps.filter((r) => !r.acces && !r.construction).length;
   const avis = el("p", "avis");
   avis.setAttribute("aria-live", "polite");
 
@@ -104,7 +104,10 @@ function ligneRapport(r, avis, auto) {
   const etat = el("td");
   const date = el("td", "la-d mono gd-date");
   const action = el("td", "act");
-  if (!r.acces) {
+  if (r.construction) {
+    nom.append(colonneAction(null), String(r.sujet));
+    etat.append(tag("construction"));
+  } else if (!r.acces) {
     tr.className = "restreint";
     nom.append(colonneAction(cadenas(14)), String(r.sujet));
     action.append(boutonAcces({ id: r.automatisation, nom: r.sujet, rapport: String(r.sujet) }, avis));
