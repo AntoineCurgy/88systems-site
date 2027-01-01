@@ -87,9 +87,9 @@ const MOT_TYPE = { anomalie: "Anomalie", amelioration: "Amélioration", besoin: 
 const attendue = (r) => (r.questions || []).some((q) => q.attendue);
 const ETATS_DEMANDE = { analyse: ["En cours d'analyse", "t-ferme"], reponse: ["En attente de réponse", "t-ambre"],
                         decision: ["En attente de réponse", "t-ambre"],
-                        acceptee: ["Acceptée", "t-ambre"], construction: ["En construction", "t-ambre"],
+                        construction: ["En construction", "t-ambre"],
                         livree: ["Livrée, à vérifier", "t-ambre"], resolue: ["Résolue", "t-vert"], refusee: ["Refusée", "t-ferme"] };
-const ETAT_DE_L_ETAPE = { recue: "analyse", cadree: "analyse", chiffree: "decision", acceptee: "acceptee",
+const ETAT_DE_L_ETAPE = { recue: "analyse", cadree: "analyse", chiffree: "decision", acceptee: "construction",
                           en_construction: "construction", bloquee: "construction", livree: "livree", resolue: "resolue", refusee: "refusee" };
 function etatDeLEtape(etape, type) {
   if (etape === "qualifiee") return type === "besoin" || type === "amelioration" ? "decision" : "analyse";
@@ -154,7 +154,6 @@ function situation(r) {
   }
   if (a.qui === "tiers") return ["reponse", De(a.nom) + depuisLeJour(a.depuis), false];
   const d = a.qui === "88systems" ? a.depuis : debut;
-  if (etat === "acceptee") return ["acceptee", leJour(debut), false];
   if (etat === "decision") return ["reponse", "De 88Systems" + depuisLeJour(d), false];
   return [etat, "Par 88Systems" + depuisLeJour(d), false];
 }
@@ -163,13 +162,13 @@ function mentionDe(r) {
   return texte ? [texte, moi] : null;
 }
 const actionAttendue = (r) => situation(r)[2];
-const GROUPES = [["", "Tous", () => true], ["en_cours", "En cours", (r) => !close(r)],
+const GROUPES = [["en_cours", "En cours", (r) => !close(r)],
                  ["resolues", "Résolues", (r) => etatDemande(r) === "resolue"], ["refusees", "Refusées", (r) => etatDemande(r) === "refusee"]];
 const GROUPE_ATTENDU = ["attendues", "Mes actions attendues", actionAttendue];
 const SOURCE_RETOURS = { chemin: "/api/retours", verifier: (d) => Array.isArray(d.retours) };
 const filtres = { g: "", q: "", e: "", u: "", a: "" };
 const tri = { col: -1, asc: true };
-const ETATS_EN_COURS = ["analyse", "reponse", "acceptee", "construction", "livree"];
+const ETATS_EN_COURS = ["analyse", "reponse", "construction", "livree"];
 const NOM_PROPRE = /(?:88Systems|[A-ZÀÂÉÈÊÎÔÛÇ][\p{L}'’-]*(?:\s+(?:Le\s+)?[A-ZÀÂÉÈÊÎÔÛÇ][\p{L}'’-]*)*)/u;
 function nomsDe(de) {
   const t = String(de || "").replace(/\[i\].*$/s, "").replace(/\([^)]*\)?/g, " ").replace(/^[^:\n]*:\s*/, (m) => (/[A-Z]/.test(m[0]) && !/^\p{Ll}/u.test(m) ? m : ""));
@@ -245,13 +244,14 @@ function vueRetours([rets, autos]) {
   const barre = el("div", "gb-barre");
   barre.setAttribute("role", "group");
   barre.setAttribute("aria-label", "État");
-  const groupes = liste.some(actionAttendue) ? [GROUPES[0], GROUPE_ATTENDU, ...GROUPES.slice(1)] : GROUPES;
-  if (!groupes.some((g) => g[0] === filtres.g)) filtres.g = "";
+  const groupes = liste.some(actionAttendue) ? [GROUPE_ATTENDU, ...GROUPES] : GROUPES;
+  const ouverture = () => (liste.every(close) ? "resolues" : "en_cours");
+  if (!groupes.some((g) => g[0] === filtres.g)) filtres.g = filtres.q ? "" : ouverture();
   for (const [v, texte, garde] of groupes) {
     const b = bouton("gb-o", texte);
 
     b.dataset.v = v;
-    b.addEventListener("click", () => { filtres.g = v; filtrer(); });
+    b.addEventListener("click", () => { filtres.g = v; filtres.e = ""; filtrer(); });
     barre.append(b);
   }
   const lab = el("label", "cherche");
@@ -260,7 +260,11 @@ function vueRetours([rets, autos]) {
   champ.type = "search";
   champ.placeholder = "Rechercher";
   champ.value = filtres.q;
-  champ.addEventListener("input", () => { filtres.q = champ.value.trim().toLowerCase(); filtrer(); });
+  champ.addEventListener("input", () => {
+    filtres.q = champ.value.trim().toLowerCase();
+    if (filtres.q) filtres.g = ""; else if (!filtres.g) filtres.g = ouverture();
+    filtrer();
+  });
   lab.append(champ);
   const nouveau = bouton("btn rt-n", "＋ Nouvelle demande");
   nouveau.addEventListener("click", () => ouvrirNouveau(autos.automatisations, nouveau));
@@ -355,7 +359,7 @@ function vueRetours([rets, autos]) {
 
   function filtrer() {
     for (const b of barre.children) b.setAttribute("aria-pressed", String(b.dataset.v === filtres.g));
-    const garde = (groupes.find((g) => g[0] === filtres.g) || groupes[0])[2];
+    const garde = filtres.g ? groupes.find((g) => g[0] === filtres.g)[2] : () => true;
     let total = 0;
     const comptes = new Map();
     const parU = new Map([["", 0]]), parA = new Map([["", 0]]), plus = (m, noms) => { for (const n of ["", ...new Set(noms)]) m.set(n, (m.get(n) || 0) + 1); };
@@ -676,8 +680,8 @@ demarrer(async () => {
   let ouvert = "";
   await suivre([SOURCE_RETOURS, SOURCES.autos], (d, premier) => {
     const ticket = voulu && d[0].retours.find((r) => numeroTicket(r.id) === voulu);
-    if (voulu && !ticket && premier) filtres.q = voulu;
-    if (ticket && filtres.q === voulu) filtres.q = "";
+    if (voulu && !ticket && premier) { filtres.q = voulu; filtres.g = ""; }
+    if (ticket && filtres.q === voulu) filtres.q = filtres.g = "";
     donneesRetours = d;
     const ouvrir = ticket && (ouvert !== ticket.id || panneauMode === "retour") && !fenetreDemande;
     poser(vueRetours(d), premier);

@@ -387,8 +387,7 @@ tbody th { font-weight: 500; }
 
 .la:not(.ag-la) { grid-template-columns: minmax(10rem, 1fr) 8.5rem 8.5rem 11rem 12.5rem 9.5rem; column-gap: var(--s3); }
 
-.la:not(.ag-la) .la-h { display: flex; justify-content: flex-start; }
-.la-tete .la-h { text-align: left; }
+.la:not(.ag-la) .la-h { display: flex; justify-content: center; }
 .la-sys { color: var(--marque); }
 .la:not(.ag-la) .la-d { justify-self: start; }
 
@@ -418,6 +417,7 @@ div.lb:has(.lb-o:focus-visible) { outline: 2px solid var(--marque); outline-offs
 .la-o { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--s00); }
 .la:not(.ag-la) .la-o { justify-content: center; }
 .la-tete .la-oh { text-align: center; }
+.la:not(.ag-la) .la-o, .la-tete .la-oh { position: relative; left: var(--s1); }
 .rf-vide { visibility: hidden; }
 .la-id { color: var(--discret); font-size: var(--t-meta); }
 .la-nom { display: flex; flex-direction: column; gap: var(--s00); line-height: 1.3; }
