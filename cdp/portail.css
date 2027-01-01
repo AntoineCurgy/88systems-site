@@ -55,6 +55,7 @@
   --t-titre-section: 17px;
   --t-titre-page: 21px;
   --t-chiffre: 24px;
+  --t-titre-onglet: 28px;
 
   --r-petit: 4px;
   --r-bouton: 10px;
@@ -122,7 +123,7 @@ html.sans-journaux a[data-page="journaux"], html.sans-contrats a[data-page="cont
 .b-m { opacity: .8; font-size: var(--t-meta); }
 
 .b-titre { flex: 1; min-width: 0; display: flex; justify-content: center; pointer-events: none; }
-.b-titre > span { padding-bottom: 3px; color: var(--surface); font-size: var(--t-chiffre); font-weight: 600; letter-spacing: .01em; line-height: 1.15; text-shadow: var(--ombre-titre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-titre > span { padding-bottom: 3px; color: var(--surface); font-size: var(--t-titre-onglet); font-weight: 400; letter-spacing: .01em; line-height: 1.15; text-shadow: var(--ombre-titre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 64.01rem) { .b-in:has(.b-titre) .b-sp { display: none; } }
 @media (min-width: 64.01rem) { .au-bandeau { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 @media (max-width: 64rem) { .b-titre { display: none; } }
