@@ -83,9 +83,17 @@ const texteReponse = (x) => [x.libelle || (x.commentaire ? "" : "autre réponse"
   ? `${x.pieces.length} pièce${x.pieces.length > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
 const fermee = (q) => q.etat === "close" || q.etat === "sans_objet";
 
+function valeurFait(valeur) {
+  if (!valeur.trim().startsWith("•")) return el("dd", null, valeur);
+  const dd = el("dd"), ul = el("ul", "qn-l");
+  ul.append(...valeur.split("•").map((x) => x.trim()).filter(Boolean).map((x) => el("li", null, x)));
+  dd.append(ul);
+  return dd;
+}
+
 function faitsQuestion(q) {
   const dl = el("dl", "rt-dl");
-  for (const [mot, valeur] of q.faits) dl.append(el("dt", null, mot), el("dd", null, valeur));
+  for (const [mot, valeur] of q.faits) dl.append(el("dt", null, mot), valeurFait(valeur));
   return dl;
 }
 

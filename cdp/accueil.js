@@ -224,7 +224,7 @@ function cfDetail(titre, autos, cible, agents = [], lienListe = "") {
   }
 }
 
-const CF_AIDE = "Cliquez sur un élément de la carte pour voir ses automatisations et agents IA.";
+const CF_AIDE = "Cliquez sur un élément de la carte pour plus de détails.";
 
 function iaPlace(a) {
   const p = a && a.place;
