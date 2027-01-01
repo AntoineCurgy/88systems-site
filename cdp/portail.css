@@ -22,6 +22,7 @@
   --ombre-fen: 0 18px 50px rgba(22, 21, 15, .25);
   --voile: rgba(22, 21, 15, .45);
   --voile-bulle: rgba(22, 21, 15, .32);
+  --ombre-titre: 0 1px 3px rgba(0, 0, 0, .35);
   --ombre-app: 0 10px 30px rgba(22, 21, 15, .14);
   --ombre-carte-app: 0 10px 30px rgba(22, 21, 15, .16);
   --texte: Helvetica, Arial, sans-serif;
@@ -121,7 +122,7 @@ html.sans-journaux a[data-page="journaux"], html.sans-contrats a[data-page="cont
 .b-m { opacity: .8; font-size: var(--t-meta); }
 
 .b-titre { flex: 1; min-width: 0; display: flex; justify-content: center; pointer-events: none; }
-.b-titre > span { padding-bottom: var(--s1); border-bottom: 2px solid var(--rail-on); color: var(--surface); font-size: var(--t-chiffre); font-weight: 500; letter-spacing: .01em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-titre > span { padding-bottom: 3px; color: var(--surface); font-size: var(--t-chiffre); font-weight: 600; letter-spacing: .01em; line-height: 1.15; text-shadow: var(--ombre-titre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 64.01rem) { .b-in:has(.b-titre) .b-sp { display: none; } }
 @media (min-width: 64.01rem) { .au-bandeau { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 @media (max-width: 64rem) { .b-titre { display: none; } }
