@@ -14,7 +14,6 @@ const premierPassage = (a) => "première exécution le " + jourCourt(a.premier_p
 const FIGE = "Historique figé";
 const TEST_DIT = "base test";
 const TEST = "base de test";
-const RODAGE = "en rodage";
 const PANNE_SERVICE = "Le service ne répond pas pour l'instant. Réessayez dans quelques minutes.";
 
 const ICONES = {
@@ -204,7 +203,7 @@ function ecrireExecution(d, a) {
   else if (a.dernier) {
     const mot = motPassage(a.dernier.resultat);
     d.textContent = [`${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)}`, mot === ABOUTI ? "" : mot,
-                     a.test && a.dernier.resultat !== TEST ? TEST_DIT : "", a.rodage ? RODAGE : ""].filter(Boolean).join(" · ");
+                     a.test && a.dernier.resultat !== TEST ? TEST_DIT : ""].filter(Boolean).join(" · ");
     if (a.dernier.resultat === "alerte") d.classList.add("alerte");
   } else d.append(el("span", "discret", a.premier_passage ? premierPassage(a) : "jamais lancée"));
 }
