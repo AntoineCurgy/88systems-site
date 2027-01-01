@@ -6,9 +6,9 @@ const API = (HOTE === "localhost" || HOTE === "127.0.0.1" || HOTE === "")
   : "https://api-portail-demo.88systems.io";
 const DELAI = 15000;
 const CONTACT = "support@88systems.io";
-const ETATS = { ok: ["Fonctionnel", "t-vert"], interrompu: ["Interrompu", "t-rouge"], construction: ["En construction", "t-ferme"],
-                illisible: ["Illisible", "t-rouge"] };
 const STATUTS = { ok: "Fonctionnelle", panne: "Interrompue", construction: "En construction" };
+const STATUTS_RAPPORT = { ok: "Fonctionnel", panne: "Interrompu", construction: "En construction" };
+const TEINTES_STATUT = { ok: "t-vert", panne: "t-rouge", construction: "t-ferme" };
 const PAS_ENCORE = "À venir";
 const premierPassage = (a) => "première exécution le " + jourCourt(a.premier_passage);
 const FIGE = "Historique figé";
@@ -186,8 +186,6 @@ function pastille(statut) {
   return p;
 }
 
-function etatAffiche(r) { return r.construction ? "construction" : r.etat; }
-
 function rapportMontre(r) { return r.livrable !== "interface" || !(r.acces || r.construction); }
 
 const ABOUTI = "abouti";
@@ -196,15 +194,19 @@ function motPassage(resultat) {
   return resultat === "échec" || resultat === "alerte" ? resultat : ABOUTI;
 }
 
-function heureDe(iso) {
-  const p = parties(iso);
-  return p ? `${p.hour}:${p.minute}` : "";
+function tagStatut(a, mots) {
+  const st = statutDe(a);
+  return el("span", "tag " + (a.premier_passage ? "t-ferme" : TEINTES_STATUT[st]), a.premier_passage ? PAS_ENCORE : mots[st]);
 }
 
-function tag(etat) {
-  const e = ETATS[etat];
-  if (!e) return etat ? el("span", "tag t-ferme", etat) : null;
-  return el("span", "tag " + e[1], e[0]);
+function ecrireExecution(d, a) {
+  if (a.fige) d.textContent = FIGE;
+  else if (a.dernier) {
+    const mot = motPassage(a.dernier.resultat);
+    d.textContent = [`${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)}`, mot === ABOUTI ? "" : mot,
+                     a.test && a.dernier.resultat !== TEST ? TEST_DIT : "", a.rodage ? RODAGE : ""].filter(Boolean).join(" · ");
+    if (a.dernier.resultat === "alerte") d.classList.add("alerte");
+  } else d.append(el("span", "discret", a.premier_passage ? premierPassage(a) : "jamais lancée"));
 }
 
 function bouton(classe, texte) {
@@ -248,6 +250,12 @@ function menuGroupes(items, groupes, groupeDe, choix, libelles, quandChoisi) {
   };
   menu.dans = (x) => !choix.g || condition.get(choix.g)(x);
   return menu;
+}
+
+function menuStatuts(items, autoDe, mots, tout, choix, quandChoisi) {
+  const groupe = (st) => [st, mots[st], (x) => statutDe(autoDe(x)) === st];
+  return menuGroupes(items, ["ok", "panne", "construction"].map(groupe).filter(([st, , dans]) => st !== "construction" || items.some(dans)),
+                     null, choix, { titre: "États", tout }, quandChoisi);
 }
 
 function colonneGauche(recherche, menu) {
@@ -318,14 +326,13 @@ async function lire(source) {
   if (statut !== 200 || !donnees || !source.verifier(donnees)) {
     throw new Error(statut === 503 ? "Une source du portail est momentanément indisponible. Réessayez dans quelques minutes." : PANNE_SERVICE);
   }
-  return source.normaliser ? source.normaliser(donnees) : donnees;
+  return donnees;
 }
 
 const SOURCES = {
   moi: { chemin: "/api/moi", verifier: (d) => typeof d.adresse === "string" && d.adresse !== "" },
   autos: { chemin: "/api/automatisations", verifier: (d) => Array.isArray(d.automatisations) },
-  rapports: { chemin: "/api/rapports", verifier: (d) => Array.isArray(d.rapports),
-              normaliser: (d) => { for (const r of d.rapports) if (r && r.etat === "a_valider") r.etat = "ok"; return d; } },
+  rapports: { chemin: "/api/rapports", verifier: (d) => Array.isArray(d.rapports) },
   parametres: { chemin: "/api/parametres", verifier: (d) => Array.isArray(d.lignes) },
   cartographie: { chemin: "/api/cartographie", verifier: (d) => typeof d.publiee === "boolean" },
   agents: { chemin: "/api/agents", verifier: (d) => Array.isArray(d.agents) && typeof d.source === "string" },
@@ -870,11 +877,8 @@ function ficheAutomatisation(a) {
   if (!produits.length) raps.append(el("li", "discret", "aucun rapport sur le portail"));
   for (const r of produits) {
     const li = el("li");
-    const etatR = st === "construction" ? "construction" : (r.etat === "a_valider" ? "ok" : r.etat);
-    const pareil = etatR === st || (etatR === "interrompu" && st === "panne");
-    const t = !r.acces ? el("span", "tag t-ferme", "Accès restreint") : pareil ? null : tag(etatR);
     li.append(el("span", null, r.sujet));
-    if (t) li.append(t);
+    if (!r.acces) li.append(el("span", "tag t-ferme", "Accès restreint"));
     raps.append(li);
   }
 

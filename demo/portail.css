@@ -362,6 +362,7 @@ tbody th { font-weight: 500; }
 .gd tbody + tbody .gd-b th { border-top: .6rem solid var(--surface); }
 .act { text-align: right; white-space: nowrap; }
 .gd .gd-date { text-align: left; }
+.d-fichier { display: block; color: var(--discret); font-size: var(--t-meta); }
 .restreint td { color: var(--discret); }
 .restreint .cad { color: var(--rouge); }
 .restreint .td-f { color: var(--discret); }

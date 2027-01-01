@@ -5,7 +5,8 @@ const filtres = { q: "", etat: { g: null } };
 function urlRapport(r) { return API + "/api/rapports/" + encodeURIComponent(r.id); }
 
 function vueRapports([donnees, autos]) {
-  const autosParId = new Map(((autos && autos.automatisations) || []).map((a) => [String(a.id), a]));
+  const autosParId = new Map(autos.automatisations.map((a) => [String(a.id), a]));
+  const autoDe = (r) => autosParId.get(String(r.automatisation)) || {};
   majBandeau(donnees.maj);
   const raps = donnees.rapports.filter(rapportMontre).sort((a, b) => String(a.sujet).localeCompare(String(b.sujet), "fr"));
   if (!raps.length) {
@@ -24,11 +25,8 @@ function vueRapports([donnees, autos]) {
   champ.value = f.q;
   champ.addEventListener("input", () => { f.q = champ.value.trim().toLowerCase(); filtrer(); });
   lab.append(champ);
-  const etat = (e) => (r) => etatAffiche(r) === e;
-  const menu = menuGroupes(raps, [["ok", "Fonctionnels", etat("ok")], ["interrompu", "Interrompus", etat("interrompu")],
-                                  ...(raps.some(etat("construction")) ? [["construction", "En construction", etat("construction")]] : []),
-                                  ["acces", "Mes accès", (r) => Boolean(r.acces)]], null, f.etat,
-                           { titre: "États", tout: "Tous les rapports" }, () => filtrer());
+  const menu = menuStatuts(raps, autoDe, { ok: "Fonctionnels", panne: "Interrompus", construction: "En construction" },
+                           "Tous les rapports", f.etat, () => filtrer());
 
   const carte = el("div", "carte gd-c");
   const table = el("table", "gd");
@@ -53,7 +51,7 @@ function vueRapports([donnees, autos]) {
   const lignes = [];
   const tb = el("tbody");
   for (const r of raps) {
-    const l = ligneRapport(r, avis, autosParId.get(String(r.automatisation)));
+    const l = ligneRapport(r, avis, autoDe(r));
     lignes.push([l, r]);
     tb.append(l);
   }
@@ -98,11 +96,12 @@ function ligneRapport(r, avis, auto) {
   nom.scope = "row";
   const f = el("td", "td-f", flux(r.flux));
   const etat = el("td");
+  etat.append(tagStatut(auto, STATUTS_RAPPORT));
   const date = el("td", "la-d mono gd-date");
+  ecrireExecution(date, auto);
   const action = el("td", "act");
   if (r.construction) {
     nom.append(colonneAction(null), String(r.sujet));
-    etat.append(tag("construction"));
   } else if (!r.acces) {
     tr.className = "restreint";
     nom.append(colonneAction(cadenas(14)), String(r.sujet));
@@ -118,13 +117,11 @@ function ligneRapport(r, avis, auto) {
     const ligneNom = el("span", "nom-l");
     ligneNom.append(...[el("span", "nom-t", String(r.sujet)), r.tableau ? pastilleTableau() : null, outilsL].filter(Boolean));
     nom.append(ligneNom);
-    const t = tag(etatAffiche(r));
-    if (t) etat.append(t);
-    const h = heureDe(r.produit_le);
-    date.textContent = (r.fige ? FIGE : jourCourt(r.jour) + (h ? " à " + h : "")) + (r.test ? " · " + TEST_DIT : "") + (r.rodage ? " · " + RODAGE : "");
+    const panne = statutDe(auto) === "panne";
+    if (r.telechargeable && !panne && !auto.fige && auto.dernier && r.jour !== auto.dernier.date) date.append(el("span", "d-fichier", "fichier du " + jourCourt(r.jour)));
     montrerRafraichissement(r, r.sujet, date, avis, relireBientot);
     if (r.livrable === "interface" || r.construction) {
-    } else if (r.telechargeable) {
+    } else if (r.telechargeable && !panne) {
       const a = el("a", "btn b-l");
       a.append(ico("telecharger", 15), "Télécharger");
       a.href = urlRapport(r);
@@ -136,7 +133,9 @@ function ligneRapport(r, avis, auto) {
       b.setAttribute("aria-disabled", "true");
       b.setAttribute("aria-label", "Télécharger " + r.sujet + " (indisponible)");
       b.addEventListener("click", () => {
-        avis.textContent = `« ${r.sujet} » : la dernière exécution n'a pas abouti, il n'y a rien à télécharger. Le rapport reviendra à la prochaine exécution réussie.`;
+        avis.textContent = panne
+          ? `« ${r.sujet} » : la dernière exécution n'a pas abouti, il n'y a rien à télécharger. Le rapport reviendra à la prochaine exécution réussie.`
+          : `« ${r.sujet} » : la dernière exécution n'a produit aucun fichier, il n'y a rien à télécharger.`;
       });
       action.append(b);
     }

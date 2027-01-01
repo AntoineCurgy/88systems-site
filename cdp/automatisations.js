@@ -22,7 +22,6 @@ function vueAutomatisations([donnees, agD]) {
     return [el("h1", null, "Documentation"), ongletsDocumentation("automatisations"), vueVide("Aucune automatisation déployée",
       "Une automatisation fait chaque jour, seule, un travail répétitif entre vos logiciels, et vous en rend compte ici.")];
   }
-  const n = compter(autos);
   const f = filtres;
 
   const lab = el("label", "cherche");
@@ -39,10 +38,8 @@ function vueAutomatisations([donnees, agD]) {
   champ.addEventListener("input", () => { f.q = champ.value.trim().toLowerCase(); rafraichirFiltres(); });
   lab.append(champ);
 
-  const etat = (e) => (a) => statutDe(a) === e;
-  const menu = menuGroupes(autos, [["ok", "Fonctionnelles", etat("ok")], ["panne", "Interrompues", etat("panne")],
-                                   ...(n.construction ? [["construction", "En construction", etat("construction")]] : [])], null, f.etat,
-                           { titre: "États", tout: "Toutes les automatisations" }, () => rafraichirFiltres());
+  const menu = menuStatuts(autos, (a) => a, { ok: "Fonctionnelles", panne: "Interrompues", construction: "En construction" },
+                           "Toutes les automatisations", f.etat, () => rafraichirFiltres());
   lignesAutos = [];
   const sec = el("section", "carte grp-c sous-tete");
   for (const a of [...autos].sort((x, y) => ((statutDe(x) === "construction") - (statutDe(y) === "construction")) || parId(x, y))) {
@@ -83,9 +80,8 @@ function vueAutomatisations([donnees, agD]) {
   return [figerTete(tete), avecMenu(colonneGauche(lab, menu), enTeteW, sec, vide)];
 }
 
-const etatAuto = (st, attendu) => { const c = el("span", "la-et"); c.append(el("span", "tag " + (attendu ? "t-ferme" : ({ ok: "t-vert", panne: "t-rouge", construction: "t-ferme" })[st]), attendu ? PAS_ENCORE : STATUTS[st])); return c; };
+const etatAuto = (a) => { const c = el("span", "la-et"); c.append(tagStatut(a, STATUTS)); return c; };
 function ligneAuto(a) {
-  const st = statutDe(a);
   const b = el("div", "tiroir-l lb");
   b.dataset.auto = String(a.id);
   b.dataset.ouvrePanneau = "1";
@@ -99,16 +95,10 @@ function ligneAuto(a) {
   const passages = Array.isArray(a.passages) ? a.passages.slice(-7) : [];
   if (passages.length) histo.append(carres(passages)); else histo.append(el("span", "discret", "aucune exécution au journal"));
   const d = el("span", "la-d mono");
-  if (a.fige) d.textContent = FIGE;
-  else if (a.dernier) {
-    const mot = motPassage(a.dernier.resultat);
-    d.textContent = [`${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)}`, mot === ABOUTI ? "" : mot,
-                     a.test && a.dernier.resultat !== TEST ? TEST_DIT : "", a.rodage ? RODAGE : ""].filter(Boolean).join(" · ");
-    if (a.dernier.resultat === "alerte") d.classList.add("alerte");
-  } else d.append(el("span", "discret", a.premier_passage ? premierPassage(a) : "jamais lancée"));
+  ecrireExecution(d, a);
   const outils = el("span", "la-o");
   outils.append(boutonDocumentation(a));
-  la.append(nom, el("span", "la-f la-sys", flux(a.flux)), etatAuto(st, a.premier_passage), histo, d, outils);
+  la.append(nom, el("span", "la-f la-sys", flux(a.flux)), etatAuto(a), histo, d, outils);
   b.append(la);
   ouvrir.addEventListener("click", () => {
     const id = String(a.id);
