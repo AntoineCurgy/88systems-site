@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr" class="sans-retours sans-envois sans-journaux sans-contrats">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Les rapports des automatisations d'Antoine Curgy, et l'état de ces automatisations.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Aide · Portail des rapports</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231c2b4a'/%3E%3Ctext x='50' y='68' font-size='52' font-family='Georgia,serif' fill='%23faf8f3' text-anchor='middle'%3E88%3C/text%3E%3C/svg%3E">
+<script>(function(){try{var m=JSON.parse(localStorage.getItem("portail:acv:moi")||"null");if(m&&m.adresse){var c=document.documentElement.classList;c.toggle("sans-retours",!m.onglet_retours);c.toggle("sans-envois",!m.onglet_envois);c.toggle("sans-journaux",!m.onglet_journaux);c.toggle("sans-contrats",!m.onglet_contrats)}}catch(e){}})();</script>
+<link rel="stylesheet" href="portail.css?v=1cda8810c4">
+<link rel="stylesheet" href="logo-acv.css?v=21d4c83011">
+<script defer src="commun.js?v=1f5012067c"></script>
+<script defer src="aide.js?v=fa12df0b9c"></script>
+<script defer src="droits.js?v=44d9a66efc"></script>
+</head>
+<body>
+<a class="evitement" href="#contenu">Aller au contenu</a>
+
+<header class="haut">
+  <div class="b-in">
+    <span class="logo-acv lc-haut" role="img" aria-label="Antoine Curgy"></span>
+    <p class="b-t2"><span>Antoine Curgy</span>Portail des rapports</p>
+    <span class="b-sp"></span>
+    <span class="b-op">opéré par <svg class="l88" width="24" height="24" viewBox="0 0 100 100" role="img" aria-label="88Systems"><rect width="100" height="100" rx="20" fill="#faf8f3"/><text x="50" y="68" font-size="52" font-family="Georgia,serif" fill="#1c2b4a" text-anchor="middle">88</text></svg></span>
+    <span class="b-barre" aria-hidden="true"></span>
+    <span class="b-m" id="maj"></span>
+    <button type="button" class="avatar avatar-b" id="avatar" aria-expanded="false" title="Votre compte"></button>
+  </div>
+</header>
+
+<div class="appli">
+  <aside class="rail">
+    <nav aria-label="Portail">
+      <a href="index.html" data-page="accueil"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Accueil</span></a>
+      <a href="rapports.html" data-page="rapports"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Rapports</span></a>
+      <a href="applications.html" data-page="applications"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Applications</span></a>
+      <a href="demandes.html" data-page="demandes"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Demandes</span></a>
+      <a href="automatisations.html" data-page="automatisations"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Documentation</span></a>
+      <button type="button" class="r-plus" id="r-plus" aria-expanded="false" aria-controls="plus"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Plus</span></button>
+    </nav>
+        <div class="plus" id="plus" hidden>
+      <p class="pl-t">À consulter</p>
+      <a href="contrats.html" data-page="contrats"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span>Contrats</span></a>
+      <div class="pl-adm">
+        <p class="pl-t">Administration</p>
+        <a href="envois.html" data-page="envois"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22 6 12 13 2 6"/></svg><span>Emails</span></a>
+        <a href="journaux.html" data-page="journaux"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Journal</span></a>
+        <div class="pl-outils" id="plus-outils"></div>
+      </div>
+    </div>
+    <div class="m-bas">
+      <a href="aide.html" data-page="aide" aria-current="page"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Aide</span></a>
+      <a href="parametres.html" data-page="parametres"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span>Paramètres</span></a>
+    </div>
+  </aside>
+  <div class="droite">
+    <main class="contenu" id="contenu" tabindex="-1">
+    <div class="tete-fixe tete-aide"><h1 tabindex="-1">Aide</h1></div>
+  <div class="ah">
+    <nav class="ah-n" aria-label="Sujets de l'aide">
+      <button type="button" class="ah-t" aria-pressed="true" data-sujet="commencer"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Commencer</span></button>
+      <button type="button" class="ah-t" aria-pressed="false" data-sujet="rapports"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Rapports</span></button>
+      <button type="button" class="ah-t" aria-pressed="false" data-sujet="demandes"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Demandes</span></button>
+      <button type="button" class="ah-t" aria-pressed="false" data-sujet="comprendre"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>Comprendre</span></button>
+    </nav>
+    <section class="carte" id="commencer" aria-labelledby="t-commencer">
+      <h2 id="t-commencer" class="sr">Commencer</h2>
+      <dl>
+        <div><dt>Me connecter</dt><dd>Saisissez votre adresse professionnelle, puis le code reçu par email. Il vaut dix minutes. Vous restez connecté tant que vous revenez au moins une fois tous les trente jours. Pour vous déconnecter, cliquez sur vos initiales, en haut à droite.</dd></div>
+        <div><dt>Je ne reçois pas de code</dt><dd>Après trois demandes en un quart d'heure, aucun autre code ne part : attendez un quart d'heure, ou le lendemain après dix demandes dans la journée. Si vous n'avez pas encore de compte, écrivez à <a href="mailto:support@88systems.io">support@88systems.io</a>.</dd></div>
+      </dl>
+    </section>
+    <section class="carte" id="rapports" hidden aria-labelledby="t-rapports">
+      <h2 id="t-rapports" class="sr">Rapports</h2>
+      <dl>
+        <div><dt>Télécharger un rapport</dt><dd>Dans <b>Rapports</b>, cliquez sur <b>Télécharger</b> : vous avez toujours la dernière version.</dd></div>
+        <div><dt>Un rapport est « Interrompu »</dt><dd>Son dernier calcul n'a pas abouti. Il redevient disponible au prochain calcul réussi.</dd></div>
+      </dl>
+    </section>
+    <section class="carte" id="demandes" hidden aria-labelledby="t-demandes">
+      <h2 id="t-demandes" class="sr">Demandes</h2>
+      <dl>
+        <div><dt>Poser une question ou signaler un problème</dt><dd>Dans <b>Demandes</b>, cliquez sur <b>Nouvelle demande</b> et décrivez-la avec vos mots. Une capture d'écran aide souvent. Vous recevez la réponse par email.</dd></div>
+        <div><dt>Savoir où en est ma demande</dt><dd>Son état est dans <b>Demandes</b>. « De votre part » veut dire que nous attendons votre réponse.</dd></div>
+        <div><dt>Répondre, ou dire que je ne suis pas d'accord</dt><dd>Cliquez sur <b>Répondre</b>, dans l'email ou dans la demande, même si elle est résolue.</dd></div>
+        <div><dt>J'ai reçu une question par email</dt><dd>Cliquez sur la réponse de votre choix, puis sur <b>Confirmer ma réponse</b>. La première réponse confirmée compte. Le lien est personnel : ne transférez pas l'email.</dd></div>
+        <div><dt>J'ai changé d'avis après avoir répondu</dt><dd>Faites une nouvelle demande : une réponse confirmée ne se modifie plus.</dd></div>
+      </dl>
+    </section>
+    <section class="carte" id="comprendre" hidden aria-labelledby="t-comprendre">
+      <h2 id="t-comprendre" class="sr">Comprendre</h2>
+      <dl>
+        <div><dt>Savoir ce que fait une automatisation</dt><dd>Dans <b>Documentation</b>, cliquez sur le bouton <b>Documentation</b> de sa ligne : son rôle, ses règles et ses limites.</dd></div>
+        <div><dt>Lire la carte du système d'information</dt><dd>Dans <b>Accueil</b>, cliquez sur un système ou sur une liaison : le panneau dit ce qui est en service et ce qui est prévu. Une liaison rouge signale une automatisation interrompue. La carte complète est dans <b>Documentation</b>, bouton <b>Cartographie</b>.</dd></div>
+      </dl>
+    </section>
+  </div>
+</main>
+  </div>
+</div>
+</body>
+</html>
