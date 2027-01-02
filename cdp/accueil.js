@@ -68,7 +68,7 @@ function caseAuto(a) {
   const st = statutDe(a);
   const li = el("li");
   const lien = el("a", "case " + st);
-  lien.href = "automatisations.html?" + new URLSearchParams({ id: String(a.id) });
+  lien.href = "documentation.html?" + new URLSearchParams({ id: String(a.id) });
   const quand = a.fige ? ` · ${FIGE}` : a.dernier ? ` · ${jourCourt(a.dernier.date)} à ${heureCourte(a.dernier.heure)}` : "";
   lien.title = `${flux(a.flux)} · ${a.nom} · ${STATUTS[st]}${quand}`;
   const pt = el("span", "pt");
@@ -93,7 +93,7 @@ function caseAgent(a) {
   const st = etatAgent(a);
   const li = el("li");
   const lien = el("a", "case " + st + " ag-case" + (a.etape === 4 ? " ia-arrete" : ""));
-  lien.href = "agents.html?" + new URLSearchParams({ id: a.id });
+  lien.href = "documentation-agents.html?" + new URLSearchParams({ id: a.id });
   lien.title = `Agent IA · ${a.nom} · ${etapeAg(a)} · banc ${bancAg(a)}`;
   const pt = el("span", "pt");
   pt.setAttribute("aria-hidden", "true");
@@ -198,7 +198,7 @@ function cfDetail(titre, autos, cible, agents = [], lienListe = "") {
   const ul = el("ul", "cf-dl");
   for (const a of agents) {
     const lien = el("a", "cf-ia");
-    lien.href = "agents.html?" + new URLSearchParams({ id: String(a.id) });
+    lien.href = "documentation-agents.html?" + new URLSearchParams({ id: String(a.id) });
     const pt = el("span", "pt");
     pt.setAttribute("aria-hidden", "true");
     lien.append(pt, el("span", "cf-num", "IA" + a.court), el("span", null, a.nom), el("span", "cf-fl", etapeAg(a)));
@@ -209,7 +209,7 @@ function cfDetail(titre, autos, cible, agents = [], lienListe = "") {
   }
   for (const a of [...autos].sort(parId)) {
     const lien = el("a");
-    lien.href = "automatisations.html?" + new URLSearchParams({ id: String(a.id) });
+    lien.href = "documentation.html?" + new URLSearchParams({ id: String(a.id) });
     lien.append(pastille(statutDe(a)), el("span", "cf-num", a.court || a.id), el("span", null, a.nom), el("span", "cf-fl", flux(a.flux)));
     ouvrirFicheSurPlace(lien, a);
     const li = el("li");
@@ -235,6 +235,7 @@ function iaPlace(a) {
 }
 
 let ECO_OUTILS = null;
+let ECO_VU = null;
 function ecoDesFlux(autosD, agents) {
   const g = grapheFlux(autosD), centre = cfPlacer(g);
   if (!centre) return null;
@@ -250,6 +251,17 @@ function ecoDesFlux(autosD, agents) {
     if (as.length || ia.length) propres.set(n.nom, { autos: as, agents: ia });
   }
   return { outils, liaisons, parFlux: true, propres };
+}
+
+function avecChoix(eco, api) {
+  const caches = new Set(api.outils_caches || []), cle = (l) => [l.a, l.b].sort().join("|");
+  const traits = new Map(api.liaisons.map((l) => [cle(l), l]));
+  return { ...eco, outils: eco.outils.filter((o) => !caches.has(o)), outils_caches: eco.outils.filter((o) => caches.has(o)),
+    centre: api.centre, ordre: api.ordre, autos_masques: api.autos_masques,
+    liaisons: eco.liaisons.map((l) => {
+      const t = traits.get(cle(l));
+      return t ? { ...l, cache: Boolean(t.cache), a_venir: l.a_venir.filter((e) => t.a_venir.some((x) => x.quoi === e.quoi)) } : l;
+    }) };
 }
 
 function outilsOrdonnes(eco) {
@@ -335,7 +347,7 @@ function carteDesOutils(eco, autosD) {
   let vue = null, resume = () => {};
   const vu = (l) => l.el.dataset.e !== "rien";
   const liste = (as) => { const u = el("ul", "p-l"); for (const a of as) { const li = el("li"), x = el("a");
-    x.href = "automatisations.html?" + new URLSearchParams({ id: String(a.id) }); x.append(pastille(statutDe(a)), el("span", null, a.nom));
+    x.href = "documentation.html?" + new URLSearchParams({ id: String(a.id) }); x.append(pastille(statutDe(a)), el("span", null, a.nom));
     ouvrirFicheSurPlace(x, a); li.append(x); u.append(li); } return u; };
   const aVenir = (es, replie = false) => {
     const d = el("div", "p-av");
@@ -506,12 +518,12 @@ async function ouvrirOeilCarte(depuis, autosD) {
     return;
   }
   const norme = (x) => sansAccents(x).replace(/[^a-z0-9]/g, "");
-  const nomsCarte = new Set([...((ECO_OUTILS && ECO_OUTILS.outils) || []), ...((ECO_OUTILS && ECO_OUTILS.outils_caches) || [])].map(norme));
+  const nomsCarte = new Set([...((ECO_VU && ECO_VU.outils) || []), ...((ECO_VU && ECO_VU.outils_caches) || [])].map(norme));
   const autos = new Map(((autosD && autosD.automatisations) || []).map((a) => [String(a.id), a]));
   const surCarte = (a) => { const s = (a.systemes || []).filter((x) => nomsCarte.has(norme(x)));
     return s.length >= 2 || (s.length === 1 && [...nomsCarte].some((n) => n.startsWith("portail"))); };
   const tourne = new Set(((autosD && autosD.automatisations) || []).filter((a) => statutDe(a) !== "construction").map((a) => a.id));
-  const deja = new Set(((ECO_OUTILS && ECO_OUTILS.liaisons) || []).flatMap((l) => (l.a_venir || [])
+  const deja = new Set(((ECO_VU && ECO_VU.liaisons) || []).flatMap((l) => (l.a_venir || [])
     .filter((e) => (e.automatisations || []).some((id) => tourne.has(id))).map((e) => `${[l.a, l.b].sort().join(" ⇄ ")} · ${e.quoi}`)));
   const onglets = [["systeme", "Systèmes", ""], ["lien", "Flux", ""],
     ["automatisation", "En service", ""],
@@ -519,7 +531,7 @@ async function ouvrirOeilCarte(depuis, autosD) {
   const DANS_LA_CARTE = 2;
   const sorteDe = (e) => (e.sorte !== "livrable" ? e.sorte : e.lance ? "chantier" : "envisage");
   const bar = el("div", "oc-o"), zone = el("div", "fi-s oc");
-  const dessines = (ECO_OUTILS && ECO_OUTILS.outils) || [];
+  const dessines = (ECO_VU && ECO_VU.outils) || [];
   const centreVu = [donnees.centre, CARTE_FLUX.centre].find((c) => c && dessines.includes(c)) || dessines[0];
   const portailNom = [...nomsCarte].find((n) => n === "portail") || [...nomsCarte].find((n) => n.startsWith("portail"));
   const connexions = new Map();
@@ -601,7 +613,8 @@ async function ouvrirOeilCarte(depuis, autosD) {
 }
 
 function carteDuSI(autosD, agents) {
-  const eco = (outilsVisibles() && ECO_OUTILS) || ecoDesFlux(autosD, agents);
+  const api = outilsVisibles() && ECO_OUTILS, flux = api && !api.tiree ? null : ecoDesFlux(autosD, agents);
+  const eco = ECO_VU = flux && api ? avecChoix(flux, api) : flux || api || null;
   if (eco) return carteDesOutils(eco, autosD);
   const sec = el("section", "carte cf"), ch = el("div", "c-h"), h2 = el("h2", null, "La carte de votre système d'information");
   ch.append(h2); sec.append(ch, el("p", "cf-sous", carteEnPanne ? PANNE_SERVICE : "Aucun système n'est encore relié par une automatisation."));
@@ -681,11 +694,11 @@ function remplirRangement() {
   const f = RANGEMENT.fenetre;
   if (!f || !f.isConnected) return;
   const zone = f.querySelector(".rg-c");
-  if (!ECO_OUTILS || !Array.isArray(ECO_OUTILS.outils) || !ECO_OUTILS.outils.length) {
+  if (!ECO_VU || !Array.isArray(ECO_VU.outils) || !ECO_VU.outils.length) {
     zone.replaceChildren(el("p", "discret", "La carte n'est pas disponible pour l'instant."));
     return;
   }
-  const cercle = outilsOrdonnes(ECO_OUTILS).slice(1);
+  const cercle = outilsOrdonnes(ECO_VU).slice(1);
   const u = el("ol", "rg-l");
   let tire = null;
   const ranger = async (de, vers, nom) => {

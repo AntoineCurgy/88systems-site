@@ -5,7 +5,7 @@ const PIECE_MO = 5;
 const PIECES_MO = 10;
 const PIECES_ACCEPTEES = ".png,.jpg,.jpeg,.gif,.webp,.pdf,.xlsx,.xls,.docx,.doc,.pptx,.csv,.txt,.eml,.msg";
 const DELAI_PIECES = 120000;
-const VERROU = "Cette réponse est enregistrée et ne change plus. Pour changer d'avis, faites une nouvelle demande.";
+const VERROU = "Cette réponse est enregistrée et ne change plus. Pour changer d'avis, ouvrez un nouveau ticket.";
 
 const quandCourt = (s) => {
   const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);

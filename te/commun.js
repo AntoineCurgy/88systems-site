@@ -64,7 +64,7 @@ function colonnesAuContenu(table, reste, tronquer) {
 }
 
 const REPARTITION = {
-  FIXE: { "Demande": 112, "Date": 96, "Heure": 80, "État": 120, "Résultat": 104, "Type": 144, "Automatisation": 192, "Sujet": 192, "De": 176,
+  FIXE: { "Ticket": 112, "Date": 96, "Heure": 80, "État": 120, "Résultat": 104, "Type": 144, "Automatisation": 192, "Sujet": 192, "De": 176,
     "À qui": 160, "Objet": 224, "Résumé": 224, "Systèmes": 128, "Documentation": 152, "Télécharger": 152 },
   TEXTE: { "Rapport": 1, "Email": 1, "Objet": 1, "Résumé": 1 },
   PLAFOND: 240,
@@ -421,7 +421,7 @@ function horsLigne() {
   if (m && !m.textContent.includes("hors ligne")) m.textContent += " · hors ligne";
 }
 
-const PAGES = ["index.html", "rapports.html", "contrats.html", "applications.html", "automatisations.html", "agents.html", "cartographie.html", "parametres.html", "demandes.html", "envois.html", "journaux.html", "aide.html"];
+const PAGES = ["index.html", "rapports.html", "contrats.html", "applications.html", "documentation.html", "documentation-agents.html", "documentation-applications.html", "cartographie.html", "parametres.html", "tickets.html", "envois.html", "journaux.html", "aide.html"];
 
 function nomDeChemin() {
   return decodeURIComponent(location.pathname.split("/").pop() || "");
@@ -654,8 +654,8 @@ function pagesDuRail(pages) {
 function ongletsDocumentation(ici) {
   const n = el("nav", "od");
   n.setAttribute("aria-label", "Documentation");
-  for (const [vue, adresse, titre, icone] of [["automatisations", "automatisations.html", "Automatisations", "automatisations"], ["agents", "agents.html", "Agents IA", "agents"],
-    ["applications", "automatisations.html?vue=applications", "Applications", "a-traiter"], ["cartographie", "cartographie.html", "Cartographie", "carte"]]) {
+  for (const [vue, adresse, titre, icone] of [["automatisations", "documentation.html", "Automatisations", "automatisations"], ["agents", "documentation-agents.html", "Agents IA", "agents"],
+    ["applications", "documentation-applications.html", "Applications", "a-traiter"], ["cartographie", "cartographie.html", "Cartographie", "carte"]]) {
     const a = el("a");
     a.href = adresse;
     a.append(ico(icone, 18), el("span", null, titre));
@@ -665,6 +665,7 @@ function ongletsDocumentation(ici) {
   return n;
 }
 
+const SANS_APPLICATION = ["Aucune application pour l'instant", "Vos applications seront ici dès qu'elles sont mises en service."];
 function vueVide(titre, texte) {
   const c = el("div", "carte ca");
   c.append(el("p", "ca-t", titre), el("p", "discret", texte));
@@ -903,7 +904,7 @@ function ficheAutomatisation(a) {
     sectionFiche("Identifiant", el("p", null, String(a.id))),
     sectionFiche("Version", version),
     sectionFiche("Date de parution", parution),
-    sectionFiche("Une demande, un retour, une correction ?", boutonDemande({ id: a.id, nom: a.nom }, "btn dm-f", "Faire une demande")),
+    sectionFiche("Une demande, un retour, une correction ?", boutonDemande({ id: a.id, nom: a.nom }, "btn dm-f", "Ouvrir un ticket")),
     ...(actions.childElementCount ? [actions] : [])];
 }
 
@@ -936,7 +937,7 @@ function puceAuto(id) {
   const auto = autosParId.get(id);
   const st = auto ? statutDe(auto) : "construction";
   const p = el("a", "o-p");
-  p.href = "automatisations.html?" + new URLSearchParams({ id });
+  p.href = "documentation.html?" + new URLSearchParams({ id });
   p.title = auto ? `${auto.nom} · ${flux(auto.flux)} · ${STATUTS[st].toLowerCase()}` : id;
   p.append(pastille(st), `${auto ? auto.court || id.slice(-4) : id} ${auto ? auto.nom : ""}`);
   if (auto) ouvrirFicheSurPlace(p, auto);
@@ -1350,8 +1351,8 @@ function boutonAcces(cible, avis) {
 function boutonDemande(cible, classe, texte) {
   const b = bouton(classe, texte);
   b.prepend(ico("bulle", 15));
-  b.setAttribute("aria-label", "Faire une demande sur " + (cible.rapport || cible.nom));
-  b.title = "Faire une demande";
+  b.setAttribute("aria-label", "Ouvrir un ticket sur " + (cible.rapport || cible.nom));
+  b.title = "Ouvrir un ticket";
   b.addEventListener("click", (e) => {
     e.stopPropagation();
     ouvrirDemande(cible, b);
@@ -1360,12 +1361,12 @@ function boutonDemande(cible, classe, texte) {
 }
 
 function avisDemande(titre, donnees) {
-  titre.textContent = "Merci, votre demande est enregistrée";
+  titre.textContent = "Merci, votre ticket est enregistré";
   const numero = donnees && donnees.numero;
   const pas = el("ol", "dm-pas");
-  for (const [mot, etat] of [["Enregistrée", "pas-fait"], ["Analyse", "pas-ici"], ["Réponse par email", null]]) pas.append(el("li", etat, mot));
-  return [el("p", "dm-ok dm-num", numero ? `Demande n°\u00a0${numero}` : "Votre demande est transmise."), pas,
-          el("p", "dm-txt", "L’équipe 88Systems est en train d’analyser votre demande et vous fera un retour sous peu.")];
+  for (const [mot, etat] of [["Enregistré", "pas-fait"], ["Analyse", "pas-ici"], ["Réponse par email", null]]) pas.append(el("li", etat, mot));
+  return [el("p", "dm-ok dm-num", numero ? `Ticket n°\u00a0${numero}` : "Votre ticket est transmis."), pas,
+          el("p", "dm-txt", "L’équipe 88Systems est en train d’analyser votre ticket et vous fera un retour sous peu.")];
 }
 
 function ouvrirDemande(cible, depuis) {
@@ -1379,7 +1380,7 @@ function ouvrirDemande(cible, depuis) {
   const x = boutonCroix("doc-x", 18);
   x.setAttribute("aria-label", "Fermer");
   x.addEventListener("click", fermerDemande);
-  const titre = el("h2", null, "Faire une demande");
+  const titre = el("h2", null, "Ouvrir un ticket");
   titre.id = "dm-titre";
   const sur = el("p", "dm-sur", cible.rapport ? `Rapport « ${cible.rapport} »` : `Automatisation « ${cible.nom} »`);
   const choix = el("div", "dm-n");
@@ -1397,7 +1398,7 @@ function ouvrirDemande(cible, depuis) {
   }
   const zone = el("textarea", "dm-t");
   zone.rows = 6;
-  zone.placeholder = "Décrivez votre demande : ce que vous voyez, ce que vous attendez.";
+  zone.placeholder = "Décrivez ce que vous voyez, ce que vous attendez.";
   zone.setAttribute("aria-label", "Votre message");
   const pied = el("div", "dm-pied");
   const message = el("p", "message");

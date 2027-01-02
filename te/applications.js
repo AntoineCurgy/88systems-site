@@ -53,12 +53,7 @@ function vueApplications([autos]) {
   }
   if (nomDeChemin() !== "applications") adressePropre("applications", reste);
   const h1 = el("h1", null, "Applications");
-  if (!applis.length) {
-    const carte = el("div", "carte ca");
-    carte.append(el("p", "ca-t", "Aucune application pour l'instant"),
-      el("p", "discret", "Vos applications seront ici dès qu'elles sont mises en service."));
-    return [h1, carte];
-  }
+  if (!applis.length) return [h1, vueVide(...SANS_APPLICATION)];
   const ul = el("ul", "ap-liste");
   const lt = el("li", "ap-lt");
   lt.setAttribute("aria-hidden", "true");

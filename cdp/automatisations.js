@@ -18,16 +18,17 @@ const VUES = {
   applications: {
     lire: (d) => d.automatisations.filter((a) => a.ecran).map((a) => ({ ...a, nom: a.ecran.nom || a.nom })),
     colonne: "Application", cherche: "Rechercher une application", tout: "Toutes les applications", aucune: "Aucune application ne correspond.",
-    vide: () => ["Aucune application pour l'instant", "Vos applications seront ici dès qu'elles sont mises en service."],
+    vide: () => SANS_APPLICATION,
   },
   agents: {
     lire: (d, agD) => agD.agents.filter((a) => a.etape > 0).map((a) => ({ ...a, objectif: a.phrase, agent: a })),
     colonne: "Agent", cherche: "Rechercher un agent", tout: "Tous les agents", aucune: "Aucun agent ne correspond.",
-    vide: (agD) => [agD.source === "absente" ? "Aucun agent IA publié" : agD.source === "illisible" ? "Liste des agents illisible" : "Aucun agent IA en essai",
-      "Un agent IA s'appuie sur vos automatisations pour traiter une tâche de bout en bout. Ceux en essai apparaîtront ici."],
+    vide: (agD) => agD.source === "illisible" ? ["Liste des agents illisible", "Rechargez la page dans quelques minutes."]
+      : ["Aucun agent IA pour l'instant", "Vos agents IA seront ici dès qu'ils sont mis en service."],
   },
 };
-const VUE = document.body.dataset.vue || (params().get("vue") === "applications" ? "applications" : "automatisations");
+const VUE = document.body.dataset.vue || "automatisations";
+if (VUE === "automatisations" && params().get("vue") === "applications") location.replace("documentation-applications.html");
 
 function adresseAvec(changer) {
   const q = params();

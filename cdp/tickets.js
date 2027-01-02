@@ -88,7 +88,7 @@ const attendue = (r) => (r.questions || []).some((q) => q.attendue);
 const ETATS_DEMANDE = { analyse: ["En cours d'analyse", "t-ferme"], reponse: ["En attente de réponse", "t-ambre"],
                         decision: ["En attente de réponse", "t-ambre"],
                         construction: ["En construction", "t-ambre"],
-                        livree: ["Livrée, à vérifier", "t-ambre"], resolue: ["Résolue", "t-vert"], refusee: ["Refusée", "t-ferme"] };
+                        livree: ["Livré, à vérifier", "t-ambre"], resolue: ["Résolu", "t-vert"], refusee: ["Refusé", "t-ferme"] };
 const ETAT_DE_L_ETAPE = { recue: "analyse", cadree: "analyse", chiffree: "decision", acceptee: "construction",
                           en_construction: "construction", bloquee: "construction", livree: "livree", resolue: "resolue", refusee: "refusee" };
 function etatDeLEtape(etape, type) {
@@ -135,7 +135,7 @@ function situation(r) {
   const q = (r.questions || []).find((x) => x.attendue);
   if (q) return ["reponse", "De votre part" + depuisLeJour(q.posee_le), true];
   if (etat === "resolue" || etat === "refusee") return [etat, leJour(debut), false];
-  const deQui = nomCourt(r.de) || "la personne qui l’a faite", auteur = r.sien ? "votre part" : deQui;
+  const deQui = nomCourt(r.de) || "la personne qui l’a ouvert", auteur = r.sien ? "votre part" : deQui;
   if (etat === "livree") {
     if (a.qui === "tiers") return ["reponse", De(a.nom) + depuisLeJour(a.depuis), false, a.nom];
     if (a.qui === "metier") return ["livree", "Par " + (a.vous ? "vous" : nomCourt(a.nom) || a.nom) + depuisLeJour(a.depuis || debut), !!a.vous, nomCourt(a.nom) || a.nom];
@@ -162,7 +162,7 @@ function mentionDe(r) {
 }
 const actionAttendue = (r) => situation(r)[2];
 const GROUPES = [["en_cours", "En cours", (r) => !close(r)],
-                 ["resolues", "Résolues", (r) => etatDemande(r) === "resolue"], ["refusees", "Refusées", (r) => etatDemande(r) === "refusee"]];
+                 ["resolues", "Résolus", (r) => etatDemande(r) === "resolue"], ["refusees", "Refusés", (r) => etatDemande(r) === "refusee"]];
 const GROUPE_ATTENDU = ["attendues", "Mes actions attendues", actionAttendue];
 const SOURCE_RETOURS = { chemin: "/api/retours", verifier: (d) => Array.isArray(d.retours) };
 const filtres = { g: "", q: "", e: "", u: "", a: "" };
@@ -251,7 +251,7 @@ function vueRetours([rets, autos]) {
     barre.append(b);
   }
   const lab = el("label", "cherche");
-  lab.append(el("span", "sr", "Rechercher une demande"));
+  lab.append(el("span", "sr", "Rechercher un ticket"));
   const champ = el("input");
   champ.type = "search";
   champ.placeholder = "Rechercher";
@@ -262,7 +262,7 @@ function vueRetours([rets, autos]) {
     filtrer();
   });
   lab.append(champ);
-  const nouveau = bouton("btn rt-n", "＋ Nouvelle demande");
+  const nouveau = bouton("btn rt-n", "＋ Nouveau ticket");
   nouveau.addEventListener("click", () => ouvrirNouveau(autos.automatisations, nouveau));
   const gens = personnesDe(liste);
   const attendus = [...new Set(liste.flatMap(attendusDe))].sort((a, b) => a.localeCompare(b, "fr"));
@@ -286,8 +286,8 @@ function vueRetours([rets, autos]) {
   if (typeof menus !== "undefined") { menus.poser(choixU); menus.poser(choixA); }
 
   if (!liste.length) {
-    return [el("h1", null, "Demandes"), outils, vueVide("Aucune demande pour l'instant",
-      "Une question, une difficulté ou un besoin ? Écrivez-nous : votre demande arrive à l'équipe 88Systems, et son état s'affiche ici.")];
+    return [el("h1", null, "Tickets"), outils, vueVide("Aucun ticket pour l'instant",
+      "Une question, une difficulté ou un besoin ? Écrivez-nous : votre ticket arrive à l'équipe 88Systems, et son état s'affiche ici.")];
   }
 
   const carte = el("div", "carte gd-c");
@@ -300,7 +300,7 @@ function vueRetours([rets, autos]) {
   }
   const thead = el("thead");
   const tr = el("tr");
-  const entetes = ["Demande", "Date", "État", "Type", "Sujet", "Résumé", "De"].map((texte, k) => {
+  const entetes = ["Ticket", "Date", "État", "Type", "Sujet", "Résumé", "De"].map((texte, k) => {
     const th = el("th", k < 2 ? "c" : null);
     th.scope = "col";
     const b = bouton("tri", texte);
@@ -335,7 +335,7 @@ function vueRetours([rets, autos]) {
   table.dataset.fixe = JSON.stringify({ "État": 290 });
   repartirColonnes(table, "c");
   carte.append(table);
-  const vide = el("p", "vide", "Aucune demande ne correspond.");
+  const vide = el("p", "vide", "Aucun ticket ne correspond.");
   vide.hidden = true;
 
   function trier() {
@@ -378,7 +378,7 @@ function vueRetours([rets, autos]) {
   filtrer();
   trier();
   const tete = el("div", "tete-fixe");
-  tete.append(el("h1", null, "Demandes"), outils, avis);
+  tete.append(el("h1", null, "Tickets"), outils, avis);
   return [figerTete(tete), carte, vide];
 }
 
@@ -387,9 +387,9 @@ function numeroTicket(ident) {
   return m ? m[1] : "";
 }
 
-const MOT_ETAPE = { recue: "Reçue", qualifiee: "Qualifiée", cadree: "Cadrée", chiffree: "Chiffrée", acceptee: "Acceptée",
-                    en_construction: "En construction", livree: "Livrée, à vérifier", resolue: "Résolue",
-                    en_attente_retour: "En attente de votre retour", bloquee: "Bloquée", refusee: "Refusée" };
+const MOT_ETAPE = { recue: "Reçu", qualifiee: "Qualifié", cadree: "Cadré", chiffree: "Chiffré", acceptee: "Accepté",
+                    en_construction: "En construction", livree: "Livré, à vérifier", resolue: "Résolu",
+                    en_attente_retour: "En attente de votre retour", bloquee: "Bloqué", refusee: "Refusé" };
 const MOT_CANAL = { portail: "par le portail", email: "par email", reunion: "en réunion", antoine: "à Antoine" };
 function filDe(r) {
   const fil = [];
@@ -414,7 +414,7 @@ function ouvrirDetail(r, depuis) {
   const tete = el("p", "rt-tete");
   tete.append(...etatEtMention(r), " ", el("span", "tag", MOT_TYPE[r.type] || "À qualifier"));
   const dl = el("dl", "rt-dl");
-  for (const [mot, valeur] of [["Demande", numeroTicket(r.id) || "—"], ["Sujet", r.nom], ["Date", r.date], ["De", r.de || "—"]]) {
+  for (const [mot, valeur] of [["Ticket", numeroTicket(r.id) || "—"], ["Sujet", r.nom], ["Date", r.date], ["De", r.de || "—"]]) {
     dl.append(el("dt", null, mot), el("dd", null, valeur));
   }
   const posees = r.questions || [];
@@ -460,7 +460,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
   const x = boutonCroix("doc-x", 18);
   x.setAttribute("aria-label", "Fermer");
   x.addEventListener("click", fermerDemande);
-  const titre = el("h2", null, ticket ? `Répondre à la demande ${numeroTicket(ticket.id)}` : "Nouvelle demande");
+  const titre = el("h2", null, ticket ? `Répondre au ticket ${numeroTicket(ticket.id)}` : "Nouveau ticket");
   titre.id = "dm-titre";
   const blocSur = el("div", "nd-sur");
   const labSur = el("label", "dm-lab", "Sujet (facultatif)");
@@ -529,7 +529,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
     const texte = zone.value.trim();
     if (!texte) {
       message.className = "message erreur";
-      message.textContent = "Écrivez votre demande avant d'envoyer.";
+      message.textContent = "Écrivez votre message avant d'envoyer.";
       zone.focus();
       return;
     }
@@ -553,7 +553,7 @@ function ouvrirNouveau(autos, depuis, choisi, ticket) {
     if (r.statut === 200) {
       BROUILLONS.delete(cleB);
       fen.replaceChildren(x, titre, ...(ticket
-        ? [el("p", "dm-ok", "Votre réponse est transmise à l'équipe. Elle apparaîtra dans l'historique de la demande à la prochaine mise à jour.")]
+        ? [el("p", "dm-ok", "Votre réponse est transmise à l'équipe. Elle apparaîtra dans l'historique du ticket à la prochaine mise à jour.")]
         : avisDemande(titre, r.donnees)));
       x.focus();
       return;
@@ -661,7 +661,7 @@ function ticketDuLien() {
 
 demarrer(async () => {
   if (!moi.onglet_retours) {
-    poser([el("h1", null, "Demandes"), vueVide("Les demandes arrivent bientôt",
+    poser([el("h1", null, "Tickets"), vueVide("Les tickets arrivent bientôt",
       "Vous pourrez poser ici une question, dire une difficulté ou un besoin, et suivre son état.")], true);
     return;
   }

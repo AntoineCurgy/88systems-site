@@ -3,10 +3,10 @@
 const SOURCE_ENVOIS = { chemin: "/api/envois", verifier: (d) => Array.isArray(d.envois) };
 const RESULTATS = { parti: ["Parti", "t-vert"], partiel: ["Partiel", "t-ambre"], "en echec": ["En échec", "t-rouge"] };
 const estCode = (e) => /code de connexion$/.test(e.motif || "");
-const estSuivi = (e) => /^(\[Statut Ticket Portail des Rapports\]|(Tickets? \d+(?:, \d+)* (?:reçus?|qualifiés?|cadrés?|chiffrés?|acceptés?|en construction|livrés?, à vérifier|résolus?|en attente de votre retour|bloqués?|refusés?|mis à jour)|Demandes? \d+(?:, \d+)* (?:reçues?|qualifiées?|cadrées?|chiffrées?|acceptées?|en construction|livrées?, à vérifier|résolues?|en attente de votre retour|bloquées?|refusées?|mises? à jour)|Demande (?:reçue|qualifiée|cadrée|chiffrée|acceptée|en construction|livrée, à vérifier|résolue|en attente de votre retour|bloquée|refusée|mise à jour))(?: · .+)?$)/i.test(e.objet || "");
+const estSuivi = (e) => /^(\[Statut Ticket Portail des Rapports\]|(Tickets? \d+(?:, \d+)* (?:reçus?|qualifiés?|cadrés?|chiffrés?|acceptés?|en construction|livrés?, à vérifier|résolus?|en attente de votre retour|bloqués?|refusés?|mis à jour)|Demandes? \d+(?:, \d+)* (?:reçues?|qualifiées?|cadrées?|chiffrées?|acceptées?|en construction|livrées?, à vérifier|résolues?|en attente de votre retour|bloquées?|refusées?|mises? à jour)|Demande (?:reçue|qualifiée|cadrée|chiffrée|acceptée|en construction|livrée, à vérifier|résolue|en attente de votre retour|bloquée|refusée|mise à jour)|Ticket (?:reçu|qualifié|cadré|chiffré|accepté|en construction|livré, à vérifier|résolu|en attente de votre retour|bloqué|refusé|mis à jour|en cours d'analyse|en attente de décision)|Tickets? \d+(?:, \d+)* (?:en cours d'analyse|en attente de décision))(?: · .+)?$)/i.test(e.objet || "");
 const GROUPES_ENVOI = [["", "Tous", () => true],
                        ["rapports", "Rapports", (e) => / ?rapport /.test(" " + (e.motif || ""))],
-                       ["suivi", "Suivi des demandes", estSuivi],
+                       ["suivi", "Suivi des tickets", estSuivi],
                        ["questions", "Questions au métier", (e) => !!e.question],
                        ["codes", "Codes de connexion", estCode],
                        ["echecs", "En échec", (e) => e.resultat !== "parti"]];
@@ -49,7 +49,7 @@ function pourquoi(e) {
   }
   if (estSuivi(e)) {
     const t = String(e.objet || "").match(/(?:Tickets?|Demandes?) ([\d, ]*\d)/);
-    return el("td", null, "Suivi de demande" + (t ? ` · ${t[1]}` : ""));
+    return el("td", null, "Suivi de ticket" + (t ? ` · ${t[1]}` : ""));
   }
   return el("td", null, estCode(e) ? "Code de connexion" : (m || e.appelant || "—"));
 }

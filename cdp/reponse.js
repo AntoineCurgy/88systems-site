@@ -20,7 +20,7 @@ function confirmee(q) {
   titre.tabIndex = -1;
   montrer(true, titre, el("p", "dm-ok", x.libelle || "Votre message est transmis."),
     el("p", "qn-p", `${q.suite} Vous recevrez le résultat par email.`),
-    el("p", "rp-q", `Vous pouvez fermer cette page. Pour changer d'avis, faites une nouvelle demande au portail, ou écrivez à ${CONTACT}.`));
+    el("p", "rp-q", `Vous pouvez fermer cette page. Pour changer d'avis, ouvrez un nouveau ticket au portail, ou écrivez à ${CONTACT}.`));
   titre.focus();
 }
 
@@ -36,10 +36,10 @@ function vueReponse(d, code, jeton) {
   const q = d.question, fen = el("form");
   fen.noValidate = true;
   document.title = q.objet;
-  $("numero").textContent = `Demande ${d.numero}` + (d.ouverte ? ", ouverte par 88Systems" : "");
+  $("numero").textContent = `Ticket ${d.numero}` + (d.ouverte ? ", ouvert par 88Systems" : "");
   const f = formulaireQuestion(fen, q, {
     code, perdu: "Ce lien ne fonctionne plus : ouvrez le dernier email reçu.",
-    verrou: `Cette réponse est enregistrée et ne change plus. Pour changer d'avis, faites une nouvelle demande au portail, ou écrivez à ${CONTACT}.`, poster: (corps, delai) => parLien("POST", "/reponse", corps, delai, jeton), fini: confirmee,
+    verrou: `Cette réponse est enregistrée et ne change plus. Pour changer d'avis, ouvrez un nouveau ticket au portail, ou écrivez à ${CONTACT}.`, poster: (corps, delai) => parLien("POST", "/reponse", corps, delai, jeton), fini: confirmee,
   });
   const cas = el("div", "rp-b"), reponse = el("div", "rp-b"), deux = el("div", "rp-2");
   reponse.append(el("h2", "rp-t", q.repondre ? "Votre réponse" : "La question"));
