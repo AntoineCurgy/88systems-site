@@ -421,7 +421,7 @@ function horsLigne() {
   if (m && !m.textContent.includes("hors ligne")) m.textContent += " · hors ligne";
 }
 
-const PAGES = ["index.html", "rapports.html", "contrats.html", "applications.html", "automatisations.html", "agents.html", "cartographie.html", "parametres.html", "retours.html", "envois.html", "journaux.html", "aide.html"];
+const PAGES = ["index.html", "rapports.html", "contrats.html", "applications.html", "automatisations.html", "agents.html", "cartographie.html", "parametres.html", "demandes.html", "envois.html", "journaux.html", "aide.html"];
 
 function nomDeChemin() {
   return decodeURIComponent(location.pathname.split("/").pop() || "");
@@ -467,25 +467,52 @@ function poserMoi() {
   const initiales = moi.initiales ? String(moi.initiales) : adresse.slice(0, 2).toUpperCase();
   const avatar = $("avatar");
   avatar.textContent = initiales;
-  avatar.title = moi.nom ? moi.nom + " · " + adresse : adresse;
-  avatar.setAttribute("aria-label", "Connecté : " + (moi.nom || adresse));
+  avatar.setAttribute("aria-label", "Votre compte : " + (moi.nom || adresse));
   if (!$("maj").textContent) majBandeau(moi.maj);
   poserComme();
   ongletsDuRail(moi);
   document.body.classList.toggle("avec-retours", Boolean(moi.onglet_retours));
 }
 
+async function seDeconnecter() {
+  viderCache();
+  await appeler("POST", "/api/deconnexion", {});
+  location.replace("connexion.html?motif=fin");
+}
+
+function ouvrirCompte() {
+  const av = $("avatar"), m = el("div", "moi-m");
+  const fermer = () => {
+    m.remove();
+    av.setAttribute("aria-expanded", "false");
+    document.removeEventListener("click", dehors, true);
+    document.removeEventListener("keydown", echap);
+  };
+  const dehors = (e) => { if (!m.contains(e.target) && e.target !== av) fermer(); };
+  const echap = (e) => { if (e.key === "Escape") { fermer(); av.focus(); } };
+  const geste = (icone, texte, faire) => {
+    const b = bouton("moi-b");
+    b.append(ico(icone, 16), texte);
+    b.addEventListener("click", () => { fermer(); faire(); });
+    m.append(b);
+  };
+  if (moi) {
+    if (moi.nom) m.append(el("p", "moi-n", moi.nom));
+    m.append(el("p", "moi-a", moi.adresse));
+    if (moi.voir_comme) geste("oeil", "Voir comme…", ouvrirComme);
+  }
+  geste("deconnexion", "Se déconnecter", seDeconnecter);
+  av.after(m);
+  av.setAttribute("aria-expanded", "true");
+  m.fermer = fermer;
+  document.addEventListener("click", dehors, true);
+  document.addEventListener("keydown", echap);
+}
+
 function poserComme() {
   const av = $("avatar");
   if (moi.voir_comme && av && !av.dataset.comme) {
     av.dataset.comme = "1";
-    av.setAttribute("role", "button");
-    av.tabIndex = 0;
-    av.classList.add("avatar-b");
-    av.title = "Voir le portail comme un utilisateur";
-    av.setAttribute("aria-label", "Voir le portail comme un utilisateur");
-    av.addEventListener("click", ouvrirComme);
-    av.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrirComme(); } });
     if (!moi.comme) {
       const o = bouton("comme-o", "Voir comme…");
       o.addEventListener("click", ouvrirComme);
@@ -672,13 +699,7 @@ async function session() {
   }
 }
 
-if ($("deconnexion")) {
-  $("deconnexion").addEventListener("click", async () => {
-    viderCache();
-    await appeler("POST", "/api/deconnexion", {});
-    location.replace("connexion.html?motif=fin");
-  });
-}
+if ($("avatar")) $("avatar").addEventListener("click", () => { const m = document.querySelector(".moi-m"); if (m) m.fermer(); else ouvrirCompte(); });
 
 let observeTete = null;
 function figerTete(tete) {

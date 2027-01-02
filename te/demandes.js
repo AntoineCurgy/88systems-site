@@ -135,27 +135,26 @@ function situation(r) {
   const q = (r.questions || []).find((x) => x.attendue);
   if (q) return ["reponse", "De votre part" + depuisLeJour(q.posee_le), true];
   if (etat === "resolue" || etat === "refusee") return [etat, leJour(debut), false];
-  const auteur = r.sien ? "votre part" : nomCourt(r.de) || "la personne qui l’a faite";
+  const deQui = nomCourt(r.de) || "la personne qui l’a faite", auteur = r.sien ? "votre part" : deQui;
   if (etat === "livree") {
-    if (a.qui === "tiers") return ["reponse", De(a.nom) + depuisLeJour(a.depuis), false];
-    if (a.qui === "metier") return ["livree", "Par " + (a.vous ? "vous" : nomCourt(a.nom) || a.nom) + depuisLeJour(a.depuis || debut), !!a.vous];
-    return ["livree", "Par " + (r.sien ? "vous" : nomCourt(r.de) || "la personne qui l’a faite")
-              + depuisLeJour(a.qui === "demandeur" && a.depuis ? a.depuis : debut), !!r.sien];
+    if (a.qui === "tiers") return ["reponse", De(a.nom) + depuisLeJour(a.depuis), false, a.nom];
+    if (a.qui === "metier") return ["livree", "Par " + (a.vous ? "vous" : nomCourt(a.nom) || a.nom) + depuisLeJour(a.depuis || debut), !!a.vous, nomCourt(a.nom) || a.nom];
+    return ["livree", "Par " + (r.sien ? "vous" : deQui) + depuisLeJour(a.qui === "demandeur" && a.depuis ? a.depuis : debut), !!r.sien, deQui];
   }
   const attente = "reponse";
   if (a.qui === "demandeur" || (!a.qui && etape === "en_attente_retour")) {
     const quand = a.qui ? a.depuis : (etapesTriees(r).slice(-1)[0] || {}).le;
-    return [attente, De(auteur) + depuisLeJour(quand), !!r.sien];
+    return [attente, De(auteur) + depuisLeJour(quand), !!r.sien, deQui];
   }
-  if (a.qui === "metier") return [attente, De(a.vous ? "votre part" : nomCourt(a.nom) || a.nom) + depuisLeJour(a.depuis), !!a.vous];
+  if (a.qui === "metier") return [attente, De(a.vous ? "votre part" : nomCourt(a.nom) || a.nom) + depuisLeJour(a.depuis), !!a.vous, nomCourt(a.nom) || a.nom];
   if (a.qui === "question") {
     const posees = (r.questions || []).map((x) => x.posee_le || "").filter(Boolean).sort();
-    return ["reponse", De(a.nom || "la personne interrogée") + depuisLeJour(a.depuis || posees.slice(-1)[0]), false];
+    return ["reponse", De(a.nom || "la personne interrogée") + depuisLeJour(a.depuis || posees.slice(-1)[0]), false, a.nom];
   }
-  if (a.qui === "tiers") return ["reponse", De(a.nom) + depuisLeJour(a.depuis), false];
+  if (a.qui === "tiers") return ["reponse", De(a.nom) + depuisLeJour(a.depuis), false, a.nom];
   const d = a.qui === "88systems" ? a.depuis : debut;
-  if (etat === "decision") return ["reponse", "De 88Systems" + depuisLeJour(d), false];
-  return [etat, "Par 88Systems" + depuisLeJour(d), false];
+  if (etat === "decision") return ["reponse", "De 88Systems" + depuisLeJour(d), false, "88Systems"];
+  return [etat, "Par 88Systems" + depuisLeJour(d), false, "88Systems"];
 }
 function mentionDe(r) {
   const [, texte, moi] = situation(r);
@@ -183,11 +182,8 @@ function nomsDe(de) {
   return noms.length || !dedans ? noms : nomsDe(dedans[1]);
 }
 function attendusDe(r) {
-  const t = ((mentionDe(r) || [""])[0] || "").replace(/\u00a0/g, " ");
-  const m = /^(?:Par|De|D’)\s*(.+?)(?:\s+depuis le .*)?$/.exec(t);
-  if (!m) return [];
-  if (m[1] === "vous" || m[1] === "votre part") return moi && moi.nom ? [moi.nom] : [];
-  return nomsDe(m[1]);
+  const [, , deMoi, qui] = situation(r);
+  return deMoi ? (moi && moi.nom ? [moi.nom] : []) : nomsDe(qui);
 }
 function listeDe(nom, noms, valeur, choisir) {
   const lab = el("label", "rt-u choix");
